@@ -74,6 +74,8 @@ export const api = {
 
   publicFeed: (tag?: string) =>
     requestAll<PublicNoteView>(`/public/notes${tag ? `?tag=${encodeURIComponent(tag)}` : ''}`),
+  ownerNotes: (userName: string) =>
+    requestAll<PublicNoteView>(`/public/owners/${encodeURIComponent(userName)}/notes`),
   publicNote: (id: number) => request<PublicNoteView>('GET', `/public/notes/${id}`),
 
   myNotes: () => requestAll<NoteView>('/notes'),

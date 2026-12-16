@@ -39,6 +39,113 @@ export class PublicFeedPage extends BasePage {
   async openNote(title) {
     await this.testId('feed-item-title').filter({ hasText: title }).click();
   }
+
+  async followOwner(title) {
+    await this.testId('public-feed').waitFor();
+    await this.entry(title).getByTestId('feed-item-owner').click();
+  }
+
+  entry(title) {
+    return this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  }
+
+  async openTagIndexFromNavigation() {
+    await this.testId('nav-tags').click();
+  }
+}
+
+/**
+ * The Owner Page and the Tag Page list notes with the same entry as the
+ * feed, so their page objects share it, scoped to their own container.
+ */
+class PublicNoteListPage extends BasePage {
+  container() {
+    return this.testId(this.containerId);
+  }
+
+  entry(title) {
+    return this.container().locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  }
+
+  async titles() {
+    await this.container().waitFor();
+    await this.container()
+      .locator(`[data-testid="feed-item"], [data-testid="${this.emptyId}"]`)
+      .first()
+      .waitFor();
+    return this.container().getByTestId('feed-item-title').allTextContents();
+  }
+
+  async openNote(title) {
+    await this.entry(title).getByTestId('feed-item-title').click();
+    await this.testId('public-note').waitFor();
+  }
+
+  async followOwner(title) {
+    await this.entry(title).getByTestId('feed-item-owner').click();
+  }
+}
+
+export class OwnerPage extends PublicNoteListPage {
+  containerId = 'owner-page';
+  emptyId = 'owner-page-empty';
+
+  async open(userName) {
+    await this.goto(`/users/${encodeURIComponent(userName)}`);
+    await this.container().waitFor();
+  }
+
+  async attemptOpen(userName) {
+    await this.goto(`/users/${encodeURIComponent(userName)}`);
+  }
+
+  async shownUserName() {
+    await this.container().waitFor();
+    return this.testId('owner-page-name').textContent();
+  }
+
+  notFound() {
+    return this.testId('page-not-found');
+  }
+}
+
+export class TagPage extends PublicNoteListPage {
+  containerId = 'tag-page';
+  emptyId = 'tag-page-empty';
+
+  async open(name) {
+    await this.goto(`/tags/${encodeURIComponent(name)}`);
+    await this.container().waitFor();
+  }
+
+  async shownTagName() {
+    await this.container().waitFor();
+    return this.testId('tag-page-name').textContent();
+  }
+
+  empty() {
+    return this.testId('tag-page-empty');
+  }
+}
+
+export class TagIndexPage extends BasePage {
+  async open() {
+    await this.goto('/tags');
+    await this.testId('tags-page').waitFor();
+  }
+
+  async names() {
+    await this.testId('tags-page').waitFor();
+    await this.page
+      .locator('[data-testid="tag-list-item"], [data-testid="tags-empty"]')
+      .first()
+      .waitFor();
+    return this.testId('tag-list-item').allTextContents();
+  }
+
+  async follow(name) {
+    await this.testId('tag-list-item').filter({ hasText: new RegExp(`^${name}$`) }).click();
+  }
 }
 
 export class PublicNotePage extends BasePage {
@@ -64,6 +171,14 @@ export class PublicNotePage extends BasePage {
 
   async tags() {
     return this.testId('note-tag').allTextContents();
+  }
+
+  async followOwner() {
+    await this.testId('note-owner').click();
+  }
+
+  async followTag(name) {
+    await this.testId('note-tag').filter({ hasText: new RegExp(`^${name}$`) }).click();
   }
 }
 
@@ -221,5 +336,8 @@ export function pagesFor(page) {
     noteList: new NoteListPage(page),
     editor: new NoteEditorPage(page),
     admin: new AdminPage(page),
+    owner: new OwnerPage(page),
+    tag: new TagPage(page),
+    tagIndex: new TagIndexPage(page),
   };
 }

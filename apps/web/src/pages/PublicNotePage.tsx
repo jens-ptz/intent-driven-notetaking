@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { Loading } from '@/components/Loading';
+import { OwnerLink } from '@/components/PublicNoteList';
 import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -32,11 +33,11 @@ export function PublicNotePage(): JSX.Element {
           {data.title}
         </h1>
         <p className="text-sm text-muted-foreground">
-          by <span data-testid="note-owner">{data.ownerUserName}</span>
+          by <OwnerLink userName={data.ownerUserName} testId="note-owner" />
         </p>
       </header>
       <Markdown>{data.text}</Markdown>
-      <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" />
+      <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
     </article>
   );
 }

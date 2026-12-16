@@ -1,21 +1,35 @@
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 
-/** A note's tags as a row of badges. */
+/**
+ * A note's tags as a row of badges. With `linked`, each badge opens that
+ * tag's Tag Page; the editor leaves it off and shows plain badges.
+ */
 export function TagList({
   tags,
   itemTestId,
+  linked = false,
   ...props
 }: {
   tags: { id: number; name: string }[];
   itemTestId: string;
+  linked?: boolean;
 } & React.ComponentProps<'ul'>): JSX.Element {
   return (
     <ul className="flex flex-wrap gap-2" {...props}>
       {tags.map((tag) => (
         <li key={tag.id}>
-          <Badge variant="secondary" data-testid={itemTestId}>
-            {tag.name}
-          </Badge>
+          {linked ? (
+            <Badge asChild variant="secondary">
+              <Link to={`/tags/${encodeURIComponent(tag.name)}`} data-testid={itemTestId}>
+                {tag.name}
+              </Link>
+            </Badge>
+          ) : (
+            <Badge variant="secondary" data-testid={itemTestId}>
+              {tag.name}
+            </Badge>
+          )}
         </li>
       ))}
     </ul>

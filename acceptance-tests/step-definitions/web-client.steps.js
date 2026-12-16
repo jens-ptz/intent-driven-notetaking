@@ -303,3 +303,179 @@ Then(
     }
   },
 );
+
+// --- owner pages ------------------------------------------------------------
+
+function userNameOf(world, person) {
+  return world.people.get(person)?.userName ?? person.toLowerCase();
+}
+
+function lastNoteTitle(world) {
+  return [...world.notes.keys()].slice(-1)[0];
+}
+
+When('a visitor opens {string} and follows the link to its owner', async function (title) {
+  const { publicNote } = await browserPages(this);
+  await signOutBrowser(this);
+  await publicNote.openById(noteId(this, title));
+  await publicNote.followOwner();
+});
+
+When('a visitor follows the owner link of {string} in the public feed', async function (title) {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await feed.open();
+  await feed.followOwner(title);
+});
+
+When('a visitor opens the owner page of {word}', async function (person) {
+  const { owner } = await browserPages(this);
+  await signOutBrowser(this);
+  await owner.open(userNameOf(this, person));
+});
+
+When('{word} opens the owner page of {word}', async function (_viewer, person) {
+  // The viewer's session, set by "is signed in", is kept on purpose.
+  const { owner } = await browserPages(this);
+  await owner.open(userNameOf(this, person));
+});
+
+When('a visitor opens that note from the owner page of {word}', async function (person) {
+  const { owner } = await browserPages(this);
+  await signOutBrowser(this);
+  await owner.open(userNameOf(this, person));
+  await owner.openNote(lastNoteTitle(this));
+});
+
+When('a visitor tries to open the owner page of {word}', async function (person) {
+  const { owner } = await browserPages(this);
+  await signOutBrowser(this);
+  await owner.attemptOpen(userNameOf(this, person));
+});
+
+Then('the owner page of {word} is shown', async function (person) {
+  const { owner } = await browserPages(this);
+  assert.equal((await owner.shownUserName())?.trim(), userNameOf(this, person));
+});
+
+Then('the owner page shows {string}', async function (title) {
+  const { owner } = await browserPages(this);
+  const titles = await owner.titles();
+  assert.ok(titles.includes(title), `expected ${title}, the owner page showed ${JSON.stringify(titles)}`);
+});
+
+Then('the owner page shows neither {string} nor {string}', async function (first, second) {
+  const { owner } = await browserPages(this);
+  const titles = await owner.titles();
+  for (const title of [first, second]) {
+    assert.ok(!titles.includes(title), `did not expect ${title}, saw ${JSON.stringify(titles)}`);
+  }
+});
+
+Then('the owner page does not show {string}', async function (title) {
+  const { owner } = await browserPages(this);
+  const titles = await owner.titles();
+  assert.ok(!titles.includes(title), `did not expect ${title}, saw ${JSON.stringify(titles)}`);
+});
+
+Then('the visitor is told the page does not exist', async function () {
+  const { owner } = await browserPages(this);
+  await owner.notFound().waitFor();
+  assert.ok(await owner.notFound().isVisible());
+});
+
+// --- tag pages --------------------------------------------------------------
+
+Given(
+  '{word} owns a published note titled {string} tagged {string}',
+  async function (person, title, tag) {
+    await createNote(this, person, title, { tags: [tag] });
+    await publishNote(this, person, title);
+  },
+);
+
+Given(
+  '{word} owns a private note titled {string} tagged {string}',
+  async function (person, title, tag) {
+    await createNote(this, person, title, { tags: [tag] });
+  },
+);
+
+When('a visitor opens {string} and follows its tag {string}', async function (title, tag) {
+  const { publicNote } = await browserPages(this);
+  await signOutBrowser(this);
+  await publicNote.openById(noteId(this, title));
+  await publicNote.followTag(tag);
+});
+
+When('a visitor opens the tag page of {string}', async function (name) {
+  const { tag } = await browserPages(this);
+  await signOutBrowser(this);
+  await tag.open(name);
+});
+
+When(
+  'a visitor follows the owner link of {string} on the tag page of {string}',
+  async function (title, name) {
+    const { tag } = await browserPages(this);
+    await signOutBrowser(this);
+    await tag.open(name);
+    await tag.followOwner(title);
+  },
+);
+
+Then('the tag page of {string} is shown', async function (name) {
+  const { tag } = await browserPages(this);
+  assert.equal((await tag.shownTagName())?.trim(), name);
+});
+
+Then('the tag page shows {string}', async function (title) {
+  const { tag } = await browserPages(this);
+  const titles = await tag.titles();
+  assert.ok(titles.includes(title), `expected ${title}, the tag page showed ${JSON.stringify(titles)}`);
+});
+
+Then('the tag page shows {string} and {string}', async function (first, second) {
+  const { tag } = await browserPages(this);
+  const titles = await tag.titles();
+  for (const title of [first, second]) {
+    assert.ok(titles.includes(title), `expected ${title}, the tag page showed ${JSON.stringify(titles)}`);
+  }
+});
+
+Then('the tag page does not show {string}', async function (title) {
+  const { tag } = await browserPages(this);
+  const titles = await tag.titles();
+  assert.ok(!titles.includes(title), `did not expect ${title}, saw ${JSON.stringify(titles)}`);
+});
+
+Then('the tag page reports that no published note carries the tag', async function () {
+  const { tag } = await browserPages(this);
+  await tag.empty().waitFor();
+  assert.deepEqual(await tag.titles(), []);
+});
+
+// --- the tag index ----------------------------------------------------------
+
+When('a visitor with no account opens the tag index from the navigation', async function () {
+  const { feed, tagIndex } = await browserPages(this);
+  await signOutBrowser(this);
+  await feed.open();
+  await feed.openTagIndexFromNavigation();
+  this.tagIndexNames = await tagIndex.names();
+});
+
+When('a visitor follows {string} in the tag index', async function (name) {
+  const { tagIndex } = await browserPages(this);
+  await signOutBrowser(this);
+  await tagIndex.open();
+  await tagIndex.follow(name);
+});
+
+Then('{string} is offered in the tag index', function (name) {
+  assert.ok(this.tagIndexNames.includes(name), `expected ${name}, saw ${JSON.stringify(this.tagIndexNames)}`);
+});
+
+Then('{string} is not offered in the tag index', function (name) {
+  assert.ok(!this.tagIndexNames.includes(name), `did not expect ${name}, saw ${JSON.stringify(this.tagIndexNames)}`);
+});

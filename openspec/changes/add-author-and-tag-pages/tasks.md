@@ -34,29 +34,29 @@ change's proposal artifacts must already be committed on `main`.
 
 ### 2.3 web-client - the Owner Page (browser profile)
 
-- [ ] 2.3.1 web-client: `a visitor opens the owner page of <person>`, `the owner page shows "X"`, `the owner page shows neither "X" nor "Y"`, `the owner page does not show "X"` - red -> green -> commit. Brings the `/users/:userName` route, its page object, and the shared `PublicNoteList` component (D5)
-- [ ] 2.3.2 web-client: `a visitor opens "X" and follows the link to its owner` and `the owner page of <person> is shown` - red -> green -> commit. Brings the owner link on the public note page
-- [ ] 2.3.3 web-client: `a visitor follows the owner link of "X" in the public feed` - red -> green -> commit. Brings the owner link on feed entries, keeping the existing `feed-item` hooks
-- [ ] 2.3.4 web-client: `a visitor opens that note from the owner page of <person>` - red -> green -> commit
-- [ ] 2.3.5 web-client: `<person> opens the owner page of <person>` while signed in - red -> green -> commit
-- [ ] 2.3.6 web-client: `a visitor tries to open the owner page of <person>` and `the visitor is told the page does not exist` - red -> green -> commit
+- [x] 2.3.1 web-client: `a visitor opens the owner page of <person>`, `the owner page shows "X"`, `the owner page shows neither "X" nor "Y"`, `the owner page does not show "X"` - red -> green -> commit. Brings the `/users/:userName` route, its page object, and the shared `PublicNoteList` component (D5)
+- [x] 2.3.2 web-client: `a visitor opens "X" and follows the link to its owner` and `the owner page of <person> is shown` - red -> green -> commit. Brings the owner link on the public note page
+- [x] 2.3.3 web-client: `a visitor follows the owner link of "X" in the public feed` - red -> green -> commit. Brings the owner link on feed entries, keeping the existing `feed-item` hooks
+- [x] 2.3.4 web-client: `a visitor opens that note from the owner page of <person>` - red -> green -> commit
+- [x] 2.3.5 web-client: `<person> opens the owner page of <person>` while signed in - red -> green -> commit
+- [x] 2.3.6 web-client: `a visitor tries to open the owner page of <person>` and `the visitor is told the page does not exist` - red -> green -> commit
 
 ### 2.4 web-client - the Tag Page (browser profile)
 
-- [ ] 2.4.1 web-client: `<person> owns a published note titled "X" tagged "Y"` and `<person> owns a private note titled "X" tagged "Y"` - the shared fixture steps for 2.4 and 2.5 - red -> green -> commit
-- [ ] 2.4.2 web-client: `a visitor opens the tag page of "X"`, `the tag page shows "X" and "Y"`, `the tag page shows "X"`, `the tag page does not show "X"` - red -> green -> commit. Brings the `/tags/:name` route and its page object
-- [ ] 2.4.3 web-client: `a visitor opens "X" and follows its tag "Y"` and `the tag page of "X" is shown` - red -> green -> commit. Brings linked **Tags** on the public note page via `TagList`
-- [ ] 2.4.4 web-client: `a visitor follows the owner link of "X" on the tag page of "Y"` - red -> green -> commit
-- [ ] 2.4.5 web-client: `the tag page reports that no published note carries the tag` - red -> green -> commit
+- [x] 2.4.1 web-client: `<person> owns a published note titled "X" tagged "Y"` and `<person> owns a private note titled "X" tagged "Y"` - the shared fixture steps for 2.4 and 2.5 - red -> green -> commit
+- [x] 2.4.2 web-client: `a visitor opens the tag page of "X"`, `the tag page shows "X" and "Y"`, `the tag page shows "X"`, `the tag page does not show "X"` - red -> green -> commit. Brings the `/tags/:name` route and its page object
+- [x] 2.4.3 web-client: `a visitor opens "X" and follows its tag "Y"` and `the tag page of "X" is shown` - red -> green -> commit. Brings linked **Tags** on the public note page via `TagList`
+- [x] 2.4.4 web-client: `a visitor follows the owner link of "X" on the tag page of "Y"` - red -> green -> commit
+- [x] 2.4.5 web-client: `the tag page reports that no published note carries the tag` - red -> green -> commit
 
 ### 2.5 web-client - the Tag Index (browser profile)
 
-- [ ] 2.5.1 web-client: `a visitor with no account opens the tag index from the navigation`, `"X" is offered in the tag index`, `"X" is not offered in the tag index` - red -> green -> commit. Brings the public `/tags` route and moves its navigation entry out of the signed-in section
-- [ ] 2.5.2 web-client: `a visitor follows "X" in the tag index` - red -> green -> commit. Brings linked entries on the **Tag Index**
+- [x] 2.5.1 web-client: `a visitor with no account opens the tag index from the navigation`, `"X" is offered in the tag index`, `"X" is not offered in the tag index` - red -> green -> commit. Brings the public `/tags` route and moves its navigation entry out of the signed-in section
+- [x] 2.5.2 web-client: `a visitor follows "X" in the tag index` - red -> green -> commit. Brings linked entries on the **Tag Index**
 
 ## 3. Completion
 
-- [ ] 3.1 Run the full suite: all 121 scenarios pass (96 existing, 25 new), zero pending or undefined steps, HTML report generated
-- [ ] 3.2 Run `pnpm typecheck` and `pnpm lint:specs`; the only lint findings allowed are the known ones from `add-requirement-group-terms`
+- [x] 3.1 Run the full suite: all 121 scenarios pass (96 existing, 25 new), zero pending or undefined steps, HTML report generated
+- [x] 3.2 Run `pnpm typecheck` and `pnpm lint:specs`; the only lint findings allowed are the known ones from `add-requirement-group-terms`
 - [ ] 3.3 Update the README's "How the platform behaves" list with the three public pages - commit
 - [ ] 3.4 Run `openspec validate add-author-and-tag-pages --type change` before archive; it must pass. The `--strict` form fails for every change in this repository, archived ones included, because the validator expects `**WHEN**`/`**THEN**` bullets and these specs use fenced Gherkin - so under `--strict` only those format warnings are acceptable

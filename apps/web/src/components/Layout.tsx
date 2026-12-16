@@ -38,13 +38,13 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
             Notes
           </Link>
           <NavLink to="/">Public feed</NavLink>
+          <NavLink to="/tags" data-testid="nav-tags">
+            Tags
+          </NavLink>
           {user ? (
             <>
               <NavLink to="/notes" data-testid="nav-my-notes">
                 My notes
-              </NavLink>
-              <NavLink to="/tags" data-testid="nav-tags">
-                Tags
               </NavLink>
               {isAdmin ? (
                 // Every administrator screen is one click away; the area is not

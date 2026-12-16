@@ -8,7 +8,9 @@ import { NoteEditorPage } from './pages/NoteEditorPage';
 import { NoteListPage } from './pages/NoteListPage';
 import { PublicFeedPage } from './pages/PublicFeedPage';
 import { PublicNotePage } from './pages/PublicNotePage';
+import { OwnerPage } from './pages/OwnerPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { TagPage } from './pages/TagPage';
 import { TagsPage } from './pages/TagsPage';
 import { AdminNotesPage } from './pages/admin/AllNotesPage';
 import { ModerationPage } from './pages/admin/ModerationPage';
@@ -69,14 +71,9 @@ export function App(): JSX.Element {
             </RequireSession>
           }
         />
-        <Route
-          path="/tags"
-          element={
-            <RequireSession>
-              <TagsPage />
-            </RequireSession>
-          }
-        />
+        <Route path="/tags" element={<TagsPage />} />
+        <Route path="/tags/:name" element={<TagPage />} />
+        <Route path="/users/:userName" element={<OwnerPage />} />
         <Route
           path="/admin/moderation"
           element={

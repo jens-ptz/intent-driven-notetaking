@@ -12,7 +12,7 @@ export function TagsPage(): JSX.Element {
     <section data-testid="tags-page" className="space-y-6">
       <PageHeader
         title="Tags"
-        description={data ? `${data.items.length} tags, shared by all notes.` : undefined}
+        description={data ? `${data.items.length} tags on published notes.` : undefined}
       />
       {isLoading ? <Loading /> : null}
       {data && data.items.length === 0 ? (
@@ -23,7 +23,7 @@ export function TagsPage(): JSX.Element {
       {data && data.items.length > 0 ? (
         <Card>
           <CardContent>
-            <TagList tags={data.items} data-testid="tag-list" itemTestId="tag-list-item" />
+            <TagList tags={data.items} data-testid="tag-list" itemTestId="tag-list-item" linked />
           </CardContent>
         </Card>
       ) : null}
