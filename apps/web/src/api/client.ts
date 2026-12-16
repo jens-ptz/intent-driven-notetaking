@@ -48,6 +48,24 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return payload as T;
 }
 
+/**
+ * Reads every page of a list endpoint. The screens show whole lists, and the
+ * API caps a single page at 100 items, so one request is not always enough.
+ */
+async function requestAll<T>(path: string): Promise<Page<T>> {
+  const separator = path.includes('?') ? '&' : '?';
+  const items: T[] = [];
+  let total = 0;
+  for (let page = 1; ; page += 1) {
+    const chunk = await request<Page<T>>('GET', `${path}${separator}page=${page}&limit=100`);
+    items.push(...chunk.items);
+    total = chunk.total;
+    if (chunk.items.length === 0 || items.length >= total) {
+      return { items, page: 1, limit: items.length, total };
+    }
+  }
+}
+
 export const api = {
   login: (body: LoginRequest) => request<{ status: string }>('POST', '/auth/login', body),
   logout: () => request<{ status: string }>('POST', '/auth/logout'),
@@ -55,10 +73,10 @@ export const api = {
   me: () => request<UserProfile>('GET', '/users/me'),
 
   publicFeed: (tag?: string) =>
-    request<Page<PublicNoteView>>('GET', `/public/notes${tag ? `?tag=${encodeURIComponent(tag)}` : ''}`),
+    requestAll<PublicNoteView>(`/public/notes${tag ? `?tag=${encodeURIComponent(tag)}` : ''}`),
   publicNote: (id: number) => request<PublicNoteView>('GET', `/public/notes/${id}`),
 
-  myNotes: () => request<Page<NoteView>>('GET', '/notes'),
+  myNotes: () => requestAll<NoteView>('/notes'),
   note: (id: number) => request<NoteView>('GET', `/notes/${id}`),
   createNote: (body: { title: string; text: string; tags?: string[] }) =>
     request<NoteView>('POST', '/notes', body),
@@ -71,13 +89,13 @@ export const api = {
 
   tags: () => request<TagList>('GET', '/tags'),
 
-  moderationQueue: () => request<Page<NoteView>>('GET', '/admin/moderation'),
+  moderationQueue: () => requestAll<NoteView>('/admin/moderation'),
   approve: (id: number) => request<NoteView>('POST', `/admin/notes/${id}/approve`),
   reject: (id: number, reason: string) =>
     request<NoteView>('POST', `/admin/notes/${id}/reject`, { reason }),
-  adminNotes: () => request<Page<NoteView>>('GET', '/admin/notes'),
+  adminNotes: () => requestAll<NoteView>('/admin/notes'),
   adminDeleteNote: (id: number) => request<void>('DELETE', `/admin/notes/${id}`),
-  adminUsers: () => request<Page<AdminUserSummary>>('GET', '/admin/users'),
+  adminUsers: () => requestAll<AdminUserSummary>('/admin/users'),
   ban: (id: number) => request<void>('POST', `/admin/users/${id}/ban`),
   unban: (id: number) => request<void>('DELETE', `/admin/users/${id}/ban`),
   adminDeleteUser: (id: number) => request<void>('DELETE', `/admin/users/${id}`),
