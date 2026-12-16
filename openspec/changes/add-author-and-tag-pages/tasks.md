@@ -9,9 +9,9 @@ change's proposal artifacts must already be committed on `main`.
 
 ## 1. Preparation - `acceptance-tests/` already exists, so there is no first-time setup
 
-- [ ] 1.1 Confirm the starting point: `git status` is clean, the proposal is on `main`, and `pnpm test:acceptance` passes the 96 existing scenarios before anything changes
-- [ ] 1.2 Add the three business terms **Owner Page**, **Tag Page** and **Tag Index** to `glossary/business.md` with definition, use-when and avoid columns - commit
-- [ ] 1.3 Confirm the baseline for this change: a cucumber dry run lists the 25 new scenarios with their new steps undefined and no existing step ambiguous
+- [x] 1.1 Confirm the starting point: `git status` is clean, the proposal is on `main`, and `pnpm test:acceptance` passes the 96 existing scenarios before anything changes
+- [x] 1.2 Add the three business terms **Owner Page**, **Tag Page** and **Tag Index** to `glossary/business.md` with definition, use-when and avoid columns - commit
+- [x] 1.3 Confirm the baseline for this change: a cucumber dry run lists the 25 new scenarios with their new steps undefined and no existing step ambiguous
 
 ## 2. Step definitions - each one: red -> green -> commit
 

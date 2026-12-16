@@ -14,3 +14,6 @@
 | Moderation Queue | The Administrator view listing every Note whose Publication State is pending. | Referring to the Administrator's review workload. | "inbox", "approvals" |
 | Ban | A reversible Administrator action that blocks an Account from all authenticated access and hides its published Notes from the Public Feed. | Describing account suspension and its visibility effect. | "block", "suspend", "disable" |
 | Seed Administrator | The always-present `hans.admin` Account inserted idempotently at database initialization. | Referring to the bootstrap Administrator that must exist in every environment. | "default user", "root" |
+| Owner Page | The anonymously readable page listing every Note of one Owner that is on the Public Feed, identified by user name and existing only while that Owner has such a Note. | Referring to the public view of one Owner's published work. | "profile", "user page", "author page" |
+| Tag Page | The anonymously readable page listing every Note on the Public Feed that carries one Tag, whoever owns it. | Referring to the public view of one Tag. | "category page", "tag feed" |
+| Tag Index | The anonymously readable list of every Tag carried by at least one Note on the Public Feed. | Referring to the public list of Tags, as opposed to every Tag the platform stores. | "tag cloud", "all tags" |
