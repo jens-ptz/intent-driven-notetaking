@@ -58,5 +58,5 @@ change's proposal artifacts must already be committed on `main`.
 
 - [x] 3.1 Run the full suite: all 121 scenarios pass (96 existing, 25 new), zero pending or undefined steps, HTML report generated
 - [x] 3.2 Run `pnpm typecheck` and `pnpm lint:specs`; the only lint findings allowed are the known ones from `add-requirement-group-terms`
-- [ ] 3.3 Update the README's "How the platform behaves" list with the three public pages - commit
-- [ ] 3.4 Run `openspec validate add-author-and-tag-pages --type change` before archive; it must pass. The `--strict` form fails for every change in this repository, archived ones included, because the validator expects `**WHEN**`/`**THEN**` bullets and these specs use fenced Gherkin - so under `--strict` only those format warnings are acceptable
+- [x] 3.3 Update the README's "How the platform behaves" list with the three public pages - commit
+- [x] 3.4 Run `openspec validate add-author-and-tag-pages --type change` before archive; it must pass. The `--strict` form fails for every change in this repository, archived ones included, because the validator expects `**WHEN**`/`**THEN**` bullets and these specs use fenced Gherkin - so under `--strict` only those format warnings are acceptable

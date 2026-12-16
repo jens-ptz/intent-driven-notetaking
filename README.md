@@ -55,7 +55,7 @@ is already in the database.
 ## Running the specifications
 
 ```sh
-pnpm test:acceptance          # everything: 93 scenarios, API and browser
+pnpm test:acceptance          # everything: 121 scenarios, API and browser
 pnpm lint:specs               # extract the Gherkin and lint it
 ```
 
@@ -95,6 +95,10 @@ docker-compose.yml   PostgreSQL
   approved.
 - The public feed is readable without an account and omits notes whose owner is
   banned or deleted.
+- From any public note a visitor can follow its owner to an Owner Page and each of
+  its tags to a Tag Page; the Tag Index lists every tag in public use. All three
+  show only what the feed shows: an owner with nothing published has no page, and
+  a tag used only on private notes is never listed.
 
 The full behaviour is specified, scenario by scenario, under
 `openspec/changes/add-notetaking-platform/specs/`.
