@@ -24,13 +24,13 @@ change's proposal artifacts must already be committed on `main`.
 
 ### 2.2 note-tagging - the Tag Index (API profile)
 
-- [ ] 2.2.1 note-tagging: `a visitor with no account reads the tag index` and `the tag index lists "X" before "Y"` - red -> green -> commit. Brings `GET /public/tags` built on `publicNoteWhere()` (D3)
-- [ ] 2.2.2 note-tagging: `<person> owns a private note tagged "X"` and `"X" is absent from the tag index` - red -> green -> commit
-- [ ] 2.2.3 note-tagging: `<person> owns a note tagged "X" that is pending publication` - red -> green -> commit
-- [ ] 2.2.4 note-tagging: `the tag "X" is attached to no note` - red -> green -> commit
-- [ ] 2.2.5 note-tagging: `<person> is banned and owns a published note tagged "X"` - red -> green -> commit
-- [ ] 2.2.6 note-tagging: `the visitor is shown no notes`, after the existing `a visitor browses the public feed filtered by the tag "X"` - red -> green -> commit. Expected to pass without production change (D4); if it does not, the feed filter leaks and is fixed here
-- [ ] 2.2.7 Remove the unspecified authenticated `GET /api/v1/tags` and `TagsController`, and point the web client's tag list call at `GET /public/tags` - API scenarios still pass - commit
+- [x] 2.2.1 note-tagging: `a visitor with no account reads the tag index` and `the tag index lists "X" before "Y"` - red -> green -> commit. Brings `GET /public/tags` built on `publicNoteWhere()` (D3)
+- [x] 2.2.2 note-tagging: `<person> owns a private note tagged "X"` and `"X" is absent from the tag index` - red -> green -> commit
+- [x] 2.2.3 note-tagging: `<person> owns a note tagged "X" that is pending publication` - red -> green -> commit
+- [x] 2.2.4 note-tagging: `the tag "X" is attached to no note` - red -> green -> commit
+- [x] 2.2.5 note-tagging: `<person> is banned and owns a published note tagged "X"` - red -> green -> commit
+- [x] 2.2.6 note-tagging: `the visitor is shown no notes`, after the existing `a visitor browses the public feed filtered by the tag "X"` - red -> green -> commit. Expected to pass without production change (D4); if it does not, the feed filter leaks and is fixed here
+- [x] 2.2.7 Remove the unspecified authenticated `GET /api/v1/tags` and `TagsController`, and point the web client's tag list call at `GET /public/tags` - API scenarios still pass - commit
 
 ### 2.3 web-client - the Owner Page (browser profile)
 

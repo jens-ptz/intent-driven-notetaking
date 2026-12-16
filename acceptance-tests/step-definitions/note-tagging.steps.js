@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { createNote, ensureSignedIn, listOwnNotes, noteId, publicFeed, publishNote } from '../support/actors.js';
+import { ADMIN, createNote, ensureSignedIn, listOwnNotes, noteId, publicFeed, publishNote } from '../support/actors.js';
 import { db } from '../support/database.js';
 
 function tagNames(note) {
@@ -175,4 +175,57 @@ When('a visitor browses the public feed filtered by the tag {string}', async fun
 Then('only the note tagged {string} is listed', function (tag) {
   assert.equal(this.listed.length, 1, `expected one note, got ${JSON.stringify(this.listed)}`);
   assert.deepEqual(tagNames(this.listed[0]), [tag]);
+});
+
+// --- the tag index ----------------------------------------------------------
+
+When('a visitor with no account reads the tag index', async function () {
+  const { response, body } = await this.anonymous('GET', '/public/tags');
+  assert.equal(response.status, 200, JSON.stringify(body));
+  this.tagIndex = body.items.map((tag) => tag.name);
+});
+
+Then('the tag index lists {string} before {string}', function (first, second) {
+  const a = this.tagIndex.indexOf(first);
+  const b = this.tagIndex.indexOf(second);
+  assert.ok(a >= 0 && b >= 0, `expected both tags, saw ${JSON.stringify(this.tagIndex)}`);
+  assert.ok(a < b, `expected ${first} before ${second}, saw ${JSON.stringify(this.tagIndex)}`);
+});
+
+Then('{string} is absent from the tag index', function (tag) {
+  assert.ok(!this.tagIndex.includes(tag), `did not expect ${tag}, saw ${JSON.stringify(this.tagIndex)}`);
+});
+
+Given('{word} owns a private note tagged {string}', async function (person, tag) {
+  await createNote(this, person, `${person}'s private ${tag} note`, { tags: [tag] });
+});
+
+Given('{word} owns a note tagged {string} that is pending publication', async function (person, tag) {
+  const title = `${person}'s pending ${tag} note`;
+  await createNote(this, person, title, { tags: [tag] });
+  const { response, body } = await this.post(person, `/notes/${noteId(this, title)}/publication-request`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+});
+
+Given('the tag {string} is attached to no note', async function (tag) {
+  // Tags left on no note are retained (note-tagging), so this is a real state.
+  await db().query('INSERT INTO tags (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [tag]);
+  const { rows } = await db().query(
+    'SELECT count(*)::int AS count FROM note_tags nt JOIN tags t ON t.id = nt.tag_id WHERE t.name = $1',
+    [tag],
+  );
+  assert.equal(rows[0].count, 0);
+});
+
+Given('{word} is banned and owns a published note tagged {string}', async function (person, tag) {
+  const title = `${person}'s ${tag} note`;
+  await createNote(this, person, title, { tags: [tag] });
+  await publishNote(this, person, title);
+  await ensureSignedIn(this, ADMIN);
+  const { response } = await this.post(ADMIN, `/admin/users/${this.people.get(person).id}/ban`);
+  assert.equal(response.status, 204, JSON.stringify(this.lastBody));
+});
+
+Then('the visitor is shown no notes', function () {
+  assert.deepEqual(this.listed, [], `expected nothing, got ${JSON.stringify(this.listed)}`);
 });

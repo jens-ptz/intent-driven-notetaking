@@ -1,19 +1,17 @@
 import { Controller, Get } from '@nestjs/common';
 import type { TagList } from '@notes/shared';
+import { Public } from '../auth/public.decorator';
 import { TagsService } from './tags.service';
 
-/**
- * Authenticated like every route not marked @Public: tag names are shared
- * across owners and may come from private notes, so they are not shown to
- * anonymous visitors.
- */
-@Controller('tags')
-export class TagsController {
+/** The Tag Index's data. Unpaginated: bounded by the tags in public use. */
+@Controller('public/tags')
+export class PublicTagsController {
   constructor(private readonly tags: TagsService) {}
 
+  @Public()
   @Get()
   async list(): Promise<TagList> {
-    const tags = await this.tags.listAll();
+    const tags = await this.tags.listPublic();
     return { items: tags.map((tag) => ({ id: tag.id, name: tag.name })) };
   }
 }

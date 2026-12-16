@@ -6,7 +6,7 @@ import { TagList } from '@/components/TagList';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function TagsPage(): JSX.Element {
-  const { data, isLoading } = useQuery({ queryKey: ['tags'], queryFn: () => api.tags() });
+  const { data, isLoading } = useQuery({ queryKey: ['tags'], queryFn: () => api.publicTags() });
 
   return (
     <section data-testid="tags-page" className="space-y-6">

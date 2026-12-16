@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Tag } from '@prisma/client';
+import { publicNoteWhere } from '../notes/notes.repository';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeTags } from './tag-normalization';
 
@@ -30,9 +31,17 @@ export class TagsService {
     return resolved;
   }
 
-  /** Every tag, including those attached to no note, in name order. */
-  listAll(): Promise<Tag[]> {
-    return this.prisma.tag.findMany({ orderBy: { name: 'asc' } });
+  /**
+   * The Tag Index: every tag carried by at least one note on the Public Feed,
+   * in name order. A tag used only on private or pending notes, only by a
+   * banned or deleted owner, or by no note at all is left out, so the index
+   * never names something that exists only on an unpublished note.
+   */
+  listPublic(): Promise<Tag[]> {
+    return this.prisma.tag.findMany({
+      where: { notes: { some: { note: publicNoteWhere() } } },
+      orderBy: { name: 'asc' },
+    });
   }
 
   findByName(name: string): Promise<Tag | null> {

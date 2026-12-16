@@ -87,7 +87,7 @@ export const api = {
     request<NoteView>('POST', `/notes/${id}/publication-request`),
   withdraw: (id: number) => request<NoteView>('DELETE', `/notes/${id}/publication`),
 
-  tags: () => request<TagList>('GET', '/tags'),
+  publicTags: () => request<TagList>('GET', '/public/tags'),
 
   moderationQueue: () => requestAll<NoteView>('/admin/moderation'),
   approve: (id: number) => request<NoteView>('POST', `/admin/notes/${id}/approve`),
