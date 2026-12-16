@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
+import { Loading } from '@/components/Loading';
+import { TagList } from '@/components/TagList';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function PublicNotePage(): JSX.Element {
   const { id } = useParams();
@@ -12,26 +15,28 @@ export function PublicNotePage(): JSX.Element {
   });
 
   if (isLoading) {
-    return <p>Loading…</p>;
+    return <Loading />;
   }
   if (isError || !data) {
-    return <p data-testid="note-missing">That note does not exist.</p>;
+    return (
+      <Alert role="status" data-testid="note-missing">
+        <AlertDescription>That note does not exist.</AlertDescription>
+      </Alert>
+    );
   }
 
   return (
-    <article data-testid="public-note">
-      <h1 data-testid="note-title">{data.title}</h1>
-      <p>
-        by <span data-testid="note-owner">{data.ownerUserName}</span>
-      </p>
+    <article data-testid="public-note" className="space-y-6">
+      <header className="space-y-1">
+        <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
+          {data.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          by <span data-testid="note-owner">{data.ownerUserName}</span>
+        </p>
+      </header>
       <Markdown>{data.text}</Markdown>
-      <ul data-testid="note-tags">
-        {data.tags.map((tag) => (
-          <li key={tag.id} data-testid="note-tag">
-            {tag.name}
-          </li>
-        ))}
-      </ul>
+      <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" />
     </article>
   );
 }

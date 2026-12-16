@@ -30,6 +30,11 @@ export class TagsService {
     return resolved;
   }
 
+  /** Every tag, including those attached to no note, in name order. */
+  listAll(): Promise<Tag[]> {
+    return this.prisma.tag.findMany({ orderBy: { name: 'asc' } });
+  }
+
   findByName(name: string): Promise<Tag | null> {
     return this.prisma.tag.findUnique({ where: { name } });
   }

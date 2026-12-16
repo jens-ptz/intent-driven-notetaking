@@ -12,7 +12,7 @@ import remarkGfm from 'remark-gfm';
  */
 export function Markdown({ children }: { children: string }): JSX.Element {
   return (
-    <div data-testid="markdown">
+    <div data-testid="markdown" className="prose prose-neutral max-w-none dark:prose-invert">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
         {children}
       </ReactMarkdown>

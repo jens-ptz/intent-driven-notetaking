@@ -1,12 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { Layout } from './components/Layout';
+import { Loading } from './components/Loading';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoginPage } from './pages/LoginPage';
 import { NoteEditorPage } from './pages/NoteEditorPage';
 import { NoteListPage } from './pages/NoteListPage';
 import { PublicFeedPage } from './pages/PublicFeedPage';
 import { PublicNotePage } from './pages/PublicNotePage';
 import { RegisterPage } from './pages/RegisterPage';
+import { TagsPage } from './pages/TagsPage';
 import { AdminNotesPage } from './pages/admin/AllNotesPage';
 import { ModerationPage } from './pages/admin/ModerationPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
@@ -15,7 +18,7 @@ import { useSession } from './session';
 function RequireSession({ children }: { children: ReactNode }): JSX.Element {
   const { user, isLoading } = useSession();
   if (isLoading) {
-    return <p>Loading…</p>;
+    return <Loading />;
   }
   return user ? <>{children}</> : <Navigate to="/login" replace />;
 }
@@ -27,16 +30,16 @@ function RequireSession({ children }: { children: ReactNode }): JSX.Element {
 function RequireAdmin({ children }: { children: ReactNode }): JSX.Element {
   const { user, isAdmin, isLoading } = useSession();
   if (isLoading) {
-    return <p>Loading…</p>;
+    return <Loading />;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
   }
   if (!isAdmin) {
     return (
-      <p role="alert" data-testid="admin-forbidden">
-        This area requires the admin role.
-      </p>
+      <Alert variant="destructive" data-testid="admin-forbidden">
+        <AlertDescription>This area requires the admin role.</AlertDescription>
+      </Alert>
     );
   }
   return <>{children}</>;
@@ -63,6 +66,14 @@ export function App(): JSX.Element {
           element={
             <RequireSession>
               <NoteEditorPage />
+            </RequireSession>
+          }
+        />
+        <Route
+          path="/tags"
+          element={
+            <RequireSession>
+              <TagsPage />
             </RequireSession>
           }
         />

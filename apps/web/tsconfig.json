@@ -9,7 +9,9 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "declaration": false,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "vite.config.ts"]
 }

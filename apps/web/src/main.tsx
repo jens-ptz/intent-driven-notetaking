@@ -10,6 +10,14 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
+// shadcn/ui themes through a `.dark` class; follow the system preference.
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+const applyTheme = (): void => {
+  document.documentElement.classList.toggle('dark', prefersDark.matches);
+};
+applyTheme();
+prefersDark.addEventListener('change', applyTheme);
+
 const container = document.getElementById('root');
 if (!container) {
   throw new Error('Missing #root element');

@@ -5,6 +5,7 @@ import type {
   Page,
   PublicNoteView,
   RegisterRequest,
+  TagList,
   UserProfile,
 } from '@notes/shared';
 
@@ -67,6 +68,8 @@ export const api = {
   requestPublication: (id: number) =>
     request<NoteView>('POST', `/notes/${id}/publication-request`),
   withdraw: (id: number) => request<NoteView>('DELETE', `/notes/${id}/publication`),
+
+  tags: () => request<TagList>('GET', '/tags'),
 
   moderationQueue: () => request<Page<NoteView>>('GET', '/admin/moderation'),
   approve: (id: number) => request<NoteView>('POST', `/admin/notes/${id}/approve`),

@@ -2,6 +2,21 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { api } from '../api/client';
 import { useSession } from '../session';
+import { Button } from '@/components/ui/button';
+
+function NavLink({
+  to,
+  children,
+  ...props
+}: { to: string; children: ReactNode } & Omit<React.ComponentProps<typeof Link>, 'to'>): JSX.Element {
+  return (
+    <Button asChild variant="ghost" size="sm">
+      <Link to={to} {...props}>
+        {children}
+      </Link>
+    </Button>
+  );
+}
 
 export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const { user, isAdmin, refresh } = useSession();
@@ -16,54 +31,62 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   }
 
   return (
-    <>
-      <header>
-        <nav>
-          <Link to="/">Public feed</Link>
+    <div className="min-h-screen">
+      <header className="border-b">
+        <nav className="mx-auto flex h-14 max-w-4xl items-center gap-1 px-4">
+          <Link to="/" className="mr-3 text-base font-semibold tracking-tight">
+            Notes
+          </Link>
+          <NavLink to="/">Public feed</NavLink>
           {user ? (
             <>
-              {' · '}
-              <Link to="/notes" data-testid="nav-my-notes">
+              <NavLink to="/notes" data-testid="nav-my-notes">
                 My notes
-              </Link>
+              </NavLink>
+              <NavLink to="/tags" data-testid="nav-tags">
+                Tags
+              </NavLink>
               {isAdmin ? (
                 // Every administrator screen is one click away; the area is not
                 // reachable by typed URL alone (web-client).
-                <span data-testid="nav-admin">
-                  {' · '}
-                  <Link to="/admin/moderation" data-testid="nav-admin-moderation">
+                <span data-testid="nav-admin" className="flex items-center gap-1">
+                  <NavLink to="/admin/moderation" data-testid="nav-admin-moderation">
                     Moderation
-                  </Link>
-                  {' · '}
-                  <Link to="/admin/users" data-testid="nav-admin-users">
+                  </NavLink>
+                  <NavLink to="/admin/users" data-testid="nav-admin-users">
                     Accounts
-                  </Link>
-                  {' · '}
-                  <Link to="/admin/notes" data-testid="nav-admin-notes">
+                  </NavLink>
+                  <NavLink to="/admin/notes" data-testid="nav-admin-notes">
                     All notes
-                  </Link>
+                  </NavLink>
                 </span>
               ) : null}
-              {' · '}
-              <button type="button" onClick={signOut} data-testid="sign-out">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                onClick={signOut}
+                data-testid="sign-out"
+              >
                 Sign out
-              </button>
+              </Button>
             </>
           ) : (
-            <>
-              {' · '}
-              <Link to="/login" data-testid="nav-login">
+            <span className="ml-auto flex items-center gap-1">
+              <NavLink to="/login" data-testid="nav-login">
                 Sign in
-              </Link>
-              {' · '}
-              <Link to="/register" data-testid="nav-register">
-                Register
-              </Link>
-            </>
+              </NavLink>
+              <Button asChild size="sm">
+                <Link to="/register" data-testid="nav-register">
+                  Register
+                </Link>
+              </Button>
+            </span>
           )}
         </nav>
       </header>
-      <main>{children}</main>
-    </>
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">{children}</main>
+    </div>
   );
 }

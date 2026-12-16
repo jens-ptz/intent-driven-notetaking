@@ -3,12 +3,16 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
-
-const STATE_LABEL = {
-  PRIVATE: 'private',
-  PENDING: 'pending publication',
-  PUBLISHED: 'published',
-} as const;
+import { FormField } from '@/components/FormField';
+import { Loading } from '@/components/Loading';
+import { PageHeader } from '@/components/PageHeader';
+import { PublicationBadge } from '@/components/PublicationBadge';
+import { TagList } from '@/components/TagList';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 export function NoteEditorPage(): JSX.Element {
   const { id } = useParams();
@@ -58,90 +62,104 @@ export function NoteEditorPage(): JSX.Element {
   });
 
   if (!data) {
-    return <p>Loading…</p>;
+    return <Loading />;
   }
 
   return (
-    <section data-testid="note-editor">
-      <h1>Edit note</h1>
-      <p>
-        This note is <span data-testid="editor-state">{STATE_LABEL[data.publicationState]}</span>.
-      </p>
+    <section data-testid="note-editor" className="space-y-6">
+      <PageHeader
+        title="Edit note"
+        description={
+          <>
+            This note is <PublicationBadge state={data.publicationState} data-testid="editor-state" />.
+          </>
+        }
+      />
 
       {/* The design's mitigation for ADR-0005: warn before an edit knocks a
           published note out of the feed. */}
       {data.publicationState === 'PUBLISHED' ? (
-        <p role="status" data-testid="republish-warning">
-          Saving a change to a published note takes it off the public feed until an administrator
-          approves it again.
-        </p>
+        <Alert role="status" data-testid="republish-warning">
+          <AlertDescription>
+            Saving a change to a published note takes it off the public feed until an administrator
+            approves it again.
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {data.rejectionReason ? (
-        <p role="status" data-testid="rejection-reason">
-          An administrator rejected this note: {data.rejectionReason}
-        </p>
+        <Alert role="status" data-testid="rejection-reason">
+          <AlertDescription>
+            An administrator rejected this note: {data.rejectionReason}
+          </AlertDescription>
+        </Alert>
       ) : null}
 
-      <label>
-        Title
-        <input
-          data-testid="editor-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-      </label>
+      <Card>
+        <CardContent className="grid gap-4">
+          <FormField label="Title" htmlFor="editor-title">
+            <Input
+              id="editor-title"
+              data-testid="editor-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </FormField>
 
-      <label>
-        Body (markdown)
-        <textarea
-          data-testid="editor-text"
-          rows={10}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </label>
+          <FormField label="Body (markdown)" htmlFor="editor-text">
+            <Textarea
+              id="editor-text"
+              data-testid="editor-text"
+              rows={10}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </FormField>
 
-      <label>
-        Tags (comma separated)
-        <input
-          data-testid="editor-tags"
-          value={tags}
-          onChange={(event) => setTags(event.target.value)}
-        />
-      </label>
+          <FormField label="Tags (comma separated)" htmlFor="editor-tags">
+            <Input
+              id="editor-tags"
+              data-testid="editor-tags"
+              value={tags}
+              onChange={(event) => setTags(event.target.value)}
+            />
+          </FormField>
 
-      <button type="button" data-testid="editor-save" onClick={() => save.mutate()}>
-        Save
-      </button>
-      {data.publicationState === 'PRIVATE' ? (
-        <button
-          type="button"
-          data-testid="editor-request-publication"
-          onClick={() => requestPublication.mutate()}
-        >
-          Request publication
-        </button>
-      ) : null}
+          <TagList tags={data.tags} data-testid="editor-tag-list" itemTestId="editor-tag" />
+        </CardContent>
+        <CardFooter className="gap-2">
+          <Button type="button" data-testid="editor-save" onClick={() => save.mutate()}>
+            Save
+          </Button>
+          {data.publicationState === 'PRIVATE' ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="editor-request-publication"
+              onClick={() => requestPublication.mutate()}
+            >
+              Request publication
+            </Button>
+          ) : null}
+        </CardFooter>
+      </Card>
 
       {error ? (
-        <p role="alert" data-testid="editor-error">
-          {error}
-        </p>
+        <Alert variant="destructive" data-testid="editor-error">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : null}
 
-      <h2>Preview</h2>
-      <div data-testid="editor-preview">
-        <Markdown>{text}</Markdown>
-      </div>
-
-      <ul data-testid="editor-tag-list">
-        {data.tags.map((tag) => (
-          <li key={tag.id} data-testid="editor-tag">
-            {tag.name}
-          </li>
-        ))}
-      </ul>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Preview</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent data-testid="editor-preview">
+          <Markdown>{text}</Markdown>
+        </CardContent>
+      </Card>
     </section>
   );
 }

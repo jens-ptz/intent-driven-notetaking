@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useSession } from '../session';
+import { FormField } from '@/components/FormField';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 export function RegisterPage(): JSX.Element {
   const [form, setForm] = useState({
@@ -17,6 +22,7 @@ export function RegisterPage(): JSX.Element {
 
   function field(name: keyof typeof form) {
     return {
+      id: `register-${name}`,
       name,
       'data-testid': `register-${name}`,
       value: form[name],
@@ -41,31 +47,39 @@ export function RegisterPage(): JSX.Element {
   }
 
   return (
-    <form onSubmit={submit} data-testid="register-form">
-      <h1>Register</h1>
-      <label>
-        First name <input {...field('firstName')} />
-      </label>
-      <label>
-        Last name <input {...field('lastName')} />
-      </label>
-      <label>
-        Email <input {...field('email')} />
-      </label>
-      <label>
-        User name <input {...field('userName')} />
-      </label>
-      <label>
-        Password <input type="password" {...field('password')} />
-      </label>
-      <button type="submit" data-testid="register-submit">
-        Register
-      </button>
-      {error ? (
-        <p role="alert" data-testid="register-error">
-          {error}
-        </p>
-      ) : null}
-    </form>
+    <Card className="mx-auto w-full max-w-sm">
+      <CardHeader>
+        <CardTitle>
+          <h1>Register</h1>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} data-testid="register-form" className="grid gap-4">
+          <FormField label="First name" htmlFor="register-firstName">
+            <Input {...field('firstName')} />
+          </FormField>
+          <FormField label="Last name" htmlFor="register-lastName">
+            <Input {...field('lastName')} />
+          </FormField>
+          <FormField label="Email" htmlFor="register-email">
+            <Input {...field('email')} />
+          </FormField>
+          <FormField label="User name" htmlFor="register-userName">
+            <Input {...field('userName')} />
+          </FormField>
+          <FormField label="Password" htmlFor="register-password">
+            <Input type="password" {...field('password')} />
+          </FormField>
+          <Button type="submit" data-testid="register-submit">
+            Register
+          </Button>
+          {error ? (
+            <Alert variant="destructive" data-testid="register-error">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
+        </form>
+      </CardContent>
+    </Card>
   );
 }

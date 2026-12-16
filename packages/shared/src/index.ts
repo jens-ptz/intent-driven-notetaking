@@ -26,6 +26,11 @@ export interface TagView {
   name: string;
 }
 
+/** Every tag the platform holds; small enough to return unpaginated. */
+export interface TagList {
+  items: TagView[];
+}
+
 export interface NoteView {
   id: number;
   title: string;
