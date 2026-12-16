@@ -91,6 +91,27 @@ export class PublicationService {
     );
   }
 
+  /**
+   * One owner's notes on the Public Feed. "Not found" comes from the result
+   * being empty, never from looking the account up, so an owner with only
+   * private or pending notes, a banned or deleted account and a user name
+   * nobody holds all take this one path and get the same answer.
+   */
+  async ownerFeed(
+    userName: string,
+    options: { page: number; limit: number },
+  ): Promise<Page<PublicNoteView>> {
+    const [items, total] = await this.notes.listPublic({
+      skip: (options.page - 1) * options.limit,
+      take: options.limit,
+      ownerUserName: userName,
+    });
+    if (total === 0) {
+      throw new NotFoundException('That page does not exist');
+    }
+    return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };
+  }
+
   async feed(options: { page: number; limit: number; tag?: string }): Promise<Page<PublicNoteView>> {
     const [items, total] = await this.notes.listPublic({
       skip: (options.page - 1) * options.limit,

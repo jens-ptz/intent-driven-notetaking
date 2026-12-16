@@ -12,6 +12,21 @@ const withRelations = {
 } satisfies Prisma.NoteInclude;
 
 /**
+ * The one definition of "on the Public Feed": published, not deleted, and the
+ * owner neither banned nor deleted. Every anonymous read builds on it - the
+ * feed, a single public note, an owner's published notes and the tag index -
+ * so a ban or a state change hides a note from all of them at once, with
+ * nothing to undo on unban (design D8 of add-notetaking-platform).
+ */
+export function publicNoteWhere(): Prisma.NoteWhereInput {
+  return {
+    deletedAt: null,
+    publicationState: PublicationState.PUBLISHED,
+    owner: { bannedAt: null, deletedAt: null },
+  };
+}
+
+/**
  * Every query states `deletedAt: null` itself (ADR-0004). A new read path that
  * forgets it leaks deleted content, which is why platform-foundation asserts
  * absence on each of them.
@@ -79,19 +94,23 @@ export class NotesRepository {
   }
 
   /**
-   * The public feed. A note is here only while it is published, not deleted,
-   * and its owner is neither banned nor deleted - so a ban hides notes by
-   * omission, with nothing to undo on unban (ADR-0008 rationale in design D8).
+   * The public feed, optionally narrowed to one tag or one owner's user name.
+   * The owner is matched on the note's own owner relation, never looked up on
+   * its own, so an owner with nothing public and a user name nobody holds give
+   * the same empty result.
    */
   listPublic(options: {
     skip: number;
     take: number;
     tag?: string;
+    ownerUserName?: string;
   }): Promise<[NoteWithRelations[], number]> {
+    const base = publicNoteWhere();
     const where: Prisma.NoteWhereInput = {
-      deletedAt: null,
-      publicationState: PublicationState.PUBLISHED,
-      owner: { bannedAt: null, deletedAt: null },
+      ...base,
+      ...(options.ownerUserName
+        ? { owner: { ...(base.owner as Prisma.UserWhereInput), userName: options.ownerUserName } }
+        : {}),
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
     };
     return this.prisma.$transaction([
@@ -108,12 +127,7 @@ export class NotesRepository {
 
   findPublicById(id: number): Promise<NoteWithRelations | null> {
     return this.prisma.note.findFirst({
-      where: {
-        id,
-        deletedAt: null,
-        publicationState: PublicationState.PUBLISHED,
-        owner: { bannedAt: null, deletedAt: null },
-      },
+      where: { id, ...publicNoteWhere() },
       include: withRelations,
     });
   }

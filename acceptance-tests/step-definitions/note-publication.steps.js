@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { ADMIN, createNote, ensureSignedIn, noteId, publicFeed, publishNote } from '../support/actors.js';
+import { db } from '../support/database.js';
 
 async function requestPublication(world, person, title) {
   await ensureSignedIn(world, person);
@@ -209,3 +210,85 @@ Given(
     assert.equal(response.status, 204, JSON.stringify(this.lastBody));
   },
 );
+
+// --- one owner's published notes -------------------------------------------
+
+/** The user name a scenario's person registered with, or the literal name given. */
+function userNameOf(world, person) {
+  return world.people.get(person)?.userName ?? person.toLowerCase();
+}
+
+async function listOwnerNotes(world, userName) {
+  const { body } = await world.anonymous('GET', `/public/owners/${encodeURIComponent(userName)}/notes`);
+  world.ownerListing = body;
+  world.listedOwner = userName;
+  world.listed = body?.items ?? [];
+}
+
+When('a visitor with no account lists the published notes of {word}', async function (person) {
+  await listOwnerNotes(this, userNameOf(this, person));
+  assert.equal(this.lastResponse.status, 200, JSON.stringify(this.lastBody));
+});
+
+When(
+  'a visitor with no account tries to list the published notes of {word}',
+  async function (person) {
+    await listOwnerNotes(this, userNameOf(this, person));
+  },
+);
+
+When(
+  'a visitor with no account tries to list the published notes of the user name {string}',
+  async function (userName) {
+    await listOwnerNotes(this, userName);
+  },
+);
+
+Given('no account uses the user name {string}', async function (userName) {
+  const { rows } = await db().query('SELECT count(*)::int AS count FROM users WHERE user_name = $1', [
+    userName,
+  ]);
+  assert.equal(rows[0].count, 0, `an account already uses ${userName}`);
+});
+
+Then('the listing names its owner by user name', function () {
+  assert.ok(this.listed.length > 0, 'expected at least one listed note');
+  for (const note of this.listed) {
+    assert.equal(note.ownerUserName, this.listedOwner, JSON.stringify(note));
+  }
+});
+
+Then("the listing reveals no other detail of the owner's account", function () {
+  const forbiddenKeys = ['ownerId', 'firstName', 'lastName', 'email', 'roles', 'owner'];
+  const seen = [];
+  (function walk(value) {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+    } else if (value && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) {
+        seen.push(key);
+        walk(inner);
+      }
+    }
+  })(this.ownerListing);
+  const leaked = seen.filter((key) => forbiddenKeys.includes(key));
+  assert.deepEqual(leaked, [], `the listing exposes ${leaked.join(', ')}`);
+
+  const account = [...this.people.values()].find((person) => person.userName === this.listedOwner);
+  const serialized = JSON.stringify(this.ownerListing);
+  for (const detail of [account.email, account.lastName]) {
+    assert.ok(!serialized.includes(detail), `the listing reveals ${detail}`);
+  }
+});
+
+Then('the visitor is told no such owner exists', async function () {
+  assert.equal(this.lastResponse.status, 404, JSON.stringify(this.lastBody));
+  // Indistinguishable from a user name nobody has ever held.
+  const answer = this.lastBody;
+  const { response, body } = await this.anonymous(
+    'GET',
+    '/public/owners/no-such-owner-anywhere/notes',
+  );
+  assert.equal(response.status, 404);
+  assert.deepEqual(answer, body, 'a hidden owner must look exactly like an unknown user name');
+});

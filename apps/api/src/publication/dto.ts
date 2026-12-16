@@ -9,7 +9,7 @@ export class RejectNoteDto {
   reason!: string;
 }
 
-export class FeedQuery {
+export class PageQuery {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -21,7 +21,9 @@ export class FeedQuery {
   @IsInt()
   @Min(1)
   limit?: number = DEFAULT_PAGE_LIMIT;
+}
 
+export class FeedQuery extends PageQuery {
   @IsOptional()
   @IsString()
   tag?: string;

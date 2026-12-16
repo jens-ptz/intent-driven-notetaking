@@ -17,10 +17,10 @@ change's proposal artifacts must already be committed on `main`.
 
 ### 2.1 note-publication - the per-Owner listing (API profile)
 
-- [ ] 2.1.1 note-publication: `a visitor with no account lists the published notes of <person>`, reusing `"X" is listed` / `"X" is not listed` against the returned page - red -> green -> commit. Brings `publicNoteWhere()` (design D1, correcting the stale "ADR-0008" comment) and `GET /public/owners/:userName/notes` (D2)
-- [ ] 2.1.2 note-publication: `the listing names its owner by user name` and `the listing reveals no other detail of the owner's account` - red -> green -> commit
-- [ ] 2.1.3 note-publication: `a visitor with no account tries to list the published notes of <person>` and `the visitor is told no such owner exists`, for the private-only and banned cases - red -> green -> commit. Brings the 404 derived from an empty result
-- [ ] 2.1.4 note-publication: `no account uses the user name "X"` and `a visitor with no account tries to list the published notes of the user name "X"` - red -> green -> commit. Verify the response body is identical to the one in 2.1.3
+- [x] 2.1.1 note-publication: `a visitor with no account lists the published notes of <person>`, reusing `"X" is listed` / `"X" is not listed` against the returned page - red -> green -> commit. Brings `publicNoteWhere()` (design D1, correcting the stale "ADR-0008" comment) and `GET /public/owners/:userName/notes` (D2)
+- [x] 2.1.2 note-publication: `the listing names its owner by user name` and `the listing reveals no other detail of the owner's account` - red -> green -> commit
+- [x] 2.1.3 note-publication: `a visitor with no account tries to list the published notes of <person>` and `the visitor is told no such owner exists`, for the private-only and banned cases - red -> green -> commit. Brings the 404 derived from an empty result
+- [x] 2.1.4 note-publication: `no account uses the user name "X"` and `a visitor with no account tries to list the published notes of the user name "X"` - red -> green -> commit. Verify the response body is identical to the one in 2.1.3
 
 ### 2.2 note-tagging - the Tag Index (API profile)
 
