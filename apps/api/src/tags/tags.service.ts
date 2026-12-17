@@ -33,15 +33,18 @@ export class TagsService {
 
   /**
    * The Tag Index: every tag carried by at least one note on the Public Feed,
-   * in name order. A tag used only on private or pending notes, only by a
-   * banned or deleted owner, or by no note at all is left out, so the index
-   * never names something that exists only on an unpublished note.
+   * in name order, with each tag's published note count. A tag used only on
+   * private or pending notes, only by a banned or deleted owner, or by no note
+   * at all is left out, so the index never names or counts unpublished notes.
    */
-  listPublic(): Promise<Tag[]> {
-    return this.prisma.tag.findMany({
-      where: { notes: { some: { note: publicNoteWhere() } } },
+  async listPublic(): Promise<Array<Tag & { noteCount: number }>> {
+    const visible = publicNoteWhere();
+    const rows = await this.prisma.tag.findMany({
+      where: { notes: { some: { note: visible } } },
+      include: { _count: { select: { notes: { where: { note: visible } } } } },
       orderBy: { name: 'asc' },
     });
+    return rows.map(({ _count, ...tag }) => ({ ...tag, noteCount: _count.notes }));
   }
 
   findByName(name: string): Promise<Tag | null> {

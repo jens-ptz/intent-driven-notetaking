@@ -115,16 +115,23 @@ export class NotesRepository {
     skip: number;
     take: number;
     tag?: string;
+    tags?: string[];
     category?: string;
     ownerUserName?: string;
   }): Promise<[NoteWithRelations[], number]> {
     const base = publicNoteWhere();
+    const tagList = [
+      ...(options.tag ? [options.tag] : []),
+      ...(options.tags ?? []),
+    ];
     const where: Prisma.NoteWhereInput = {
       ...base,
       ...(options.ownerUserName
         ? { owner: { ...(base.owner as Prisma.UserWhereInput), userName: options.ownerUserName } }
         : {}),
-      ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
+      ...(tagList.length > 0
+        ? { AND: tagList.map((name) => ({ tags: { some: { tag: { name } } } })) }
+        : {}),
       ...(options.category
         ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
         : {}),

@@ -1,8 +1,27 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { ReactNode } from 'react';
 import { api } from '../api/client';
 import { useSession } from '../session';
 import { Button } from '@/components/ui/button';
+import { Sidebar } from './Sidebar';
+
+const DESKTOP_MEDIA = '(min-width: 1024px)';
+const SIDEBAR_STORAGE_KEY = 'sidebar-open';
+
+function readDesktopOpen(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function readIsDesktop(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia(DESKTOP_MEDIA).matches;
+}
 
 function NavLink({
   to,
@@ -22,6 +41,53 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const { user, isAdmin, refresh } = useSession();
   const navigate = useNavigate();
 
+  const [isDesktop, setIsDesktop] = useState<boolean>(readIsDesktop);
+  const [desktopOpen, setDesktopOpen] = useState<boolean>(readDesktopOpen);
+  const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(DESKTOP_MEDIA);
+    const onChange = (event: MediaQueryListEvent): void => {
+      setIsDesktop(event.matches);
+      if (event.matches) {
+        setMobileOpen(false);
+      }
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  const isSidebarOpen = isDesktop ? desktopOpen : mobileOpen;
+
+  useEffect(() => {
+    if (isDesktop || !mobileOpen) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isDesktop, mobileOpen]);
+
+  function toggleSidebar(): void {
+    if (isDesktop) {
+      setDesktopOpen((prev) => {
+        const next = !prev;
+        try {
+          localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+        } catch {
+          // Storage blocked: preference still applies for this session.
+        }
+        return next;
+      });
+    } else {
+      setMobileOpen((prev) => !prev);
+    }
+  }
+
   async function signOut(): Promise<void> {
     await api.logout();
     // Leave the protected page before the session clears; otherwise the route
@@ -32,8 +98,39 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b">
-        <nav className="mx-auto flex h-14 max-w-4xl items-center gap-1 px-4">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+        <nav className="flex h-14 items-center gap-1 px-4">
+          <button
+            type="button"
+            aria-controls="sidebar"
+            aria-expanded={isSidebarOpen}
+            aria-label={isSidebarOpen ? 'Close menu' : 'Open menu'}
+            data-testid="sidebar-toggle"
+            data-state={isSidebarOpen ? 'open' : 'closed'}
+            onClick={toggleSidebar}
+            className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
+              <span
+                data-testid="hamburger-line-top"
+                className={`block h-0.5 w-5 origin-center rounded-full bg-current transition-all duration-200 motion-reduce:transition-none ${
+                  isSidebarOpen ? 'translate-y-[7px] rotate-45' : ''
+                }`}
+              />
+              <span
+                data-testid="hamburger-line-middle"
+                className={`block h-0.5 w-5 rounded-full bg-current transition-all duration-200 motion-reduce:transition-none ${
+                  isSidebarOpen ? 'scale-x-0 opacity-0' : ''
+                }`}
+              />
+              <span
+                data-testid="hamburger-line-bottom"
+                className={`block h-0.5 w-5 origin-center rounded-full bg-current transition-all duration-200 motion-reduce:transition-none ${
+                  isSidebarOpen ? '-translate-y-[7px] -rotate-45' : ''
+                }`}
+              />
+            </span>
+          </button>
           <Link to="/" className="mr-3 text-base font-semibold tracking-tight">
             Notes
           </Link>
@@ -92,7 +189,12 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
           )}
         </nav>
       </header>
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">{children}</main>
+      <Sidebar
+        isOpen={isSidebarOpen}
+        isDesktop={isDesktop}
+        onClose={() => setMobileOpen(false)}
+      />
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">{children}</main>
     </div>
   );
 }

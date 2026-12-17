@@ -76,10 +76,21 @@ export const api = {
   register: (body: RegisterRequest) => request<UserProfile>('POST', '/users/register', body),
   me: () => request<UserProfile>('GET', '/users/me'),
 
-  publicFeed: (tag?: string, category?: string) => {
+  publicFeed: (
+    filter?: string | { tag?: string; tags?: string[]; category?: string },
+    category?: string,
+  ) => {
     const params = new URLSearchParams();
-    if (tag) params.set('tag', tag);
-    if (category) params.set('category', category);
+    if (typeof filter === 'string') {
+      params.set('tag', filter);
+      if (category) params.set('category', category);
+    } else if (filter) {
+      if (filter.tag) params.set('tag', filter.tag);
+      if (filter.tags && filter.tags.length > 0) params.set('tags', filter.tags.join(','));
+      if (filter.category) params.set('category', filter.category);
+    } else if (category) {
+      params.set('category', category);
+    }
     const qs = params.toString();
     return requestAll<PublicNoteView>(`/public/notes${qs ? `?${qs}` : ''}`);
   },

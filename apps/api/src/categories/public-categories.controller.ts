@@ -20,7 +20,7 @@ export class PublicCategoriesController {
   @Public()
   @Get()
   index(): Promise<CategoryList> {
-    return this.categories.listLive();
+    return this.categories.listPublicIndex();
   }
 
   @Public()

@@ -14,12 +14,15 @@ import {
 import { CategoriesRepository } from './categories.repository';
 import type { CreateCategoryDto, UpdateCategoryDto } from './dto';
 
-export function toCategoryView(category: Category): CategoryView {
+export function toCategoryView(
+  category: Category & { noteCount?: number },
+): CategoryView {
   return {
     id: category.id,
     name: category.name,
     slug: category.slug,
     description: category.description,
+    ...(category.noteCount === undefined ? {} : { noteCount: category.noteCount }),
   };
 }
 
@@ -29,6 +32,11 @@ export class CategoriesService {
 
   async listLive(): Promise<CategoryList> {
     const rows = await this.categories.listLive();
+    return { items: rows.map(toCategoryView) };
+  }
+
+  async listPublicIndex(): Promise<CategoryList> {
+    const rows = await this.categories.listLiveWithPublicCounts();
     return { items: rows.map(toCategoryView) };
   }
 

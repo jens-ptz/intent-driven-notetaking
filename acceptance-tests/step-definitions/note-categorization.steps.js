@@ -363,8 +363,19 @@ Then('only the note titled {string} is listed', function (title) {
 When('a visitor with no account reads the category index', async function () {
   const { response, body } = await this.anonymous('GET', '/public/categories');
   assert.equal(response.status, 200, JSON.stringify(body));
+  this.categoryIndexItems = body.items;
   this.categoryIndex = body.items.map((cat) => cat.name);
 });
+
+Then(
+  /^the category index reports (\d+) published notes? for "([^"]+)"$/,
+  function (countStr, name) {
+    const expected = Number(countStr);
+    const entry = this.categoryIndexItems.find((cat) => cat.name === name);
+    assert.ok(entry, `expected category "${name}" in ${JSON.stringify(this.categoryIndexItems)}`);
+    assert.equal(entry.noteCount, expected, JSON.stringify(entry));
+  },
+);
 
 Then('the category index lists {string} before {string}', function (first, second) {
   const a = this.categoryIndex.indexOf(first);

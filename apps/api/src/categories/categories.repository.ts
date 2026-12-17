@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Category, Prisma } from '@prisma/client';
+import { publicNoteWhere } from '../notes/notes.repository';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -14,6 +15,16 @@ export class CategoriesRepository {
       where: { deletedAt: null },
       orderBy: { name: 'asc' },
     });
+  }
+
+  async listLiveWithPublicCounts(): Promise<Array<Category & { noteCount: number }>> {
+    const visible = publicNoteWhere();
+    const rows = await this.prisma.category.findMany({
+      where: { deletedAt: null },
+      include: { _count: { select: { notes: { where: { note: visible } } } } },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map(({ _count, ...category }) => ({ ...category, noteCount: _count.notes }));
   }
 
   findLiveById(id: number): Promise<Category | null> {

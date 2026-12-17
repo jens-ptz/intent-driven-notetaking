@@ -172,6 +172,24 @@ When('a visitor browses the public feed filtered by the tag {string}', async fun
   this.listed = await publicFeed(this, `?tag=${encodeURIComponent(tag)}`);
 });
 
+Given(
+  '{word} owns a published note titled {string} tagged {string} and {string}',
+  async function (person, title, first, second) {
+    await createNote(this, person, title, { tags: [first, second] });
+    await publishNote(this, person, title);
+  },
+);
+
+When(
+  'a visitor browses the public feed filtered by the tags {string} and {string}',
+  async function (first, second) {
+    this.listed = await publicFeed(
+      this,
+      `?tags=${encodeURIComponent(`${first},${second}`)}`,
+    );
+  },
+);
+
 Then('only the note tagged {string} is listed', function (tag) {
   assert.equal(this.listed.length, 1, `expected one note, got ${JSON.stringify(this.listed)}`);
   assert.deepEqual(tagNames(this.listed[0]), [tag]);
@@ -182,7 +200,15 @@ Then('only the note tagged {string} is listed', function (tag) {
 When('a visitor with no account reads the tag index', async function () {
   const { response, body } = await this.anonymous('GET', '/public/tags');
   assert.equal(response.status, 200, JSON.stringify(body));
+  this.tagIndexItems = body.items;
   this.tagIndex = body.items.map((tag) => tag.name);
+});
+
+Then(/^the tag index reports (\d+) published notes? for "([^"]+)"$/, function (countStr, name) {
+  const expected = Number(countStr);
+  const entry = this.tagIndexItems.find((tag) => tag.name === name);
+  assert.ok(entry, `expected tag "${name}" in ${JSON.stringify(this.tagIndexItems)}`);
+  assert.equal(entry.noteCount, expected, JSON.stringify(entry));
 });
 
 Then('the tag index lists {string} before {string}', function (first, second) {

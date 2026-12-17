@@ -620,3 +620,222 @@ Then('the category page reports that the category does not exist', async functio
   await category.notFound().waitFor();
   assert.ok(await category.notFound().isVisible());
 });
+
+// --- sidebar menu & multi-tag combinations ----------------------------------
+
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
+const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+When('a visitor opens the landing page on a desktop viewport', async function () {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await this.page.setViewportSize(DESKTOP_VIEWPORT);
+  await feed.open();
+});
+
+When('a visitor opens the landing page on a mobile viewport', async function () {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await this.page.setViewportSize(MOBILE_VIEWPORT);
+  await feed.open();
+});
+
+Then('the sidebar menu is open and the menu button shows a cross', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.state(), 'open');
+  assert.equal(await sidebar.toggleState(), 'open');
+  assert.equal(await sidebar.toggleButton().getAttribute('aria-expanded'), 'true');
+});
+
+Then('the sidebar menu is closed and the menu button shows three lines', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.state(), 'closed');
+  assert.equal(await sidebar.toggleState(), 'closed');
+  assert.equal(await sidebar.toggleButton().getAttribute('aria-expanded'), 'false');
+});
+
+Then('the sidebar menu is closed', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.state(), 'closed');
+});
+
+Then('the sidebar menu is still closed', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.state(), 'closed');
+});
+
+Then('the sidebar menu is open with a backdrop', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.state(), 'open');
+  await sidebar.backdrop().waitFor();
+  assert.ok(await sidebar.backdrop().isVisible());
+});
+
+When('the visitor toggles the sidebar menu button', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.toggle();
+});
+
+When('the visitor reloads the page', async function () {
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+  await this.page.getByTestId('sidebar').waitFor();
+});
+
+When('the visitor follows the category {string} in the sidebar', async function (name) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followCategory(name);
+});
+
+Then('the sidebar categories tab shows {string}', async function (name) {
+  const { sidebar } = await browserPages(this);
+  const names = await sidebar.categoryNames();
+  assert.ok(names.includes(name), `expected "${name}" in ${JSON.stringify(names)}`);
+});
+
+When('the visitor switches to the sidebar tags tab', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.openTagsTab();
+});
+
+When('the visitor filters sidebar tags by {string}', async function (query) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.filterTags(query);
+});
+
+When('the visitor filters sidebar tags by {string} and presses Enter', async function (query) {
+  const { sidebar } = await browserPages(this);
+  await this.page.getByTestId('sidebar-tag-item').first().waitFor();
+  await sidebar.filterTagsAndSubmit(query);
+});
+
+Then('the sidebar tags list shows {string}', async function (name) {
+  const { sidebar } = await browserPages(this);
+  await this.page
+    .locator(`[data-testid="sidebar-tag-item"][data-tag="${name}"]`)
+    .waitFor();
+  const names = await sidebar.tagNames();
+  assert.ok(names.includes(name), `expected "${name}" in ${JSON.stringify(names)}`);
+});
+
+Then('the sidebar tags list does not show {string}', async function (name) {
+  const { sidebar } = await browserPages(this);
+  await this.page
+    .locator(`[data-testid="sidebar-tag-item"][data-tag="${name}"]`)
+    .waitFor({ state: 'detached' });
+  const names = await sidebar.tagNames();
+  assert.ok(!names.includes(name), `did not expect "${name}" in ${JSON.stringify(names)}`);
+});
+
+Then('the sidebar tags list reports no matching tags', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.noTagMatch().waitFor();
+  assert.ok(await sidebar.noTagMatch().isVisible());
+});
+
+Given(
+  '{int} distinct published tags exist where {string} appears on {int} published notes',
+  async function (totalTags, popularTag, popularCount) {
+    for (let i = 1; i <= popularCount; i += 1) {
+      const title = `Popular note ${i}`;
+      await createNote(this, 'Priya', title, { tags: [popularTag] });
+      await publishNote(this, 'Priya', title);
+    }
+    for (let i = 1; i < totalTags; i += 1) {
+      const tag = `tag-${String(i).padStart(2, '0')}`;
+      const title = `Single tag note ${i}`;
+      await createNote(this, 'Priya', title, { tags: [tag] });
+      await publishNote(this, 'Priya', title);
+    }
+  },
+);
+
+Then(
+  '{string} is the first tag in the sidebar with count {int}',
+  async function (expectedName, expectedCount) {
+    const { sidebar } = await browserPages(this);
+    const first = await sidebar.firstTagWithCount();
+    assert.equal(first.name, expectedName);
+    assert.equal(first.count, expectedCount);
+  },
+);
+
+Then('the sidebar tags list shows {int} tags with a show more control', async function (count) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showMoreButton().waitFor();
+  const names = await sidebar.tagNames();
+  assert.equal(names.length, count, `expected ${count} tags, saw ${names.length}`);
+});
+
+When('the visitor clicks show more in the sidebar tags tab', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showMoreTags();
+});
+
+Then('the sidebar tags list shows {int} tags', async function (count) {
+  const { sidebar } = await browserPages(this);
+  await this.page.waitForFunction(
+    (expected) => document.querySelectorAll('[data-testid="sidebar-tag-item"]').length === expected,
+    count,
+  );
+  const names = await sidebar.tagNames();
+  assert.equal(names.length, count);
+});
+
+When('a visitor opens the tag page of {string} on a desktop viewport', async function (name) {
+  const { tag } = await browserPages(this);
+  await signOutBrowser(this);
+  await this.page.setViewportSize(DESKTOP_VIEWPORT);
+  await tag.open(name);
+});
+
+When(
+  'a visitor opens the combined tag page for {string} with {string} on a desktop viewport',
+  async function (first, second) {
+    const { tag } = await browserPages(this);
+    await signOutBrowser(this);
+    await this.page.setViewportSize(DESKTOP_VIEWPORT);
+    await tag.openCombined(first, second);
+  },
+);
+
+Then('the sidebar tags tab is active with selected chip {string}', async function (tag) {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.activeTab(), 'tags');
+  const chips = await sidebar.selectedChips();
+  assert.deepEqual(chips, [tag]);
+});
+
+When('the visitor selects the tag {string} in the sidebar', async function (tag) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.selectTag(tag);
+  await this.page
+    .locator(`[data-testid="sidebar-tag-chip"][data-tag="${tag}"]`)
+    .waitFor();
+});
+
+Then(
+  'the sidebar tags tab shows selected chips {string} and {string}',
+  async function (first, second) {
+    const { sidebar } = await browserPages(this);
+    const chips = await sidebar.selectedChips();
+    assert.deepEqual(chips, [first, second]);
+  },
+);
+
+When('the visitor removes the tag chip {string} in the sidebar', async function (tag) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.removeChip(tag);
+  await this.page
+    .locator(`[data-testid="sidebar-tag-chip"][data-tag="${tag}"]`)
+    .waitFor({ state: 'detached' });
+});
+
+When('the visitor clears all selected tags in the sidebar', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.clearAllTags();
+});
+
+Then('the tag index page is shown', async function () {
+  await this.page.getByTestId('tags-page').waitFor();
+  assert.ok(await this.page.getByTestId('tags-page').isVisible());
+});

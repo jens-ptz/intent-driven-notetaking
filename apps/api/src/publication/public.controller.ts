@@ -17,6 +17,7 @@ export class PublicNotesController {
       page: query.page ?? 1,
       limit: Math.min(query.limit ?? DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT),
       tag: query.tag,
+      tags: query.tags,
       category: query.category,
     });
   }

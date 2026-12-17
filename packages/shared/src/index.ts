@@ -24,6 +24,7 @@ export interface AdminUserSummary extends UserProfile {
 export interface TagView {
   id: number;
   name: string;
+  noteCount?: number;
 }
 
 /** Every tag the platform holds; small enough to return unpaginated. */
@@ -36,6 +37,7 @@ export interface CategoryView {
   name: string;
   slug: string;
   description: string | null;
+  noteCount?: number;
 }
 
 /** Every live category the platform holds; curated and small enough to return unpaginated. */

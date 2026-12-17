@@ -12,6 +12,8 @@ export class PublicTagsController {
   @Get()
   async list(): Promise<TagList> {
     const tags = await this.tags.listPublic();
-    return { items: tags.map((tag) => ({ id: tag.id, name: tag.name })) };
+    return {
+      items: tags.map((tag) => ({ id: tag.id, name: tag.name, noteCount: tag.noteCount })),
+    };
   }
 }

@@ -126,12 +126,21 @@ export class PublicationService {
     page: number;
     limit: number;
     tag?: string;
+    tags?: string;
     category?: string;
   }): Promise<Page<PublicNoteView>> {
+    const requestedTags = [
+      ...(options.tag ? [options.tag] : []),
+      ...(options.tags ? options.tags.split(',') : []),
+    ]
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0);
+    const uniqueTags = [...new Set(requestedTags)];
+
     const [items, total] = await this.notes.listPublic({
       skip: (options.page - 1) * options.limit,
       take: options.limit,
-      tag: options.tag,
+      tags: uniqueTags.length > 0 ? uniqueTags : undefined,
       category: options.category,
     });
     return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };

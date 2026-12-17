@@ -122,6 +122,13 @@ export class TagPage extends PublicNoteListPage {
     await this.container().waitFor();
   }
 
+  async openCombined(first, second) {
+    await this.goto(
+      `/tags/${encodeURIComponent(first)}?with=${encodeURIComponent(second)}`,
+    );
+    await this.container().waitFor();
+  }
+
   async shownTagName() {
     await this.container().waitFor();
     return this.testId('tag-page-name').textContent();
@@ -428,6 +435,117 @@ export class AdminPage extends BasePage {
   }
 }
 
+export class SidebarPage extends BasePage {
+  sidebar() {
+    return this.testId('sidebar');
+  }
+
+  toggleButton() {
+    return this.testId('sidebar-toggle');
+  }
+
+  backdrop() {
+    return this.testId('sidebar-backdrop');
+  }
+
+  async state() {
+    return this.sidebar().getAttribute('data-state');
+  }
+
+  async toggleState() {
+    return this.toggleButton().getAttribute('data-state');
+  }
+
+  async toggle() {
+    await this.toggleButton().click();
+  }
+
+  async openTagsTab() {
+    await this.testId('sidebar-tab-tags').click();
+    await this.testId('sidebar-panel-tags').waitFor();
+  }
+
+  async openCategoriesTab() {
+    await this.testId('sidebar-tab-categories').click();
+    await this.testId('sidebar-panel-categories').waitFor();
+  }
+
+  async activeTab() {
+    const tagsSelected = await this.testId('sidebar-tab-tags').getAttribute('aria-selected');
+    return tagsSelected === 'true' ? 'tags' : 'categories';
+  }
+
+  async categoryNames() {
+    await this.testId('sidebar-category-list').waitFor();
+    await this.testId('sidebar-category-name').first().waitFor();
+    return this.testId('sidebar-category-name').allTextContents();
+  }
+
+  async followCategory(name) {
+    await this.testId('sidebar-category-item').filter({ hasText: name }).locator('a').click();
+  }
+
+  async filterTags(text) {
+    await this.testId('sidebar-tag-filter').fill(text);
+  }
+
+  async filterTagsAndSubmit(text) {
+    await this.testId('sidebar-tag-filter').fill(text);
+    await this.testId('sidebar-tag-filter').press('Enter');
+  }
+
+  async tagNames() {
+    await this.testId('sidebar-panel-tags').waitFor();
+    return this.testId('sidebar-tag-name').allTextContents();
+  }
+
+  async firstTagWithCount() {
+    const first = this.testId('sidebar-tag-item').first();
+    await first.waitFor();
+    return {
+      name: (await first.getByTestId('sidebar-tag-name').textContent())?.trim(),
+      count: Number((await first.getByTestId('sidebar-tag-count').textContent())?.trim()),
+    };
+  }
+
+  async selectTag(name) {
+    await this.page
+      .locator(`[data-testid="sidebar-tag-item"][data-tag="${name}"] [data-testid="sidebar-tag-link"]`)
+      .click();
+  }
+
+  async showMoreTags() {
+    await this.testId('sidebar-tag-more').click();
+  }
+
+  showMoreButton() {
+    return this.testId('sidebar-tag-more');
+  }
+
+  noTagMatch() {
+    return this.testId('sidebar-tag-no-match');
+  }
+
+  async selectedChips() {
+    await this.testId('sidebar-tag-selected').waitFor();
+    const chips = this.testId('sidebar-tag-chip');
+    const count = await chips.count();
+    const names = [];
+    for (let i = 0; i < count; i += 1) {
+      names.push(await chips.nth(i).getAttribute('data-tag'));
+    }
+    return names;
+  }
+
+  async removeChip(tag) {
+    await this.page.locator(`[data-testid="sidebar-tag-chip"][data-tag="${tag}"]`).click();
+  }
+
+  async clearAllTags() {
+    await this.testId('sidebar-tag-clear').click();
+  }
+}
+
 export function pagesFor(page) {
   return {
     feed: new PublicFeedPage(page),
@@ -442,5 +560,6 @@ export function pagesFor(page) {
     tagIndex: new TagIndexPage(page),
     category: new CategoryPage(page),
     categoryIndex: new CategoryIndexPage(page),
+    sidebar: new SidebarPage(page),
   };
 }

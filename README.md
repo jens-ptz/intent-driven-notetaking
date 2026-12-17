@@ -105,6 +105,10 @@ docker-compose.yml   PostgreSQL
   screen (`/admin/categories`); users select from existing live categories when
   writing notes. `pnpm seed` idempotently seeds 22 curated philosophy categories
   alongside `hans.admin` without overwriting existing notes, tags, or admin edits.
+- A left overlay Sidebar Menu (open by default on desktop, closed by default on
+  mobile, toggled by an animated hamburger-to-cross button) provides **Categories**
+  and **Tags** tabs with published note counts, a live tag filter with "Show more"
+  paging, and multi-tag AND narrowing (`?with=`) on Tag Pages.
 
 The full behaviour is specified, scenario by scenario, under
 `openspec/changes/add-notetaking-platform/specs/`.
