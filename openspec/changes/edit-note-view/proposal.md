@@ -8,15 +8,13 @@ Redesigning the edit **Note** view makes authoring focused, ergonomic, and unamb
 
 ## What Changes
 
-**New-note creation route (`/notes/new`) with selectable-then-fixed Note Type.**
+**New-note creation route (`/notes/new`) with selectable-then-fixed Note Type (preserving `add-note-types`).**
 
-- Clicking **New note** from the **Note** list navigates to `/notes/new` (instead of immediately persisting an
-  empty `"Untitled note"` draft).
-- On `/notes/new`, a **Note Type** dropdown lists all live **Note Types** and defaults to `Standard`.
-- Saving a new **Note** sends `POST /api/v1/notes` with the selected `noteTypeId` (alongside title,
-  abstract, body, **Tags**, and **Categories**) and redirects to `/notes/:id/edit`.
-- On `/notes/:id/edit` (any persisted **Note**), the **Note Type** is displayed as fixed (read-only badge /
-  locked control) and cannot be changed.
+- Already introduced by `add-note-types`: clicking **New note** navigates to `/notes/new`, where a **Note
+  Type** dropdown lists all live **Note Types** defaulting to `Standard`, saving creates via
+  `POST /api/v1/notes` and redirects to `/notes/:id/edit`, and persisted **Notes** display their **Note
+  Type** as fixed (read-only badge). `edit-note-view` integrates this control into the redesigned editor
+  header/dirty-state flow and ensures `noteTypeId` is never sent on `PATCH`.
 
 **Abstract input with live remaining-character counter.**
 
@@ -35,9 +33,9 @@ Redesigning the edit **Note** view makes authoring focused, ergonomic, and unamb
 **Tag chip list with type-ahead autocomplete for existing Tags.**
 
 - Replace the comma-separated **Tags** input with an interactive **Tag** chip list + inline text input.
-- Typing into the input filters existing platform **Tags** (`GET /api/v1/tags`, excluding already-attached
-  **Tags**) in a type-ahead dropdown supporting click and keyboard (`ArrowDown`, `ArrowUp`, `Enter`,
-  `Escape`) selection.
+- Typing into the input filters existing public **Tags** from the **Tag Index** (`GET /api/v1/public/tags`,
+  excluding already-attached **Tags** and never leaking another user's private-draft **Tags**) in a
+  type-ahead dropdown supporting click and keyboard (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`) selection.
 - Pressing `Enter` or `,` adds a new or matching **Tag** (normalized on save); each chip has a remove button
   (and `Backspace` on an empty input removes the last chip).
 
@@ -56,10 +54,12 @@ Redesigning the edit **Note** view makes authoring focused, ergonomic, and unamb
 - Keep the **Save** button disabled while clean (unmodified) and enable it only when the **Note** is dirty
   (and on `/notes/new`, when dirty with a non-empty title).
 
-**Prerequisite changes.**
+**Prerequisite changes (already implemented).**
 
-- Builds on `add-note-abstract` (`abstract` field and `ABSTRACT_MAX_LENGTH = 140`) and `add-note-types`
-  (`noteType` / `noteTypeId` and `GET /api/v1/public/note-types`).
+- Builds on `add-category-groups` (grouped **Categories**: **Subjects**, **Regions**, **Periods**),
+  `add-note-abstract` (`abstract` field, `ABSTRACT_MAX_LENGTH = 140`, API validation & re-moderation), and
+  `add-note-types` (`noteType` / `noteTypeId` immutable on `PATCH`, `GET /api/v1/public/note-types`, and the
+  `/notes/new` route).
 
 **Not in this change**
 
@@ -83,14 +83,12 @@ None. All changes refine the browser authoring experience in `web-client`.
 ## Impact
 
 - **Web client** (`apps/web`):
-  - `apps/web/src/App.tsx`: register `/notes/new` route pointing to `NoteEditorPage`.
-  - `apps/web/src/pages/NoteListPage.tsx`: navigate to `/notes/new` on **New note** click.
-  - `apps/web/src/pages/NoteEditorPage.tsx`: refactor into dual create/edit mode with dirty tracking,
-    abstract field + remaining counter, **Note Type** dropdown/fixed badge, **Edit**/**Preview** tabs, and
-    modular subcomponents:
+  - `apps/web/src/pages/NoteEditorPage.tsx`: extend the existing dual `/notes/new` & `/notes/:id/edit`
+    editor with dirty tracking, abstract field + remaining counter, **Edit**/**Preview** tabs, and modular
+    subcomponents:
     - `apps/web/src/components/CategoryDropdownPicker.tsx` (grouped checkbox dropdown)
     - `apps/web/src/components/TagTypeaheadInput.tsx` (removable tag chips + existing-tag type-ahead)
-- **API**: No new backend endpoints required; consumes existing `GET /api/v1/tags`,
+- **API**: No new backend endpoints required; consumes existing `GET /api/v1/public/tags`,
   `GET /api/v1/public/categories`, `GET /api/v1/public/note-types`, `POST /api/v1/notes`, and
   `PATCH /api/v1/notes/:id`.
 - **Acceptance Suite** (`acceptance-tests`): update browser Page Object (`NoteEditorPage`) and add browser

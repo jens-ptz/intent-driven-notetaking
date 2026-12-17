@@ -16,7 +16,7 @@ flowchart TB
   Editor --> Meta["Metadata Bar\nNote Type (select → fixed)\nDirty Marker + Gated Save"]
   Editor --> Abs["Abstract Textarea\nmax 140 · '<N> left'"]
   Editor --> CatDD["CategoryDropdownPicker\nGrouped checkbox popover\n(Subjects / Regions / Periods)"]
-  Editor --> TagTA["TagTypeaheadInput\nTag chips + GET /tags autocomplete"]
+  Editor --> TagTA["TagTypeaheadInput\nTag chips + GET /public/tags autocomplete"]
   Editor --> Tabs["Edit / Preview Tabs\nMarkdown textarea ↔ sanitized <Markdown>"]
 ```
 
@@ -40,7 +40,7 @@ flowchart TB
 
 - Auto-save or local draft recovery in `localStorage`.
 - Adding public card rendering of `abstract` (`PublicNoteList` / `PublicNotePage`).
-- Adding new backend endpoints (every required query already exists: `GET /api/v1/tags`,
+- Adding new backend endpoints (every required query already exists: `GET /api/v1/public/tags`,
   `GET /api/v1/public/categories`, `GET /api/v1/public/note-types`).
 
 ## Decisions
@@ -76,10 +76,12 @@ flowchart TB
 
 ### D3. Abstract counter (`<N> left`)
 
-- **Choice:** Bind `maxLength={140}` (`ABSTRACT_MAX_LENGTH`) on the abstract `<Textarea>` and display
+- **Choice:** Define `const ABSTRACT_MAX_LENGTH = 140` locally in `apps/web` (avoiding a runtime import
+  from CommonJS `@notes/shared`, matching `apps/web/src/lib/category-groups.ts`), bind
+  `maxLength={ABSTRACT_MAX_LENGTH}` on the abstract `<Textarea>`, and display
   `{ABSTRACT_MAX_LENGTH - abstract.length} left` (`data-testid="editor-abstract-counter"`).
 - **Rationale:** Prevents exceeding 140 characters interactively while giving immediate feedback (`140 left`,
-  `66 left`, `0 left`).
+  `66 left`, `0 left`) and staying compatible with Vite/Rollup ESM bundling.
 
 ### D4. `CategoryDropdownPicker` (grouped checkbox popover)
 
@@ -93,9 +95,11 @@ flowchart TB
 
 ### D5. `TagTypeaheadInput` (chip list + existing-tag type-ahead)
 
-- **Choice:** Query existing tags via `api.tags()` (`GET /api/v1/tags`, cached by TanStack Query). Render
-  selected tags as removable chips (`data-testid="editor-tag"` with a remove `×` button) inside a flex-wrap
-  container alongside an inline text input (`data-testid="editor-tag-input"`).
+- **Choice:** Query existing public tags via `api.publicTags()` (`GET /api/v1/public/tags`, cached by
+  TanStack Query), so type-ahead reflects the **Tag Index** without ever exposing tags used exclusively on
+  another user's private notes. Render selected tags as removable chips (`data-testid="editor-tag"` with a
+  remove `×` button) inside a flex-wrap container alongside an inline text input
+  (`data-testid="editor-tag-input"`).
 - **Matching & keyboard UX:**
   - Filter `allTags` case-insensitively (`tag.name.includes(normalizedQuery)`) excluding tags already in the
     chip list (case-insensitive / normalized match), capped to top 8 suggestions in a listbox

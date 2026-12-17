@@ -26,11 +26,11 @@ Then "Shopping list" is no longer listed
 
 ### Requirement: Edit Note - The editor writes markdown, Tags and Publication Requests
 
-The editor SHALL offer **Edit** and **Preview** tabs, an optional 140-character markdown abstract with a
-live remaining counter (`<N> left`), a **Note Type** dropdown defaulting to `Standard` on new **Notes**
-(fixed once saved), a **Categories** dropdown with grouped checkboxes, a **Tags** chip list with type-ahead
-completion for existing **Tags**, a dirty-state marker gating **Save** (active only when modified), and
-**Publication Request** controls showing pending/rejected status.
+The editor SHALL offer **Edit**/**Preview** tabs, an optional 140-char markdown abstract with a live
+remaining counter (`<N> left`), a **Note Type** dropdown defaulting to `Standard` on new **Notes** (fixed
+once saved), a **Categories** checkbox dropdown grouped by **Subjects**, **Regions** and **Periods** (hiding
+empty groups), a **Tags** chip list with **Tag Index** type-ahead, a dirty marker gating **Save**, and
+**Publication Request** controls.
 
 #### Scenario: A user writes markdown and sees it previewed
 
@@ -52,7 +52,7 @@ When Priya saves the note
 Then the editor shows the saved abstract
 ```
 
-#### Scenario: A user chooses a note type on a new note and sees it fixed after saving
+#### Scenario: A user selects a note type when creating a new note and sees it fixed afterwards
 
 ```gherkin
 Given Priya is signed in
@@ -66,7 +66,7 @@ Then the editor shows the note type "Quote" as fixed
 #### Scenario: A user tags a note from the editor
 
 ```gherkin
-Given the tag "stoicism" exists on the platform
+Given Marek owns a published note titled "Meditations" tagged "stoicism"
 And Priya is editing a note
 When Priya types "stoi" into the tag input
 Then the tag suggestions offer "stoicism"
