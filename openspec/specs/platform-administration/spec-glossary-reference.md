@@ -13,3 +13,4 @@
 | Registered User | `glossary/business.md` | The non-admin actor who must be refused. |
 | Role | `glossary/technical.md` | The admin role gating every operation here. |
 | Soft Delete | `glossary/technical.md` | The semantic of an administrator's delete. |
+| Category | `glossary/business.md` | Admin-only resource guarded by admin Role and replaceable on any Note. |

@@ -14,3 +14,4 @@
 | Ban | `glossary/business.md` | The state that hides an owner's published notes. |
 | Role | `glossary/technical.md` | What separates an approver from a regular user. |
 | Owner Page | `glossary/business.md` | What `Read Owner Page` serves to a visitor without an Account. |
+| Category | `glossary/business.md` | Classification subject to re-moderation on Note edit and shown publicly. |

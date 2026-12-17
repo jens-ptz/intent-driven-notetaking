@@ -83,10 +83,10 @@ And the note is still pending publication
 
 ### Requirement: Re-moderate Note - Editing a published Note returns it to moderation
 
-Changing the title, body text or **Tags** of a published **Note** SHALL return it to the pending
-**Publication State** and remove it from the **Public Feed** until an **Administrator** approves it
-again. Without this rule an **Owner** could publish acceptable content and then replace it, so the
-moderation decision MUST apply to the content that is actually public.
+Changing the title, body text, **Tags** or **Categories** of a published **Note** SHALL return it to the
+pending **Publication State** and remove it from the **Public Feed** until an **Administrator** approves it
+again, so moderation always applies to what is public. An **Administrator** renaming or soft-deleting a
+**Category** itself MUST NOT change any **Note**'s **Publication State**.
 
 #### Scenario: An owner edits a published note
 
@@ -103,6 +103,26 @@ And "Rust notes" is absent from the public feed
 Given Priya's published note "Rust notes" went back to pending after she edited it
 When Hans approves that note
 Then "Rust notes" is listed on the public feed again
+```
+
+#### Scenario: An owner changing a published note's categories returns it to moderation
+
+```gherkin
+Given the category "Ethics" exists
+And Priya owns a published note titled "Virtue"
+When Priya updates the note with only the category "Ethics"
+Then the note is pending publication
+And "Virtue" is absent from the public feed
+```
+
+#### Scenario: Admin renaming a category keeps published notes on the public feed
+
+```gherkin
+Given the category "Moral Philosophy" exists
+And Priya owns a published note titled "Virtue" categorized as "Moral Philosophy"
+And Hans is signed in as an administrator
+When Hans renames the category "Moral Philosophy" to "Ethics" with description "Normative ethics"
+Then "Virtue" is still listed on the public feed
 ```
 
 ### Requirement: Withdraw Note - A published Note can be withdrawn
@@ -132,9 +152,10 @@ And the note is still in Priya's note list
 
 ### Requirement: Read Public Feed - The Public Feed is readable without an Account
 
-The **Public Feed** and each published **Note** on it SHALL be readable by a visitor holding no
-**Account** and no session. The feed MUST list exactly those **Notes** that are published, not
-soft-deleted, and whose **Owner** is neither banned nor deleted.
+The **Public Feed** and each published **Note** on it SHALL be readable by a visitor holding no **Account**
+and no session. The feed MUST list exactly those **Notes** that are published, not soft-deleted, and whose
+**Owner** is neither banned nor deleted. Each published **Note** MUST include its live **Categories**
+alongside its title, text and **Tags**.
 
 #### Scenario: A visitor with no account browses the feed
 
@@ -150,6 +171,15 @@ Then "Rust notes" is listed
 Given Priya owns a published note titled "Rust notes"
 When a visitor with no account opens "Rust notes"
 Then the visitor sees its title, text and tags
+```
+
+#### Scenario: A visitor sees a published note's categories
+
+```gherkin
+Given the category "Ethics" exists
+And Priya owns a published note titled "Virtue" categorized as "Ethics"
+When a visitor with no account opens "Virtue"
+Then the visitor sees its category "Ethics"
 ```
 
 #### Scenario: Private notes are never on the feed

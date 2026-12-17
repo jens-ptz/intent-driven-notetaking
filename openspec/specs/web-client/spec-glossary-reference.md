@@ -17,3 +17,6 @@
 | Tag Page | `glossary/business.md` | the page a Note's Tag link leads to. |
 | Tag Index | `glossary/business.md` | the navigation entry listing Tags. |
 | Owner | `glossary/business.md` | Whose user name becomes a link on every publicly shown Note. |
+| Category | `glossary/business.md` | Admin-curated classification managed in admin UI and picked in editor. |
+| Category Index | `glossary/business.md` | Navigation entry listing all live Categories. |
+| Category Page | `glossary/business.md` | Page showing one Category and its published Notes. |

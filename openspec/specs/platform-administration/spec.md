@@ -9,11 +9,10 @@ worklist, and **Ban** / unban / delete over every **Account**.
 
 ### Requirement: Administer Notes - An Administrator reaches every Note
 
-An **Administrator** SHALL list, read, update and delete any **Note** regardless of its **Owner** or
-**Publication State**, excluding soft-deleted ones. An **Administrator**'s update MUST follow the same
-rules as an **Owner**'s: supplying **Tags** replaces the whole set, and changing the content of a
-published **Note** returns it to pending exactly as `note-publication` requires. Deleting a **Note** as
-an **Administrator** MUST apply a **Soft Delete**, exactly as an **Owner**'s delete does.
+An **Administrator** SHALL list, read, update and delete any live **Note** regardless of **Owner** or
+**Publication State**. Admin updates MUST follow **Owner** rules: supplying **Tags** or **Categories**
+replaces that set, and editing a published **Note** returns it to pending (`note-publication`). Admin
+deletion MUST apply a **Soft Delete**.
 
 #### Scenario: An administrator lists notes across owners
 
@@ -64,6 +63,16 @@ And "Rust notes (reviewed)" is absent from the public feed
 Given Priya owns a note tagged "draft"
 When Hans replaces its tags with "reviewed" as an administrator
 Then the note carries only the tag "reviewed"
+```
+
+#### Scenario: An administrator replaces a note's categories
+
+```gherkin
+Given the category "Ethics" exists
+And the category "Logic" exists
+And Priya owns a note categorized as "Ethics"
+When Hans replaces its categories with "Logic" as an administrator
+Then the note carries only the category "Logic"
 ```
 
 ### Requirement: List Moderation Queue - The Moderation Queue lists work awaiting a decision
@@ -150,9 +159,9 @@ Then the attempt is refused
 
 ### Requirement: Guard Administration - Administration is closed to everyone else
 
-Every administration operation SHALL be refused for an unauthenticated visitor and for a signed-in
-**Registered User** who does not hold the admin **Role**. A refusal MUST NOT reveal any of the data the
-operation would have returned.
+Every administration operation—including managing **Categories** (creating, editing and deleting)—SHALL be
+refused for an unauthenticated visitor and for a signed-in **Registered User** who does not hold the admin
+**Role**. A refusal MUST NOT reveal any of the data the operation would have returned.
 
 #### Scenario: A regular user is refused every administration operation
 
@@ -164,10 +173,29 @@ And Priya tries to ban Marek's account
 Then every attempt is refused as forbidden
 ```
 
+#### Scenario: A regular user cannot create, edit or delete categories
+
+```gherkin
+Given the category "Ethics" exists
+And Priya is signed in and holds the user role only
+When Priya tries to create the category "Metaphysics"
+And Priya tries to rename the category "Ethics" to "Morals"
+And Priya tries to delete the category "Ethics"
+Then every attempt is refused as forbidden
+```
+
 #### Scenario: A visitor is refused administration operations
 
 ```gherkin
 Given no one is signed in
 When the moderation queue is requested
+Then the request is refused as unauthenticated
+```
+
+#### Scenario: A visitor cannot create categories
+
+```gherkin
+Given no one is signed in
+When a visitor tries to create the category "Metaphysics"
 Then the request is refused as unauthenticated
 ```

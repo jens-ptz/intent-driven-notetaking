@@ -10,3 +10,5 @@
 | Public Feed | `glossary/business.md` | A read path soft-deleted records must be absent from. |
 | Soft Delete | `glossary/technical.md` | The platform-wide removal semantic defined here. |
 | Acceptance Suite | `glossary/technical.md` | The consumer of the health check. |
+| Category | `glossary/business.md` | Soft-deleted, autoincrement-identified, seeded domain record. |
+| Category Index | `glossary/business.md` | Public read path excluding soft-deleted Categories. |

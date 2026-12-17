@@ -58,8 +58,8 @@ Then she is told the note does not exist
 
 ### Requirement: Update Note - An Owner updates their own Note
 
-An **Owner** SHALL change the title, body text and **Tags** of a **Note** they own. An update by anyone
-other than the **Owner** MUST be refused; an update by an **Administrator** is governed by
+An **Owner** SHALL change the title, body text, **Tags** and **Categories** of a **Note** they own. An
+update by anyone other than the **Owner** MUST be refused; an update by an **Administrator** is governed by
 `platform-administration`.
 
 #### Scenario: An owner edits their note

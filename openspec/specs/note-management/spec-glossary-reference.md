@@ -10,3 +10,4 @@
 | Public Feed | `glossary/business.md` | What a deleted published note leaves. |
 | Tag | `glossary/business.md` | Part of what an owner may change on a note. |
 | Soft Delete | `glossary/technical.md` | The semantic applied when an owner deletes a note. |
+| Category | `glossary/business.md` | Part of what an owner may change on a note. |
