@@ -8,6 +8,7 @@ import { OwnerLink } from '@/components/PublicNoteList';
 import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { formatNoteDate } from '@/lib/note-summary';
 
 export function PublicNotePage(): JSX.Element {
@@ -30,47 +31,59 @@ export function PublicNotePage(): JSX.Element {
   }
 
   return (
-    <article data-testid="public-note" className="space-y-6">
-      <header className="space-y-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
-            {data.title}
-          </h1>
-          <Badge variant="outline" data-testid="note-type">
-            {data.noteType.name}
-          </Badge>
-        </div>
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-          <span>
-            by <OwnerLink userName={data.ownerUserName} testId="note-owner" />
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Updated{' '}
-            <time dateTime={data.updatedAt ?? data.publishedAt} data-testid="note-updated">
-              {formatNoteDate(data.updatedAt ?? data.publishedAt)}
-            </time>
-          </span>
-        </p>
-      </header>
-      {data.abstract && data.abstract.trim().length > 0 ? (
-        <div
-          data-testid="note-abstract"
-          className="rounded-r-md border-l-2 border-primary/50 bg-card/70 py-2.5 pr-4 pl-4 text-base text-muted-foreground [&_p]:m-0"
-        >
-          <Markdown>{data.abstract}</Markdown>
-        </div>
-      ) : null}
-      <Markdown>{data.text}</Markdown>
-      {data.categories.length > 0 ? (
-        <CategoryList
-          categories={data.categories}
-          data-testid="note-categories"
-          itemTestId="note-category"
-          linked
-        />
-      ) : null}
-      <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
+    <article data-testid="public-note">
+      <Card>
+        <CardHeader className="space-y-1.5 border-b pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
+              {data.title}
+            </h1>
+            <Badge variant="outline" data-testid="note-type" className="shrink-0">
+              {data.noteType.name}
+            </Badge>
+          </div>
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <span>
+              by <OwnerLink userName={data.ownerUserName} testId="note-owner" />
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Updated{' '}
+              <time dateTime={data.updatedAt ?? data.publishedAt} data-testid="note-updated">
+                {formatNoteDate(data.updatedAt ?? data.publishedAt)}
+              </time>
+            </span>
+          </p>
+        </CardHeader>
+
+        <CardContent className="space-y-6">
+          {data.abstract && data.abstract.trim().length > 0 ? (
+            <div
+              data-testid="note-abstract"
+              className="rounded-r-md border-l-2 border-primary/50 bg-background/70 py-2.5 pr-4 pl-4 text-base text-muted-foreground [&_p]:m-0"
+            >
+              <Markdown>{data.abstract}</Markdown>
+            </div>
+          ) : null}
+          <Markdown>{data.text}</Markdown>
+        </CardContent>
+
+        {data.categories.length > 0 || data.tags.length > 0 ? (
+          <CardFooter className="flex flex-col items-start gap-3 border-t pt-5">
+            {data.categories.length > 0 ? (
+              <CategoryList
+                categories={data.categories}
+                data-testid="note-categories"
+                itemTestId="note-category"
+                linked
+              />
+            ) : null}
+            {data.tags.length > 0 ? (
+              <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
+            ) : null}
+          </CardFooter>
+        ) : null}
+      </Card>
     </article>
   );
 }
