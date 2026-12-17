@@ -4,11 +4,11 @@
 
 ### Requirement: Read Public Feed - A visitor browses the Public Feed without signing in
 
-Public **Note** listings SHALL show each **Note**'s title, **Note Type**, **Owner**, last-update date, and
-sanitized markdown abstract (or a ≤ 140-char plain-text snippet when absent), with a **List** / **Cards**
-switcher (default **List**, persisted in `localStorage`). Opening a **Note** SHALL show its title,
-last-update date, optional sanitized abstract, rendered markdown body, **Categories**, and **Tags** without
-executing raw HTML or scripts.
+Public **Note** listings SHALL show each **Note**'s title, **Note Type**, **Owner**, last-update date,
+sanitized markdown abstract (or a ≤ 140-char plain-text snippet when absent), and linked **Tags**, with a
+**List** / **Cards** switcher (default **List**, persisted in `localStorage`). Opening a **Note** SHALL show
+its title, last-update date, optional sanitized abstract, rendered markdown body, **Categories**, and
+**Tags** without executing raw HTML or scripts.
 
 #### Scenario: The landing page shows published notes
 

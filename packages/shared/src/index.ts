@@ -123,6 +123,7 @@ export interface PublicNoteView {
   categories: CategoryView[];
   ownerUserName: string;
   publishedAt: string;
+  updatedAt: string;
 }
 
 export interface Page<T> {

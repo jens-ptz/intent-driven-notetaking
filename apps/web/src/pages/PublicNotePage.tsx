@@ -8,6 +8,7 @@ import { OwnerLink } from '@/components/PublicNoteList';
 import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { formatNoteDate } from '@/lib/note-summary';
 
 export function PublicNotePage(): JSX.Element {
   const { id } = useParams();
@@ -39,10 +40,27 @@ export function PublicNotePage(): JSX.Element {
             {data.noteType.name}
           </Badge>
         </div>
-        <p className="text-sm text-muted-foreground">
-          by <OwnerLink userName={data.ownerUserName} testId="note-owner" />
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+          <span>
+            by <OwnerLink userName={data.ownerUserName} testId="note-owner" />
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Updated{' '}
+            <time dateTime={data.updatedAt ?? data.publishedAt} data-testid="note-updated">
+              {formatNoteDate(data.updatedAt ?? data.publishedAt)}
+            </time>
+          </span>
         </p>
       </header>
+      {data.abstract && data.abstract.trim().length > 0 ? (
+        <div
+          data-testid="note-abstract"
+          className="rounded-r-md border-l-2 border-primary/50 bg-card/70 py-2.5 pr-4 pl-4 text-base text-muted-foreground [&_p]:m-0"
+        >
+          <Markdown>{data.abstract}</Markdown>
+        </div>
+      ) : null}
       <Markdown>{data.text}</Markdown>
       {data.categories.length > 0 ? (
         <CategoryList

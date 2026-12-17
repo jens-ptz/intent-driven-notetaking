@@ -187,6 +187,15 @@ Then('the feed entry for {string} carries the abstract {string}', function (titl
   assert.equal(entry.abstract, abstract, JSON.stringify(entry));
 });
 
+Then('the feed entry for {string} carries an updated timestamp', function (title) {
+  const entry = this.listed.find((note) => note.title === title);
+  assert.ok(entry, `expected ${title} in ${JSON.stringify(this.listed)}`);
+  assert.ok(
+    typeof entry.updatedAt === 'string' && !Number.isNaN(Date.parse(entry.updatedAt)),
+    `expected ISO updatedAt timestamp, got ${JSON.stringify(entry.updatedAt)}`,
+  );
+});
+
 Then('the visitor sees the abstract {string}', function (abstract) {
   assert.equal(this.lastResponse.status, 200, JSON.stringify(this.lastBody));
   assert.equal(this.lastBody.abstract, abstract, JSON.stringify(this.lastBody));

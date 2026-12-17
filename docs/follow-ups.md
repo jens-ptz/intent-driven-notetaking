@@ -41,14 +41,6 @@ the queue. No current scenario edits mid-queue, so the suite is green.
 4. Pin it with a scenario in `platform-administration`: request A, request B,
    edit A while pending → A is still listed before B.
 
-## 3. Public notes list / card view switcher
-
-On public notes, allow switching from large notes like now to card notes:
-
-- All notes have the title on top.
-- Then the author and the last update date.
-- Then a max 140-char snippet or the abstract (if there is one).
-
 ## Also noted (suggestions, not gaps)
 
 - The `tag` filter on note lists does not normalize its input, so `?tag=Rust

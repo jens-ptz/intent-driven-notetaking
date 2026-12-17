@@ -52,6 +52,16 @@ Given(
   },
 );
 
+Given(
+  '{word} owns a published note titled {string} with a body of {int} characters',
+  async function (person, title, length) {
+    this.lastActor = person;
+    const text = 'word '.repeat(Math.ceil(length / 5)).slice(0, length).trim();
+    await createNote(this, person, title, { text });
+    await publishNote(this, person, title);
+  },
+);
+
 Given('{word} has deleted her note titled {string}', async function (person, title) {
   await createNote(this, person, title);
   const { response } = await this.delete(person, `/notes/${noteId(this, title)}`);

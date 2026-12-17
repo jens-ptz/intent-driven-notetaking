@@ -78,7 +78,11 @@ Then('{string} is shown in the public feed', async function (title) {
 When('a visitor opens that note', async function () {
   const { publicNote } = await browserPages(this);
   await signOutBrowser(this);
-  const title = this.notes.has('Hostile note') ? 'Hostile note' : 'Rendered note';
+  const title = this.notes.has('Hostile note')
+    ? 'Hostile note'
+    : this.notes.has('Rendered note')
+      ? 'Rendered note'
+      : [...this.notes.keys()].slice(-1)[0];
   await publicNote.openById(noteId(this, title));
 });
 
@@ -1114,4 +1118,51 @@ Then('the save button is disabled', async function () {
 
 Then('the save button is enabled', async function () {
   assert.equal(await this.page.getByTestId('editor-save').isDisabled(), false);
+});
+
+// --- public notes card view switcher (browser) ------------------------------
+
+Then('{string} shows the summary {string}', async function (title, expected) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor();
+  const summary = card.getByTestId('feed-item-summary');
+  await summary.waitFor();
+  assert.equal((await summary.textContent())?.trim(), expected);
+});
+
+Then('{string} shows its updated date', async function (title) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor();
+  const updated = card.getByTestId('feed-item-updated');
+  await updated.waitFor();
+  const dateTime = await updated.getAttribute('datetime');
+  assert.ok(dateTime && !Number.isNaN(Date.parse(dateTime)), `expected valid datetime, got ${dateTime}`);
+  assert.ok(((await updated.textContent()) ?? '').trim().length > 0);
+});
+
+Then('{string} shows a snippet of at most {int} characters', async function (title, maxLen) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor();
+  const summary = card.getByTestId('feed-item-summary');
+  await summary.waitFor();
+  assert.equal(await summary.getAttribute('data-summary-source'), 'snippet');
+  const text = ((await summary.textContent()) ?? '').trim();
+  assert.ok(text.length > 0 && text.length <= maxLen, `expected 1..${maxLen} chars, got ${text.length}: "${text}"`);
+  assert.ok(text.endsWith('…'), `expected truncated snippet to end with ellipsis: "${text}"`);
+});
+
+Then('the public notes view is in {string} mode', async function (expectedMode) {
+  const list = this.page.getByTestId('public-notes-list');
+  await list.waitFor();
+  assert.equal(await list.getAttribute('data-view-mode'), expectedMode);
+});
+
+When('the visitor switches the public notes view to {string}', async function (mode) {
+  await this.page.getByTestId(`view-mode-${mode}`).click();
+});
+
+Then('the public note page shows the abstract {string}', async function (expected) {
+  const abstract = this.page.getByTestId('note-abstract');
+  await abstract.waitFor();
+  assert.equal((await abstract.textContent())?.trim(), expected);
 });

@@ -45,5 +45,6 @@ export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
     categories: mapCategories(note),
     ownerUserName: note.owner.userName,
     publishedAt: (note.publishedAt ?? note.updatedAt).toISOString(),
+    updatedAt: note.updatedAt.toISOString(),
   };
 }
