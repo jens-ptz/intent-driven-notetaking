@@ -6,8 +6,8 @@
 
 The **Public Feed** and each published **Note** on it SHALL be readable by a visitor holding no **Account**
 and no session. The feed MUST list exactly those **Notes** that are published, not soft-deleted, and whose
-**Owner** is neither banned nor deleted. Each published **Note** MUST include its **Note Type** and its live
-**Categories** alongside its title, text and **Tags**.
+**Owner** is neither banned nor deleted. Each published **Note** MUST include its optional abstract (or `null` when absent), its **Note Type**, and
+its live **Categories** alongside its title, text and **Tags**.
 
 #### Scenario: A visitor with no account browses the feed
 
@@ -23,6 +23,16 @@ Then "Rust notes" is listed
 Given Priya owns a published note titled "Rust notes"
 When a visitor with no account opens "Rust notes"
 Then the visitor sees its title, text and tags
+```
+
+#### Scenario: A visitor sees a published note's abstract on the feed and detail view
+
+```gherkin
+Given Priya owns a published note titled "Stoic Ethics" with abstract "A brief *Stoic* guide to virtue."
+When a visitor with no account browses the public feed
+Then the feed entry for "Stoic Ethics" carries the abstract "A brief *Stoic* guide to virtue."
+When a visitor with no account opens "Stoic Ethics"
+Then the visitor sees the abstract "A brief *Stoic* guide to virtue."
 ```
 
 #### Scenario: A visitor sees a published note's note type

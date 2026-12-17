@@ -37,10 +37,11 @@ Then category creation is refused because the category is invalid
 
 ### Requirement: Manage Categories - An Administrator creates, edits and soft-deletes Categories
 
-An **Administrator** SHALL create, edit and delete live **Categories**. Editing SHALL update the display
-name, derived **Category Slug** and description while preserving links to **Notes**. Deleting SHALL apply a
-**Soft Delete**: the **Category** MUST disappear from all lists and note views, **Notes** MUST remain intact
-with their **Publication State** unchanged, and the **Category Slug** MUST be released for reuse.
+An **Administrator** SHALL create, edit and delete live **Categories**, assigning each a **Category Group**
+(`SUBJECTS`, `REGIONS` or `PERIODS`, defaulting to `SUBJECTS`) and optional `sortOrder` (default `0`).
+Invalid groups MUST be refused. Editing SHALL update name, **Category Slug**, description, **Category
+Group** and `sortOrder` while preserving **Note** links. Deleting SHALL apply a **Soft Delete** without
+changing **Notes**' **Publication State** and MUST release the **Category Slug**.
 
 #### Scenario: An administrator creates a category with a description
 
@@ -49,6 +50,24 @@ Given Hans is signed in as an administrator
 When Hans creates the category "Ancient Philosophy" with description "Pre-Socratics through late antiquity"
 Then the category "Ancient Philosophy" exists with slug "ancient-philosophy"
 And its description is "Pre-Socratics through late antiquity"
+And its category group is "SUBJECTS"
+```
+
+#### Scenario: An administrator creates a category in a specific group with sort order
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans creates the category "Indian Philosophy" in group "REGIONS" with description "Classical Indian traditions"
+Then the category "Indian Philosophy" exists with slug "indian-philosophy"
+And its category group is "REGIONS"
+```
+
+#### Scenario: An invalid category group is refused
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans tries to create the category "Epistemology" in group "UNKNOWN"
+Then category creation is refused because the category is invalid
 ```
 
 #### Scenario: An administrator edits a category and notes reflect the new name
@@ -60,6 +79,15 @@ And Hans is signed in as an administrator
 When Hans renames the category "Moral Philosophy" to "Ethics" with description "Normative and applied ethics"
 Then Priya's note carries the category "Ethics"
 And the category "Ethics" exists with slug "ethics"
+```
+
+#### Scenario: An administrator moves a category to another group
+
+```gherkin
+Given the category "Ancient Philosophy" exists
+And Hans is signed in as an administrator
+When Hans moves the category "Ancient Philosophy" to group "PERIODS" with sort order 1
+Then the category "Ancient Philosophy" belongs to group "PERIODS" with sort order 1
 ```
 
 #### Scenario: Deleting a category hides it without affecting existing notes and releases its slug
@@ -180,10 +208,10 @@ Then she sees no notes
 
 ### Requirement: Read Category Index - The Category Index lists every live Category
 
-The platform SHALL offer an anonymous **Category Index** listing in name order every live **Category** with
-its display name, **Category Slug**, description and count of **Notes** on the **Public Feed** carrying it
-(0 when none are published yet; private, pending, deleted and banned-owner **Notes** MUST NOT be counted).
-Soft-deleted **Categories** MUST NOT appear in the **Category Index**.
+The platform SHALL offer an anonymous **Category Index** listing every live **Category** with its display
+name, **Category Slug**, description, **Category Group**, `sortOrder` and published **Note** count (0 when
+none; unpublished, deleted and banned-owner **Notes** MUST NOT be counted). Live **Categories** MUST order
+by `sortOrder` ascending then name ascending. Soft-deleted **Categories** MUST NOT appear.
 
 #### Scenario: A visitor reads all live categories in name order
 
@@ -192,6 +220,18 @@ Given the category "Metaphysics" exists
 And the category "Ancient Philosophy" exists
 When a visitor with no account reads the category index
 Then the category index lists "Ancient Philosophy" before "Metaphysics"
+```
+
+#### Scenario: Categories with explicit sort order follow sort order before name
+
+```gherkin
+Given Hans is signed in as an administrator
+And Hans creates the category "Medieval Philosophy" in group "PERIODS" with sort order 2
+And Hans creates the category "Ancient Philosophy" in group "PERIODS" with sort order 1
+And Hans creates the category "19th-Century Philosophy" in group "PERIODS" with sort order 5
+When a visitor with no account reads the category index
+Then the category index lists "Ancient Philosophy" before "Medieval Philosophy"
+And the category index lists "Medieval Philosophy" before "19th-Century Philosophy"
 ```
 
 #### Scenario: A live category with no published notes is still listed in the category index

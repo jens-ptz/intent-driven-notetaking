@@ -77,7 +77,7 @@ And no note list is offered
 ### Requirement: Manage Notes - A Registered User works with their own Notes in the browser
 
 The note list SHALL show only the signed-in **Registered User**'s **Notes** with each one's
-**Publication State**, and SHALL offer creating, opening and deleting a **Note**.
+**Publication State**, and SHALL offer creating (opening `/notes/new`), opening and deleting a **Note**.
 
 #### Scenario: The note list shows publication state
 
@@ -98,26 +98,54 @@ Then "Shopping list" is no longer listed
 
 ### Requirement: Edit Note - The editor writes markdown, Tags and Publication Requests
 
-Editing a **Note** SHALL offer a markdown editor with a live preview of the rendered result, a way to enter
-**Tags** as free text, a multi-select picker of existing live **Categories** (with no option to create new
-ones), and a way to submit a **Publication Request**. After submitting, the application SHALL show that the
-**Note** is pending, and after a rejection it SHALL show the reason the **Administrator** gave.
+The editor SHALL offer **Edit**/**Preview** tabs, an optional 140-char markdown abstract with a live
+remaining counter (`<N> left`), a **Note Type** dropdown defaulting to `Standard` on new **Notes** (fixed
+once saved), a **Categories** checkbox dropdown grouped by **Subjects**, **Regions** and **Periods** (hiding
+empty groups), a **Tags** chip list with **Tag Index** type-ahead, a dirty marker gating **Save**, and
+**Publication Request** controls.
 
 #### Scenario: A user writes markdown and sees it previewed
 
 ```gherkin
 Given Priya is editing a note
 When Priya types "# Ownership" into the editor
+And Priya switches to the preview tab
 Then the preview shows "Ownership" as a heading
+```
+
+#### Scenario: A user enters an abstract and sees the remaining character count
+
+```gherkin
+Given Priya is editing a note
+Then the abstract counter shows "140 left"
+When Priya enters an abstract of 74 characters
+Then the abstract counter shows "66 left"
+When Priya saves the note
+Then the editor shows the saved abstract
+```
+
+#### Scenario: A user selects a note type when creating a new note and sees it fixed afterwards
+
+```gherkin
+Given Priya is signed in
+When Priya opens the new note editor
+Then the note type selector defaults to "Standard"
+When Priya selects the note type "Quote" and enters the title "Meditations"
+And Priya saves the note
+Then the editor shows the note type "Quote" as fixed
 ```
 
 #### Scenario: A user tags a note from the editor
 
 ```gherkin
-Given Priya is editing a note
-When Priya enters the tags "Rust Lang" and "draft"
+Given Marek owns a published note titled "Meditations" tagged "stoicism"
+And Priya is editing a note
+When Priya types "stoi" into the tag input
+Then the tag suggestions offer "stoicism"
+When Priya selects the tag suggestion "stoicism"
+And Priya adds the tag "Rust Lang"
 And Priya saves the note
-Then the note is shown with the tags "rust-lang" and "draft"
+Then the note is shown with the tags "stoicism" and "rust-lang"
 ```
 
 #### Scenario: A user assigns categories to a note from the editor
@@ -126,9 +154,25 @@ Then the note is shown with the tags "rust-lang" and "draft"
 Given the category "Ancient Philosophy" exists
 And the category "Ethics" exists
 And Priya is editing a note
-When Priya selects the categories "Ancient Philosophy" and "Ethics"
+When Priya opens the categories dropdown
+And Priya checks the categories "Ancient Philosophy" and "Ethics"
 And Priya saves the note
 Then the note is shown with the categories "Ancient Philosophy" and "Ethics"
+```
+
+#### Scenario: The dirty marker and save button reflect unsaved modifications
+
+```gherkin
+Given Priya owns a private note titled "Rust notes"
+When Priya opens that note in the editor
+Then the note is not marked as modified
+And the save button is disabled
+When Priya types "# Updated" into the editor
+Then the note is marked as modified
+And the save button is enabled
+When Priya saves the note
+Then the note is not marked as modified
+And the save button is disabled
 ```
 
 #### Scenario: A user requests publication and sees the pending state
@@ -150,9 +194,9 @@ Then she is shown the rejection reason "needs a summary"
 ### Requirement: Guard Administration - The admin area is gated on the admin Role
 
 The application SHALL offer an administration area holding the **Moderation Queue**, an **Account** list
-supporting **Ban**, unban and delete, a browser over every **Note**, and a **Categories** management screen.
-It MUST be reachable only by a **Registered User** holding the admin **Role**; anyone else MUST be refused
-rather than shown an empty or broken screen.
+supporting **Ban**, unban and delete, a browser over every **Note**, a **Categories** management screen, and
+a **Note Types** management screen. It MUST be reachable only by a **Registered User** holding the admin
+**Role**; anyone else MUST be refused rather than shown an empty or broken screen.
 
 #### Scenario: An administrator works the moderation queue
 
@@ -184,7 +228,7 @@ And no administration navigation is offered to her
 ```gherkin
 Given Hans is signed in as an administrator
 When Hans opens the administration area
-Then he is offered the moderation queue, the account list, all notes and categories
+Then he is offered the moderation queue, the account list, all notes, categories and note types
 ```
 
 ### Requirement: Read Owner Page - A visitor browses an Owner Page
@@ -328,10 +372,10 @@ But "diary" is not offered in the tag index
 
 ### Requirement: Manage Categories - An Administrator manages Categories in the browser
 
-The administration area SHALL offer a **Categories** management screen where an **Administrator** sees all
-live **Categories** with their descriptions and can create a new **Category**, edit an existing
-**Category**'s name and description, and delete a **Category**. Navigating directly to the **Categories**
-management screen without the admin **Role** MUST be refused.
+The administration area SHALL offer a **Categories** screen where an **Administrator** sees all live
+**Categories** with their **Category Group** and description, and can create a **Category** in a chosen
+**Category Group**, edit its name, **Category Group** and description, and delete it. Non-admin access MUST
+be refused.
 
 #### Scenario: An administrator creates a category from the categories screen
 
@@ -339,6 +383,14 @@ management screen without the admin **Role** MUST be refused.
 Given Hans is signed in as an administrator
 When Hans opens the categories administration screen and creates "Epistemology" with description "Theory of knowledge"
 Then "Epistemology" is shown in the categories administration list
+```
+
+#### Scenario: An administrator creates a category in a chosen group from the categories screen
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens the categories administration screen and creates "Indian Philosophy" in group "Regions" with description "Classical Indian traditions"
+Then "Indian Philosophy" is shown under group "Regions" in the categories administration list
 ```
 
 #### Scenario: An administrator edits a category from the categories screen
@@ -362,8 +414,9 @@ Then "Aesthetics" is no longer shown in the categories administration list
 
 ### Requirement: Read Category Index - A visitor browses the Category Index
 
-The application SHALL offer the **Category Index** in its navigation to every visitor, signed in or not,
-listing every live **Category** with its description and linking each entry to its **Category Page**.
+The application SHALL offer the **Category Index** in its navigation to every visitor, grouping live
+**Categories** under **Subjects**, **Regions** and **Periods** (omitting empty groups), displaying each
+description and linking each entry to its **Category Page**.
 
 #### Scenario: The category index is offered to a visitor with no account
 
@@ -371,6 +424,19 @@ listing every live **Category** with its description and linking each entry to i
 Given the category "Ancient Philosophy" exists with description "Pre-Socratics through late antiquity"
 When a visitor with no account opens the category index from the navigation
 Then "Ancient Philosophy" is offered in the category index
+```
+
+#### Scenario: The category index groups categories into Subjects, Regions and Periods
+
+```gherkin
+Given Hans is signed in as an administrator
+And Hans creates the category "Ethics" in group "SUBJECTS" with description "Moral philosophy"
+And Hans creates the category "Indian Philosophy" in group "REGIONS" with description "Classical Indian traditions"
+And Hans creates the category "Ancient Philosophy" in group "PERIODS" with sort order 1
+When a visitor with no account opens the category index from the navigation
+Then the category index shows "Ethics" under "Subjects"
+And the category index shows "Indian Philosophy" under "Regions"
+And the category index shows "Ancient Philosophy" under "Periods"
 ```
 
 #### Scenario: A visitor reaches a category page from the category index
@@ -433,10 +499,10 @@ Then the category page reports that the category does not exist
 
 ### Requirement: Browse Sidebar Menu - A visitor browses Categories and Tags from a left overlay sidebar
 
-The application SHALL offer a left **Sidebar Menu** overlaying the body, open by default on desktop and
-closed on mobile, toggled by an animated hamburger-to-cross button. It MUST hold **Categories** (alphabetical
-with counts) and **Tags** (count-descending, paged 20 at a time with "Show more", live filter on top). Mobile
-MUST close on backdrop click, Escape or link click; desktop MUST stay open on link clicks and remember state.
+The application SHALL offer a left **Sidebar Menu** overlaying the body, open on desktop and closed on
+mobile, toggled by an animated hamburger-to-cross button. Its **Categories** tab MUST group live
+**Categories** under **Subjects**, **Regions** and **Periods** (omitting empty groups; **Periods** ordered
+chronologically); **Tags** MUST sort by count descending, page 20 at a time, and offer a live filter.
 
 #### Scenario: Desktop opens the sidebar by default and toggles it with the menu button
 
@@ -462,6 +528,21 @@ Then the sidebar menu is open with a backdrop
 When the visitor follows the category "Ethics" in the sidebar
 Then the category page of "Ethics" is shown
 And the sidebar menu is closed
+```
+
+#### Scenario: Sidebar categories are grouped under Subjects, Regions and Periods in order
+
+```gherkin
+Given Hans is signed in as an administrator
+And Hans creates the category "Metaphysics" in group "SUBJECTS" with description "Being and reality"
+And Hans creates the category "Indian Philosophy" in group "REGIONS" with description "Indian traditions"
+And Hans creates the category "Medieval Philosophy" in group "PERIODS" with sort order 2
+And Hans creates the category "Ancient Philosophy" in group "PERIODS" with sort order 1
+When a visitor opens the landing page on a desktop viewport
+Then the sidebar shows category group headings "Subjects", "Regions" and "Periods" in that order
+And the sidebar group "Subjects" lists "Metaphysics"
+And the sidebar group "Regions" lists "Indian Philosophy"
+And the sidebar group "Periods" lists "Ancient Philosophy" before "Medieval Philosophy"
 ```
 
 #### Scenario: A visitor switches between Categories and Tags tabs and filters tags live
@@ -535,4 +616,51 @@ And the visitor removes the tag chip "ethics" in the sidebar
 Then the tag page shows "Stoic Ethics" and "Stoic Logic"
 When the visitor clears all selected tags in the sidebar
 Then the tag index page is shown
+```
+
+### Requirement: Manage Note Types - An Administrator manages Note Types from the admin screen
+
+The application SHALL offer an administrator screen (`/admin/note-types`) listing all live **Note Types**
+with their name, slug, description, usage count, and lock status. **Administrators** SHALL create new **Note
+Types** and edit or delete unused non-default **Note Types**; rows locked by usage or the default `standard`
+type MUST clearly indicate their locked status and MUST NOT allow editing or deletion.
+
+#### Scenario: An administrator creates, edits, and deletes an unused note type in the browser
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens the note types administration screen
+And Hans creates the note type "Timeline" with description "Chronological events"
+Then "Timeline" is shown in the note types administration list
+When Hans edits the note type "Timeline" to "Chronology" with description "Historical timelines"
+Then "Chronology" is shown in the note types administration list
+When Hans deletes the note type "Chronology"
+Then "Chronology" is no longer shown in the note types administration list
+```
+
+#### Scenario: A note type in use is shown as locked without edit or delete actions
+
+```gherkin
+Given Priya owns a note titled "Meditations" with note type "Quote"
+And Hans is signed in as an administrator
+When Hans opens the note types administration screen
+Then "Quote" is shown as locked in the note types administration list
+```
+
+### Requirement: Display Note Type - Visitors see Note Types and filter the Public Feed by Note Type
+
+Public **Note** cards and the public **Note** detail page SHALL display each **Note**'s **Note Type** badge,
+and the **Public Feed** SHALL offer a **Note Type** filter control so visitors can narrow the feed to a
+chosen **Note Type**.
+
+#### Scenario: A visitor sees a note's type badge and filters the public feed by note type
+
+```gherkin
+Given Priya owns a published note titled "Marcus Aurelius" with note type "Quote"
+And Priya owns a published note titled "General Essay" with note type "Standard"
+When a visitor opens the public feed
+Then "Marcus Aurelius" shows the note type badge "Quote"
+When the visitor filters the public feed by note type "Quote"
+Then the public feed shows "Marcus Aurelius"
+But the public feed does not show "General Essay"
 ```

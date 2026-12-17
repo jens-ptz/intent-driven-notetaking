@@ -83,10 +83,10 @@ And the note is still pending publication
 
 ### Requirement: Re-moderate Note - Editing a published Note returns it to moderation
 
-Changing the title, body text, **Tags** or **Categories** of a published **Note** SHALL return it to the
-pending **Publication State** and remove it from the **Public Feed** until an **Administrator** approves it
-again, so moderation always applies to what is public. An **Administrator** renaming or soft-deleting a
-**Category** itself MUST NOT change any **Note**'s **Publication State**.
+Changing the title, abstract, body text, **Tags** or **Categories** of a published **Note** SHALL return it
+to the pending **Publication State** and remove it from the **Public Feed** until an **Administrator**
+approves it again, so moderation always applies to what is public. An **Administrator** renaming or
+soft-deleting a **Category** itself MUST NOT change any **Note**'s **Publication State**.
 
 #### Scenario: An owner edits a published note
 
@@ -111,6 +111,15 @@ Then "Rust notes" is listed on the public feed again
 Given the category "Ethics" exists
 And Priya owns a published note titled "Virtue"
 When Priya updates the note with only the category "Ethics"
+Then the note is pending publication
+And "Virtue" is absent from the public feed
+```
+
+#### Scenario: An owner changing a published note's abstract returns it to moderation
+
+```gherkin
+Given Priya owns a published note titled "Virtue"
+When Priya updates the note with only the abstract "Revised *summary* of virtue ethics."
 Then the note is pending publication
 And "Virtue" is absent from the public feed
 ```
@@ -154,8 +163,8 @@ And the note is still in Priya's note list
 
 The **Public Feed** and each published **Note** on it SHALL be readable by a visitor holding no **Account**
 and no session. The feed MUST list exactly those **Notes** that are published, not soft-deleted, and whose
-**Owner** is neither banned nor deleted. Each published **Note** MUST include its live **Categories**
-alongside its title, text and **Tags**.
+**Owner** is neither banned nor deleted. Each published **Note** MUST include its optional abstract (or `null` when absent), its **Note Type**, and
+its live **Categories** alongside its title, text and **Tags**.
 
 #### Scenario: A visitor with no account browses the feed
 
@@ -171,6 +180,24 @@ Then "Rust notes" is listed
 Given Priya owns a published note titled "Rust notes"
 When a visitor with no account opens "Rust notes"
 Then the visitor sees its title, text and tags
+```
+
+#### Scenario: A visitor sees a published note's abstract on the feed and detail view
+
+```gherkin
+Given Priya owns a published note titled "Stoic Ethics" with abstract "A brief *Stoic* guide to virtue."
+When a visitor with no account browses the public feed
+Then the feed entry for "Stoic Ethics" carries the abstract "A brief *Stoic* guide to virtue."
+When a visitor with no account opens "Stoic Ethics"
+Then the visitor sees the abstract "A brief *Stoic* guide to virtue."
+```
+
+#### Scenario: A visitor sees a published note's note type
+
+```gherkin
+Given Priya owns a published note titled "Marcus Aurelius" with note type "Quote"
+When a visitor with no account opens "Marcus Aurelius"
+Then the visitor sees its note type "Quote"
 ```
 
 #### Scenario: A visitor sees a published note's categories
