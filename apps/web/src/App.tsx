@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { Layout } from './components/Layout';
 import { Loading } from './components/Loading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { CategoryPage } from './pages/CategoryPage';
 import { LoginPage } from './pages/LoginPage';
 import { NoteEditorPage } from './pages/NoteEditorPage';
 import { NoteListPage } from './pages/NoteListPage';
@@ -13,6 +15,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { TagPage } from './pages/TagPage';
 import { TagsPage } from './pages/TagsPage';
 import { AdminNotesPage } from './pages/admin/AllNotesPage';
+import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
 import { ModerationPage } from './pages/admin/ModerationPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
 import { useSession } from './session';
@@ -71,6 +74,8 @@ export function App(): JSX.Element {
             </RequireSession>
           }
         />
+        <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="/categories/:slug" element={<CategoryPage />} />
         <Route path="/tags" element={<TagsPage />} />
         <Route path="/tags/:name" element={<TagPage />} />
         <Route path="/users/:userName" element={<OwnerPage />} />
@@ -95,6 +100,14 @@ export function App(): JSX.Element {
           element={
             <RequireAdmin>
               <AdminNotesPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/categories"
+          element={
+            <RequireAdmin>
+              <AdminCategoriesPage />
             </RequireAdmin>
           }
         />

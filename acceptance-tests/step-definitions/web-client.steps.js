@@ -295,9 +295,14 @@ When('{word} opens the administration area', async function (person) {
 });
 
 Then(
-  'he is offered the moderation queue, the account list and all notes',
+  'he is offered the moderation queue, the account list, all notes and categories',
   async function () {
-    for (const id of ['nav-admin-moderation', 'nav-admin-users', 'nav-admin-notes']) {
+    for (const id of [
+      'nav-admin-moderation',
+      'nav-admin-users',
+      'nav-admin-notes',
+      'nav-admin-categories',
+    ]) {
       await this.page.getByTestId(id).waitFor();
       assert.ok(await this.page.getByTestId(id).isVisible(), `${id} is not offered`);
     }
@@ -478,4 +483,140 @@ Then('{string} is offered in the tag index', function (name) {
 
 Then('{string} is not offered in the tag index', function (name) {
   assert.ok(!this.tagIndexNames.includes(name), `did not expect ${name}, saw ${JSON.stringify(this.tagIndexNames)}`);
+});
+
+// --- editor categories, admin categories, category index and category page --
+
+When('{word} selects the categories {string} and {string}', async function (_person, first, second) {
+  const { editor } = await browserPages(this);
+  await editor.selectCategory(first);
+  await editor.selectCategory(second);
+});
+
+Then('the note is shown with the categories {string} and {string}', async function (first, second) {
+  const { editor } = await browserPages(this);
+  await this.page.getByTestId('editor-category').filter({ hasText: first }).waitFor();
+  await this.page.getByTestId('editor-category').filter({ hasText: second }).waitFor();
+  const actual = await editor.categories();
+  assert.deepEqual([...actual].sort(), [first, second].sort());
+});
+
+When(
+  '{word} opens the categories administration screen and creates {string} with description {string}',
+  async function (person, name, description) {
+    await signInBrowser(this, person);
+    const { admin } = await browserPages(this);
+    await admin.openCategories();
+    await admin.createCategory(name, description);
+  },
+);
+
+When(
+  '{word} opens the categories administration screen and renames {string} to {string} with description {string}',
+  async function (person, oldName, newName, description) {
+    await signInBrowser(this, person);
+    const { admin } = await browserPages(this);
+    await admin.openCategories();
+    await admin.renameCategory(oldName, newName, description);
+  },
+);
+
+When(
+  '{word} opens the categories administration screen and deletes {string}',
+  async function (person, name) {
+    await signInBrowser(this, person);
+    const { admin } = await browserPages(this);
+    await admin.openCategories();
+    await admin.deleteCategory(name);
+  },
+);
+
+Then('{string} is shown in the categories administration list', async function (name) {
+  const { admin } = await browserPages(this);
+  const names = await admin.categoryNames();
+  assert.ok(names.includes(name), `expected "${name}" in ${JSON.stringify(names)}`);
+});
+
+Then('{string} is no longer shown in the categories administration list', async function (name) {
+  const { admin } = await browserPages(this);
+  const names = await admin.categoryNames();
+  assert.ok(!names.includes(name), `did not expect "${name}" in ${JSON.stringify(names)}`);
+});
+
+When('a visitor with no account opens the category index from the navigation', async function () {
+  const { feed, categoryIndex } = await browserPages(this);
+  await signOutBrowser(this);
+  await feed.open();
+  await feed.openCategoryIndexFromNavigation();
+  this.categoryIndexNames = await categoryIndex.names();
+});
+
+When('a visitor follows {string} in the category index', async function (name) {
+  const { categoryIndex } = await browserPages(this);
+  await categoryIndex.follow(name);
+});
+
+Then('{string} is offered in the category index', function (name) {
+  assert.ok(
+    this.categoryIndexNames.includes(name),
+    `expected "${name}" in ${JSON.stringify(this.categoryIndexNames)}`,
+  );
+});
+
+When('a visitor opens {string} and follows its category {string}', async function (title, name) {
+  const { publicNote } = await browserPages(this);
+  await signOutBrowser(this);
+  await publicNote.openById(noteId(this, title));
+  await publicNote.followCategory(name);
+});
+
+When('a visitor opens the category page of {string}', async function (slug) {
+  const { category } = await browserPages(this);
+  await signOutBrowser(this);
+  await category.open(slug);
+});
+
+Given('no category uses the slug {string}', async function (slug) {
+  const { response } = await this.anonymous(
+    'GET',
+    `/public/categories/${encodeURIComponent(slug)}/notes`,
+  );
+  assert.equal(response.status, 404);
+});
+
+Then('the category page of {string} is shown', async function (name) {
+  const { category } = await browserPages(this);
+  assert.equal((await category.shownCategoryName())?.trim(), name);
+});
+
+Then('the category page shows {string}', async function (title) {
+  const { category } = await browserPages(this);
+  const titles = await category.titles();
+  assert.ok(titles.includes(title), `expected "${title}", saw ${JSON.stringify(titles)}`);
+});
+
+Then('the category page shows {string} and {string}', async function (first, second) {
+  const { category } = await browserPages(this);
+  const titles = await category.titles();
+  for (const title of [first, second]) {
+    assert.ok(titles.includes(title), `expected "${title}", saw ${JSON.stringify(titles)}`);
+  }
+});
+
+Then('the category page does not show {string}', async function (title) {
+  const { category } = await browserPages(this);
+  const titles = await category.titles();
+  assert.ok(!titles.includes(title), `did not expect "${title}", saw ${JSON.stringify(titles)}`);
+});
+
+Then('the category page reports that no published note carries the category', async function () {
+  const { category } = await browserPages(this);
+  await category.empty().waitFor();
+  assert.deepEqual(await category.titles(), []);
+});
+
+Then('the category page reports that the category does not exist', async function () {
+  const { category } = await browserPages(this);
+  await category.notFound().waitFor();
+  assert.ok(await category.notFound().isVisible());
 });

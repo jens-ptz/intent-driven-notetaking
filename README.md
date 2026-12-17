@@ -95,10 +95,16 @@ docker-compose.yml   PostgreSQL
   approved.
 - The public feed is readable without an account and omits notes whose owner is
   banned or deleted.
-- From any public note a visitor can follow its owner to an Owner Page and each of
-  its tags to a Tag Page; the Tag Index lists every tag in public use. All three
-  show only what the feed shows: an owner with nothing published has no page, and
-  a tag used only on private notes is never listed.
+- From any public note a visitor can follow its owner to an Owner Page, each of
+  its tags to a Tag Page, and each of its categories to a Category Page; the Tag
+  Index lists every tag in public use, and the Category Index lists every live
+  administrator-curated category. All listings show only what the feed shows: an
+  owner with nothing published has no page, and a tag used only on private notes
+  is never listed.
+- Categories are managed exclusively by administrators on the Categories admin
+  screen (`/admin/categories`); users select from existing live categories when
+  writing notes. `pnpm seed` idempotently seeds 22 curated philosophy categories
+  alongside `hans.admin` without overwriting existing notes, tags, or admin edits.
 
 The full behaviour is specified, scenario by scenario, under
 `openspec/changes/add-notetaking-platform/specs/`.

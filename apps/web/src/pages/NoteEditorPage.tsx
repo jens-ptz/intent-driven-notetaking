@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
+import { CategoryList } from '@/components/CategoryList';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
@@ -20,10 +21,15 @@ export function NoteEditorPage(): JSX.Element {
   const queryClient = useQueryClient();
 
   const { data } = useQuery({ queryKey: ['note', noteId], queryFn: () => api.note(noteId) });
+  const { data: allCategories } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => api.publicCategories(),
+  });
 
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [tags, setTags] = useState('');
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
@@ -31,8 +37,15 @@ export function NoteEditorPage(): JSX.Element {
       setTitle(data.title);
       setText(data.text);
       setTags(data.tags.map((tag) => tag.name).join(', '));
+      setSelectedCategoryIds(data.categories.map((category) => category.id));
     }
   }, [data]);
+
+  function toggleCategory(id: number): void {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  }
 
   const save = useMutation({
     mutationFn: () =>
@@ -43,6 +56,7 @@ export function NoteEditorPage(): JSX.Element {
           .split(',')
           .map((tag) => tag.trim())
           .filter((tag) => tag !== ''),
+        categoryIds: selectedCategoryIds,
       }),
     onSuccess: async () => {
       setError(undefined);
@@ -126,6 +140,40 @@ export function NoteEditorPage(): JSX.Element {
           </FormField>
 
           <TagList tags={data.tags} data-testid="editor-tag-list" itemTestId="editor-tag" />
+
+          {allCategories && allCategories.items.length > 0 ? (
+            <div className="space-y-2" data-testid="editor-categories">
+              <p className="text-sm font-medium">Categories</p>
+              <div className="flex flex-wrap gap-2">
+                {allCategories.items.map((category) => {
+                  const checked = selectedCategoryIds.includes(category.id);
+                  return (
+                    <label
+                      key={category.id}
+                      data-testid="editor-category-option"
+                      data-category-name={category.name}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCategory(category.id)}
+                      />
+                      <span>{category.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {data.categories.length > 0 ? (
+            <CategoryList
+              categories={data.categories}
+              data-testid="editor-category-list"
+              itemTestId="editor-category"
+            />
+          ) : null}
         </CardContent>
         <CardFooter className="gap-2">
           <Button type="button" data-testid="editor-save" onClick={() => save.mutate()}>

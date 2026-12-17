@@ -1,5 +1,9 @@
 import type {
   AdminUserSummary,
+  CategoryList,
+  CategoryNotesPage,
+  CategoryView,
+  CategoryWriteRequest,
   LoginRequest,
   NoteView,
   Page,
@@ -72,24 +76,54 @@ export const api = {
   register: (body: RegisterRequest) => request<UserProfile>('POST', '/users/register', body),
   me: () => request<UserProfile>('GET', '/users/me'),
 
-  publicFeed: (tag?: string) =>
-    requestAll<PublicNoteView>(`/public/notes${tag ? `?tag=${encodeURIComponent(tag)}` : ''}`),
+  publicFeed: (tag?: string, category?: string) => {
+    const params = new URLSearchParams();
+    if (tag) params.set('tag', tag);
+    if (category) params.set('category', category);
+    const qs = params.toString();
+    return requestAll<PublicNoteView>(`/public/notes${qs ? `?${qs}` : ''}`);
+  },
   ownerNotes: (userName: string) =>
     requestAll<PublicNoteView>(`/public/owners/${encodeURIComponent(userName)}/notes`),
   publicNote: (id: number) => request<PublicNoteView>('GET', `/public/notes/${id}`),
 
   myNotes: () => requestAll<NoteView>('/notes'),
   note: (id: number) => request<NoteView>('GET', `/notes/${id}`),
-  createNote: (body: { title: string; text: string; tags?: string[] }) =>
+  createNote: (body: { title: string; text: string; tags?: string[]; categoryIds?: number[] }) =>
     request<NoteView>('POST', '/notes', body),
-  updateNote: (id: number, body: { title?: string; text?: string; tags?: string[] }) =>
-    request<NoteView>('PATCH', `/notes/${id}`, body),
+  updateNote: (
+    id: number,
+    body: { title?: string; text?: string; tags?: string[]; categoryIds?: number[] },
+  ) => request<NoteView>('PATCH', `/notes/${id}`, body),
   deleteNote: (id: number) => request<void>('DELETE', `/notes/${id}`),
   requestPublication: (id: number) =>
     request<NoteView>('POST', `/notes/${id}/publication-request`),
   withdraw: (id: number) => request<NoteView>('DELETE', `/notes/${id}/publication`),
 
   publicTags: () => request<TagList>('GET', '/public/tags'),
+  publicCategories: () => request<CategoryList>('GET', '/public/categories'),
+  categoryNotes: async (slug: string): Promise<CategoryNotesPage> => {
+    const path = `/public/categories/${encodeURIComponent(slug)}/notes`;
+    const items: PublicNoteView[] = [];
+    let total = 0;
+    let category: CategoryView | undefined;
+    for (let page = 1; ; page += 1) {
+      const chunk = await request<CategoryNotesPage>('GET', `${path}?page=${page}&limit=100`);
+      category = chunk.category;
+      items.push(...chunk.items);
+      total = chunk.total;
+      if (chunk.items.length === 0 || items.length >= total) {
+        return { category, items, page: 1, limit: items.length, total };
+      }
+    }
+  },
+
+  adminCategories: () => request<CategoryList>('GET', '/admin/categories'),
+  createCategory: (body: CategoryWriteRequest) =>
+    request<CategoryView>('POST', '/admin/categories', body),
+  updateCategory: (id: number, body: Partial<CategoryWriteRequest>) =>
+    request<CategoryView>('PATCH', `/admin/categories/${id}`, body),
+  deleteCategory: (id: number) => request<void>('DELETE', `/admin/categories/${id}`),
 
   moderationQueue: () => requestAll<NoteView>('/admin/moderation'),
   approve: (id: number) => request<NoteView>('POST', `/admin/notes/${id}/approve`),

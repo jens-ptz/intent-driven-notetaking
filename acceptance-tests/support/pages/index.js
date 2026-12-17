@@ -52,6 +52,10 @@ export class PublicFeedPage extends BasePage {
   async openTagIndexFromNavigation() {
     await this.testId('nav-tags').click();
   }
+
+  async openCategoryIndexFromNavigation() {
+    await this.testId('nav-categories').click();
+  }
 }
 
 /**
@@ -148,6 +152,48 @@ export class TagIndexPage extends BasePage {
   }
 }
 
+export class CategoryPage extends PublicNoteListPage {
+  containerId = 'category-page';
+  emptyId = 'category-page-empty';
+
+  async open(slug) {
+    await this.goto(`/categories/${encodeURIComponent(slug)}`);
+  }
+
+  async shownCategoryName() {
+    await this.container().waitFor();
+    return this.testId('category-page-name').textContent();
+  }
+
+  empty() {
+    return this.testId('category-page-empty');
+  }
+
+  notFound() {
+    return this.testId('category-not-found');
+  }
+}
+
+export class CategoryIndexPage extends BasePage {
+  async open() {
+    await this.goto('/categories');
+    await this.testId('categories-page').waitFor();
+  }
+
+  async names() {
+    await this.testId('categories-page').waitFor();
+    await this.page
+      .locator('[data-testid="category-list-item"], [data-testid="categories-empty"]')
+      .first()
+      .waitFor();
+    return this.testId('category-list-item').allTextContents();
+  }
+
+  async follow(name) {
+    await this.testId('category-list-item').filter({ hasText: new RegExp(`^${name}$`) }).click();
+  }
+}
+
 export class PublicNotePage extends BasePage {
   async openById(id) {
     await this.goto(`/public/notes/${id}`);
@@ -179,6 +225,10 @@ export class PublicNotePage extends BasePage {
 
   async followTag(name) {
     await this.testId('note-tag').filter({ hasText: new RegExp(`^${name}$`) }).click();
+  }
+
+  async followCategory(name) {
+    await this.testId('note-category').filter({ hasText: new RegExp(`^${name}$`) }).click();
   }
 }
 
@@ -285,6 +335,19 @@ export class NoteEditorPage extends BasePage {
   async tags() {
     return this.testId('editor-tag').allTextContents();
   }
+
+  async selectCategory(name) {
+    const option = this.page.locator(
+      `[data-testid="editor-category-option"][data-category-name="${name}"]`,
+    );
+    await option.waitFor();
+    await option.locator('input[type="checkbox"]').check();
+  }
+
+  async categories() {
+    await this.testId('editor-category-list').waitFor();
+    return this.testId('editor-category').allTextContents();
+  }
 }
 
 export class AdminPage extends BasePage {
@@ -296,6 +359,44 @@ export class AdminPage extends BasePage {
   async openUsers() {
     await this.goto('/admin/users');
     await this.testId('admin-users').waitFor();
+  }
+
+  async openCategories() {
+    await this.goto('/admin/categories');
+    await this.testId('admin-categories').waitFor();
+  }
+
+  categoryRow(name) {
+    return this.page.locator(`[data-testid="category-row"][data-category-name="${name}"]`);
+  }
+
+  async createCategory(name, description) {
+    await this.testId('admin-category-name').fill(name);
+    await this.testId('admin-category-description').fill(description);
+    await this.testId('admin-category-create').click();
+    await this.categoryRow(name).waitFor();
+  }
+
+  async renameCategory(oldName, newName, description) {
+    const row = this.categoryRow(oldName);
+    await row.waitFor();
+    await row.getByTestId('category-edit').click();
+    await this.testId('category-edit-name').fill(newName);
+    await this.testId('category-edit-description').fill(description);
+    await this.testId('category-edit-save').click();
+    await this.categoryRow(newName).waitFor();
+  }
+
+  async deleteCategory(name) {
+    const row = this.categoryRow(name);
+    await row.waitFor();
+    await row.getByTestId('category-delete').click();
+    await row.waitFor({ state: 'detached' });
+  }
+
+  async categoryNames() {
+    await this.testId('admin-categories').waitFor();
+    return this.testId('category-row-name').allTextContents();
   }
 
   async approve(title) {
@@ -339,5 +440,7 @@ export function pagesFor(page) {
     owner: new OwnerPage(page),
     tag: new TagPage(page),
     tagIndex: new TagIndexPage(page),
+    category: new CategoryPage(page),
+    categoryIndex: new CategoryIndexPage(page),
   };
 }

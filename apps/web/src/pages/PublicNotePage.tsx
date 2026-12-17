@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
+import { CategoryList } from '@/components/CategoryList';
 import { Loading } from '@/components/Loading';
 import { OwnerLink } from '@/components/PublicNoteList';
 import { TagList } from '@/components/TagList';
@@ -37,6 +38,14 @@ export function PublicNotePage(): JSX.Element {
         </p>
       </header>
       <Markdown>{data.text}</Markdown>
+      {data.categories.length > 0 ? (
+        <CategoryList
+          categories={data.categories}
+          data-testid="note-categories"
+          itemTestId="note-category"
+          linked
+        />
+      ) : null}
       <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
     </article>
   );

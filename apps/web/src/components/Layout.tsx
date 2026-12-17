@@ -38,6 +38,9 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
             Notes
           </Link>
           <NavLink to="/">Public feed</NavLink>
+          <NavLink to="/categories" data-testid="nav-categories">
+            Categories
+          </NavLink>
           <NavLink to="/tags" data-testid="nav-tags">
             Tags
           </NavLink>
@@ -58,6 +61,9 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                   </NavLink>
                   <NavLink to="/admin/notes" data-testid="nav-admin-notes">
                     All notes
+                  </NavLink>
+                  <NavLink to="/admin/categories" data-testid="nav-admin-categories">
+                    Categories
                   </NavLink>
                 </span>
               ) : null}
