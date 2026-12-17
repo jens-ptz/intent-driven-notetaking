@@ -8,3 +8,4 @@
 | Note | `glossary/business.md` | The record moving through the publication lifecycle. |
 | Public Feed | `glossary/business.md` | What `Read Public Feed` exposes anonymously. |
 | Account | `glossary/business.md` | Absent for the visitor reading the feed. |
+| Owner Page | `glossary/business.md` | What `Read Owner Page` serves to a visitor without an Account. |

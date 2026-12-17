@@ -1,7 +1,7 @@
 ## Why
 
 Requirement headings in the **Specs Zone** are free-form sentences. Nothing in a heading says which
-operation the requirement governs, so the 34 requirements read as a flat list, and the several places
+operation the requirement governs, so the 39 requirements read as a flat list, and the several places
 that specify one operation from different angles cannot be recognised as one family. Adding a short
 operation label to the front of every heading makes each capability scannable, gives every requirement
 a stable short handle to cite from tasks, ADRs and commit messages, and exposes the cross-capability
@@ -24,14 +24,15 @@ convention arrived after it.
   `Remove Record` rather than a bare noun.
 - The separator is space, ASCII hyphen-minus, space. It is inert for the Gherkin extractor, which
   copies the whole heading into a `Rule:` name.
-- The Intent Sentence is the existing heading text, unchanged in every one of the 34 renames.
+- The Intent Sentence is the existing heading text, unchanged in every one of the 39 renames.
 - A Group Term is unique within its capability, so `<capability> + <Group Term>` is a short unambiguous
   handle for a requirement.
 - The same Group Term is reused verbatim across capabilities when they address the same operation.
   `Read Public Feed` covers both the API rule in `note-publication` and the browser rule in
-  `web-client`; `Sign In` and `Guard Administration` likewise span two capabilities each.
+  `web-client`; `Read Owner Page`, `Read Tag Index`, `Sign In` and `Guard Administration` likewise
+  span two capabilities each.
 
-**Rename all 34 requirements** across all eight capabilities. **BREAKING** for spec identity keys:
+**Rename all 39 requirements** across all eight capabilities. **BREAKING** for spec identity keys:
 a requirement heading is the match key for MODIFIED, REMOVED and RENAMED deltas, for the extracted
 Gherkin `Rule:` name, and for delta composition in the **Acceptance Suite**. No behaviour changes, no
 scenario changes and no application code changes.
@@ -75,11 +76,13 @@ needed to state the convention, and neither is covered by an existing term.
 | `note-tagging` | Attach Tag | Tags are created on demand and shared between Notes |
 | `note-tagging` | Replace Tags | Updating a Note replaces its whole Tag set |
 | `note-tagging` | Filter by Tag | Note lists can be filtered by Tag |
+| `note-tagging` | Read Tag Index | The Tag Index lists only Tags carried by a Note on the Public Feed |
 | `note-publication` | Request Publication | An Owner requests publication |
 | `note-publication` | Decide Publication | An Administrator approves or rejects a Publication Request |
 | `note-publication` | Re-moderate Note | Editing a published Note returns it to moderation |
 | `note-publication` | Withdraw Note | A published Note can be withdrawn |
 | `note-publication` | Read Public Feed | The Public Feed is readable without an Account |
+| `note-publication` | Read Owner Page | An Owner's published Notes are listed without an Account |
 | `platform-administration` | Administer Notes | An Administrator reaches every Note |
 | `platform-administration` | List Moderation Queue | The Moderation Queue lists work awaiting a decision |
 | `platform-administration` | Ban Account | An Administrator bans and unbans Accounts |
@@ -94,8 +97,11 @@ needed to state the convention, and neither is covered by an existing term.
 | `web-client` | Manage Notes | A Registered User works with their own Notes in the browser |
 | `web-client` | Edit Note | The editor writes markdown, Tags and Publication Requests |
 | `web-client` | Guard Administration | The admin area is gated on the admin Role |
+| `web-client` | Read Owner Page | A visitor browses an Owner Page |
+| `web-client` | Read Tag Page | A visitor browses a Tag Page |
+| `web-client` | Read Tag Index | A visitor browses the Tag Index |
 
-The longest resulting heading is 96 characters, for `Decide Publication`. The spec files already wrap
+The longest resulting heading is 100 characters, for `Read Tag Index` in `note-tagging`. The spec files already wrap
 prose at 103 to 105 characters, so no rewrapping is needed.
 
 **Decisions taken here that the request did not settle** — called out so they can be struck:
@@ -126,11 +132,11 @@ renaming it is what this change does.
 - `authentication`: 3 requirement headings renamed.
 - `user-accounts`: 4 requirement headings renamed.
 - `note-management`: 4 requirement headings renamed.
-- `note-tagging`: 4 requirement headings renamed.
-- `note-publication`: 5 requirement headings renamed.
+- `note-tagging`: 5 requirement headings renamed.
+- `note-publication`: 6 requirement headings renamed.
 - `platform-administration`: 5 requirement headings renamed.
 - `platform-foundation`: 4 requirement headings renamed.
-- `web-client`: 5 requirement headings renamed.
+- `web-client`: 8 requirement headings renamed.
 
 ## Impact
 

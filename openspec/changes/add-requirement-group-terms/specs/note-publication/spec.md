@@ -1,8 +1,8 @@
 # note-publication
 
 Requirement headings gain a Group Term. The publication lifecycle and the anonymous feed are unchanged
-in wording and in behaviour. `Read Public Feed` is shared with `web-client`, which specifies the same
-operation from the browser.
+in wording and in behaviour. `Read Public Feed` and `Read Owner Page` are shared with `web-client`,
+which specifies the same operations from the browser.
 
 ## RENAMED Requirements
 
@@ -20,3 +20,6 @@ operation from the browser.
 
 - FROM: `### Requirement: The Public Feed is readable without an Account`
 - TO: `### Requirement: Read Public Feed - The Public Feed is readable without an Account`
+
+- FROM: `### Requirement: An Owner's published Notes are listed without an Account`
+- TO: `### Requirement: Read Owner Page - An Owner's published Notes are listed without an Account`

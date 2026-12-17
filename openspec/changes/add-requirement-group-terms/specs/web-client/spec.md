@@ -1,8 +1,10 @@
 # web-client
 
 Requirement headings gain a Group Term. The browser-observable behaviour is unchanged in wording and
-in behaviour. `Read Public Feed`, `Sign In` and `Guard Administration` are shared with the API
-capabilities that specify the same operations, which is what makes those families visible.
+in behaviour. `Read Public Feed`, `Read Owner Page`, `Read Tag Index`, `Sign In` and `Guard
+Administration` are shared with the API capabilities that specify the same operations, which is what
+makes those families visible. `Read Tag Page` has no API twin: the page is served by the feed's tag
+filter, which `note-tagging` specifies as `Filter by Tag`.
 
 Two of these requirements bundle more than one operation, so their Group Term names only the dominant
 one: `Sign In` also covers registration, and `Guard Administration` also covers offering the area.
@@ -25,3 +27,12 @@ requirement changes the specs instead of renaming them.
 
 - FROM: `### Requirement: The admin area is gated on the admin Role`
 - TO: `### Requirement: Guard Administration - The admin area is gated on the admin Role`
+
+- FROM: `### Requirement: A visitor browses an Owner Page`
+- TO: `### Requirement: Read Owner Page - A visitor browses an Owner Page`
+
+- FROM: `### Requirement: A visitor browses a Tag Page`
+- TO: `### Requirement: Read Tag Page - A visitor browses a Tag Page`
+
+- FROM: `### Requirement: A visitor browses the Tag Index`
+- TO: `### Requirement: Read Tag Index - A visitor browses the Tag Index`
