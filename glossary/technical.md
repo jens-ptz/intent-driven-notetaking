@@ -11,3 +11,5 @@
 | Acceptance Suite | The single cucumber-js project under `acceptance-tests/` that executes the Gherkin extracted from every `spec.md`. | Referring to the executable specification run. | "e2e tests", "integration tests" |
 | Specs Zone | Files under `openspec/`, edited and committed separately from application code. | Describing where specification work happens. | "docs" |
 | Code Zone | Every file outside `openspec/`, including `glossary/` and `adr/`. | Describing where implementation work happens. | "src" |
+| Group Term | The verb-first `<Verb> <Object>` label in Title Case that prefixes a requirement heading, unique within its capability and shared verbatim by requirements in other capabilities that govern the same operation. | Citing a requirement by a short handle, or grouping requirements across capabilities by operation. | "category", "tag", "requirement id" |
+| Intent Sentence | The sentence after the Group Term in a requirement heading, stating what the requirement guarantees. | Referring to the descriptive part of a requirement heading. | "title", "summary" |

@@ -5,7 +5,7 @@
 
 ## ADDED Requirements
 
-### Requirement: <!-- requirement name -->
+### Requirement: <!-- <Group Term> - <Intent Sentence>, e.g. "Read Public Feed - A visitor browses the Public Feed" -->
 <!-- requirement description: use SHALL/MUST. Plain prose, never inside a fence. -->
 
 #### Scenario: <!-- scenario name -->

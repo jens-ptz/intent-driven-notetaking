@@ -9,15 +9,15 @@ Zone discipline (design D5): **Code Zone** edits are committed first and on thei
 
 ## 1. Preparation - `acceptance-tests/` already exists, so there is no first-time setup
 
-- [ ] 1.1 Confirm the starting point: on `main`, `git status` clean, this change's proposal, specs, design and ADR review committed, `pnpm test:acceptance` reports 121 scenarios all passing, and `pnpm lint:specs` fails only with `no-files-without-scenarios` on this change's eight deltas
-- [ ] 1.2 Record the baseline the archive will be compared against: `npx cucumber-js --dry-run` scenario and step counts, and the list of extracted `Rule:` names under `.extracted/specs/`
+- [x] 1.1 Confirm the starting point: on `main`, `git status` clean, this change's proposal, specs, design and ADR review committed, `pnpm test:acceptance` reports 121 scenarios all passing, and `pnpm lint:specs` fails only with `no-files-without-scenarios` on this change's eight deltas
+- [x] 1.2 Record the baseline the archive will be compared against: `npx cucumber-js --dry-run` scenario and step counts, and the list of extracted `Rule:` names under `.extracted/specs/`
 
 ## 2. Code Zone - one commit
 
-- [ ] 2.1 In `acceptance-tests/.gherkin-lintrc`, move `no-files-without-scenarios` into the deliberately-off block with a comment naming the case: a RENAMED-only or REMOVED-only delta legitimately has no scenarios. Leave `no-empty-file` on (design D6). `pnpm lint:specs` now exits 0
-- [ ] 2.2 Add **Group Term** and **Intent Sentence** to `glossary/technical.md`, in the existing table format with definition, use-when and avoid columns
-- [ ] 2.3 In `.claude/skills/spec-as-source/references/spec.md`, make the requirement placeholder `<Group Term> - <Intent Sentence>` (design D4, the template this project drafts from)
-- [ ] 2.4 Re-run the suite: still 121 scenarios, all passing. Commit 2.1 to 2.3 together, with nothing under `openspec/` in the commit
+- [x] 2.1 In `acceptance-tests/.gherkin-lintrc`, move `no-files-without-scenarios` into the deliberately-off block with a comment naming the case: a RENAMED-only or REMOVED-only delta legitimately has no scenarios. Leave `no-empty-file` on (design D6). `pnpm lint:specs` now exits 0
+- [x] 2.2 Add **Group Term** and **Intent Sentence** to `glossary/technical.md`, in the existing table format with definition, use-when and avoid columns
+- [x] 2.3 In `.claude/skills/spec-as-source/references/spec.md`, make the requirement placeholder `<Group Term> - <Intent Sentence>` (design D4, the template this project drafts from)
+- [x] 2.4 Re-run the suite: still 121 scenarios, all passing. Commit 2.1 to 2.3 together, with nothing under `openspec/` in the commit
 
 ## 3. Specs Zone - one commit
 
