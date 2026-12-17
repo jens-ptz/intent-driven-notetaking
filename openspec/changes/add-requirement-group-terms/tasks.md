@@ -21,9 +21,9 @@ Zone discipline (design D5): **Code Zone** edits are committed first and on thei
 
 ## 3. Specs Zone - one commit
 
-- [ ] 3.1 In the `specs` instruction of `openspec/schemas/intent-driven/schema.yaml`, under "Format requirements", state the heading format `### Requirement: <Group Term> - <Intent Sentence>`, the separator (space, hyphen-minus, space), and the Group Term rules: verb-first `<Verb> <Object>`, Title Case, one to three words, unique within its capability, reused verbatim across capabilities for the same operation. Note that MODIFIED, REMOVED and RENAMED deltas quote the whole heading, Group Term included
-- [ ] 3.2 In `openspec/schemas/intent-driven/templates/spec.md`, make the requirement placeholder `<Group Term> - <Intent Sentence>`
-- [ ] 3.3 Confirm `openspec instructions specs --change add-requirement-group-terms --json` now returns the convention in its `instruction` field, and `openspec validate add-requirement-group-terms` still passes. Commit 3.1 and 3.2 together
+- [x] 3.1 In the `specs` instruction of `openspec/schemas/intent-driven/schema.yaml`, under "Format requirements", state the heading format `### Requirement: <Group Term> - <Intent Sentence>`, the separator (space, hyphen-minus, space), and the Group Term rules: verb-first `<Verb> <Object>`, Title Case, one to three words, unique within its capability, reused verbatim across capabilities for the same operation. Note that MODIFIED, REMOVED and RENAMED deltas quote the whole heading, Group Term included
+- [x] 3.2 In `openspec/schemas/intent-driven/templates/spec.md`, make the requirement placeholder `<Group Term> - <Intent Sentence>`
+- [x] 3.3 Confirm `openspec instructions specs --change add-requirement-group-terms --json` now returns the convention in its `instruction` field, and `openspec validate add-requirement-group-terms` still passes. Commit 3.1 and 3.2 together
 
 ## 4. Completion
 

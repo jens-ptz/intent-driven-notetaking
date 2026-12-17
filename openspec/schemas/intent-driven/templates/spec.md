@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: <!-- feature or business rule name -->
+### Requirement: <!-- <Group Term> - <Intent Sentence>, e.g. "Read Public Feed - A visitor browses the Public Feed" -->
 <!-- Optional Gherkin-style context, for example:
 Feature: <capability>
 Rule: <business rule>

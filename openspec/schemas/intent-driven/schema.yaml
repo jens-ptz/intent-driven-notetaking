@@ -74,7 +74,20 @@ artifacts:
 
       Format requirements:
 
-      - Each requirement: `### Requirement: <name>` followed by description
+      - Each requirement: `### Requirement: <Group Term> - <Intent Sentence>`
+      followed by description. The separator is space, hyphen-minus, space.
+
+      - The Group Term names the requirement's primary operation as a
+      verb-first `<Verb> <Object>` in Title Case, one to three words (for
+      example `Read Public Feed`, `Remove Record`). It is unique within its
+      capability, and reused verbatim in other capabilities that specify the
+      same operation, so `<capability> + <Group Term>` is a short handle for the
+      requirement.
+
+      - The Intent Sentence states what the requirement guarantees.
+
+      - MODIFIED, REMOVED and RENAMED deltas quote the whole heading, Group Term
+      included.
 
       - Use SHALL/MUST for normative requirements (avoid should/may)
 
