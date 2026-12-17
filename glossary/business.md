@@ -5,9 +5,9 @@
 | Account | The record identifying one person on the platform, holding their names, email, user name, roles and lifecycle state. | Referring to the identity and its lifecycle (registration, ban, deletion). | "profile", "login" |
 | Registered User | A person who holds an Account and can authenticate. | Describing the actor who owns and manages Notes. | "member", "customer" |
 | Administrator | A Registered User whose roles include the admin role, granting moderation and user-management powers over every Account and Note. | Describing privileged actions across all data. | "superuser", "moderator", "staff" |
-| Note | A markdown document owned by exactly one Registered User, made of a title, body text and zero or more Tags. | Referring to the core content record. | "document", "post", "article" |
+| Note | A markdown document owned by exactly one Registered User, made of a title, body text, zero or more Tags and zero or more Categories. | Referring to the core content record. | "document", "post", "article" |
 | Owner | The single Registered User a Note belongs to; ownership is fixed at creation and never transfers. | Expressing authorization rules on a Note. | "author", "creator" |
-| Tag | A shared, normalized lowercase label that classifies zero or more Notes. | Referring to the classification record shared across Notes. | "label", "keyword", "category" |
+| Tag | A shared, normalized lowercase label created on demand by Registered Users that classifies zero or more Notes. | Referring to the user-created classification record shared across Notes. | "label", "keyword" |
 | Publication Request | An Owner's request to make one of their Notes visible on the Public Feed, pending an Administrator decision. | Describing the act of asking for publication. | "publish", "share" |
 | Publication State | A Note's position in the public-visibility lifecycle: private, pending or published. | Describing or querying a Note's visibility status. | "status", "isPublic" |
 | Public Feed | The anonymously readable list of published Notes whose Owner is neither banned nor deleted. | Referring to what unauthenticated visitors can read. | "home page", "timeline" |
@@ -15,5 +15,8 @@
 | Ban | A reversible Administrator action that blocks an Account from all authenticated access and hides its published Notes from the Public Feed. | Describing account suspension and its visibility effect. | "block", "suspend", "disable" |
 | Seed Administrator | The always-present `hans.admin` Account inserted idempotently at database initialization. | Referring to the bootstrap Administrator that must exist in every environment. | "default user", "root" |
 | Owner Page | The anonymously readable page listing every Note of one Owner that is on the Public Feed, identified by user name and existing only while that Owner has such a Note. | Referring to the public view of one Owner's published work. | "profile", "user page", "author page" |
-| Tag Page | The anonymously readable page listing every Note on the Public Feed that carries one Tag, whoever owns it. | Referring to the public view of one Tag. | "category page", "tag feed" |
+| Tag Page | The anonymously readable page listing every Note on the Public Feed that carries one Tag, whoever owns it. | Referring to the public view of one Tag. | "tag feed" |
 | Tag Index | The anonymously readable list of every Tag carried by at least one Note on the Public Feed. | Referring to the public list of Tags, as opposed to every Tag the platform stores. | "tag cloud", "all tags" |
+| Category | An Administrator-curated domain label with a display name, Category Slug and optional description that classifies zero or more Notes. | Referring to the curated domain taxonomy managed only by Administrators. | "tag", "section", "topic" |
+| Category Index | The anonymously readable list of every live Category on the platform, whether or not any published Note carries it yet. | Referring to the public list of curated Categories. | "category list", "taxonomy page" |
+| Category Page | The anonymously readable page listing one live Category and every Note on the Public Feed that carries it, whoever owns it. | Referring to the public view of one Category. | "category feed", "topic page" |

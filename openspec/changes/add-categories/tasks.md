@@ -9,9 +9,9 @@ this change's proposal artifacts must already be committed on `main`.
 
 ## 1. Preparation - `acceptance-tests/` already exists, so there is no first-time setup
 
-- [ ] 1.1 Confirm the starting point: `git status` is clean, the `add-categories` proposal is on `main`, and `pnpm test:acceptance` passes the 121 existing scenarios before anything changes
-- [ ] 1.2 Update `glossary/business.md` (add **Category**, **Category Index**, **Category Page**; update **Note**, **Tag** and **Tag Page**) and `glossary/technical.md` (add **Category Slug**) - commit
-- [ ] 1.3 Confirm the baseline for this change: a cucumber dry run lists the 41 new scenarios (162 total) with their new steps undefined and no existing step ambiguous
+- [x] 1.1 Confirm the starting point: `git status` is clean, the `add-categories` proposal is on `main`, and `pnpm test:acceptance` passes the 121 existing scenarios before anything changes
+- [x] 1.2 Update `glossary/business.md` (add **Category**, **Category Index**, **Category Page**; update **Note**, **Tag** and **Tag Page**) and `glossary/technical.md` (add **Category Slug**) - commit
+- [x] 1.3 Confirm the baseline for this change: a cucumber dry run lists the 41 new scenarios (162 total) with their new steps undefined and no existing step ambiguous
 
 ## 2. Step definitions - each one: red -> green -> commit
 
