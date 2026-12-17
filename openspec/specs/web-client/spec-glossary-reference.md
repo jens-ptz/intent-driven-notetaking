@@ -20,3 +20,4 @@
 | Category | `glossary/business.md` | Admin-curated classification managed in admin UI and picked in editor. |
 | Category Index | `glossary/business.md` | Navigation entry listing all live Categories. |
 | Category Page | `glossary/business.md` | Page showing one Category and its published Notes. |
+| Sidebar Menu | `glossary/business.md` | Left overlay drawer holding Categories and Tags tabs. |

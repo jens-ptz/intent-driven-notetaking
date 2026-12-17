@@ -87,9 +87,10 @@ Then Marek's note references the same tag that Priya used
 
 ### Requirement: Filter by Tag - Note lists can be filtered by Tag
 
-Both a **Registered User**'s own note list and the **Public Feed** SHALL accept a tag filter and return
-only the **Notes** carrying that **Tag**. Filtering by a tag name that no **Tag** matches MUST return an
-empty result rather than an error.
+Both a **Registered User**'s own note list and the **Public Feed** SHALL accept a tag filter and return only
+the **Notes** carrying that **Tag**. The **Public Feed** SHALL also accept multiple **Tags** and return only
+the **Notes** carrying every requested **Tag** (AND semantics). Filtering by an unknown or unindexed **Tag**
+MUST return an empty result rather than an error.
 
 #### Scenario: A user filters their own notes by tag
 
@@ -107,6 +108,15 @@ When a visitor browses the public feed filtered by the tag "rust-lang"
 Then only the note tagged "rust-lang" is listed
 ```
 
+#### Scenario: The Public Feed is filtered by multiple tags using AND semantics
+
+```gherkin
+Given Priya owns a published note titled "Stoic Ethics" tagged "stoicism" and "ethics"
+And Marek owns a published note titled "Stoic Logic" tagged "stoicism"
+When a visitor browses the public feed filtered by the tags "stoicism" and "ethics"
+Then only the note titled "Stoic Ethics" is listed
+```
+
 #### Scenario: Filtering by an unknown tag returns nothing
 
 ```gherkin
@@ -117,14 +127,10 @@ Then she sees no notes
 
 ### Requirement: Read Tag Index - The Tag Index lists only Tags carried by a Note on the Public Feed
 
-The platform SHALL offer, to a visitor holding no **Account** and no session, a **Tag Index** listing in
-name order every **Tag** carried by at least one **Note** on the **Public Feed**. A **Tag** carried only
-by private or pending **Notes**, only by **Notes** whose **Owner** is banned or deleted, or by no
-**Note** at all MUST NOT appear in the **Tag Index**.
-
-Filtering the **Public Feed** by such a **Tag** MUST return the same empty result as filtering by a name
-no **Tag** matches, so that neither the **Tag Index** nor the filter reveals a **Tag** that exists only
-on unpublished **Notes**.
+The platform SHALL offer an anonymous **Tag Index** listing in name order every **Tag** carried by at least
+one **Note** on the **Public Feed**, together with its count of **Notes** on the **Public Feed**. **Tags**
+carried only by unpublished, deleted or banned-owner **Notes**, or by no **Note**, MUST NOT appear, and
+filtering the **Public Feed** by such a **Tag** MUST return an empty result.
 
 #### Scenario: A visitor reads the tags of published notes
 
@@ -132,6 +138,16 @@ on unpublished **Notes**.
 Given a published note tagged "rust-lang" and a published note tagged "cooking"
 When a visitor with no account reads the tag index
 Then the tag index lists "cooking" before "rust-lang"
+```
+
+#### Scenario: Tag index counts include only notes on the Public Feed
+
+```gherkin
+Given Priya owns a published note titled "Stoic Ethics" tagged "stoicism"
+And Priya owns a private note titled "Private stoicism" tagged "stoicism"
+And Marek owns a published note titled "Marcus Aurelius" tagged "stoicism"
+When a visitor with no account reads the tag index
+Then the tag index reports 2 published notes for "stoicism"
 ```
 
 #### Scenario: A tag used only on a private note is not indexed
