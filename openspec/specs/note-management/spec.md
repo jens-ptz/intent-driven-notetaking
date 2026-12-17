@@ -7,7 +7,7 @@ What an **Owner** may do with their own **Notes**, and the ownership boundary th
 
 ## Requirements
 
-### Requirement: A Registered User creates Notes
+### Requirement: Create Note - A Registered User creates Notes
 
 A signed-in **Registered User** SHALL create a **Note** with a title and body text. The creating
 **Registered User** MUST become its **Owner**, and ownership MUST NOT be transferable afterwards. A new
@@ -32,7 +32,7 @@ When Priya tries to create a note with an empty title
 Then creation is refused because the title is required
 ```
 
-### Requirement: A Registered User lists and reads only their own Notes
+### Requirement: List Notes - A Registered User lists and reads only their own Notes
 
 Listing **Notes** SHALL return only the **Notes** owned by the requesting **Registered User**, excluding
 soft-deleted ones. Reading a **Note** owned by someone else MUST be refused as if the **Note** did not
@@ -56,7 +56,7 @@ When Priya tries to read that note
 Then she is told the note does not exist
 ```
 
-### Requirement: An Owner updates their own Note
+### Requirement: Update Note - An Owner updates their own Note
 
 An **Owner** SHALL change the title, body text and **Tags** of a **Note** they own. An update by anyone
 other than the **Owner** MUST be refused; an update by an **Administrator** is governed by
@@ -79,7 +79,7 @@ Then the change is refused
 And reading it as Marek shows the original text
 ```
 
-### Requirement: An Owner deletes their own Note
+### Requirement: Delete Note - An Owner deletes their own Note
 
 An **Owner** SHALL delete a **Note** they own, which MUST apply a **Soft Delete**. A deleted **Note**
 MUST disappear from the **Owner**'s list, MUST be unreadable, and if it was published MUST leave the

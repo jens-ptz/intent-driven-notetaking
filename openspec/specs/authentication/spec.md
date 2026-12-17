@@ -7,7 +7,7 @@ rejection of banned or deleted **Accounts**.
 
 ## Requirements
 
-### Requirement: Sign-in accepts either email or user name
+### Requirement: Sign In - Sign-in accepts either email or user name
 
 The platform SHALL accept a single identifier at sign-in and resolve it against both the email and the
 user name of **Live Rows**. Sign-in MUST be refused for an unknown identifier, a wrong password, a
@@ -56,7 +56,7 @@ When Priya signs in with her former password
 Then sign-in is refused
 ```
 
-### Requirement: A session is carried by the Access Token Cookie
+### Requirement: Carry Session - A session is carried by the Access Token Cookie
 
 On successful sign-in the platform SHALL issue an **Access Token Cookie** that the browser returns
 automatically on subsequent requests. The cookie MUST NOT be readable by page scripts. Requests to
@@ -88,7 +88,7 @@ And Priya lists her notes
 Then the request is refused as unauthenticated
 ```
 
-### Requirement: Bans and deletions take effect on the next request
+### Requirement: Revalidate Account - Bans and deletions take effect on the next request
 
 The **Auth Guard** SHALL re-check the **Account** behind the **Access Token Cookie** on every
 authenticated request. A **Registered User** who is banned or deleted while holding a valid cookie MUST

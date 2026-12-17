@@ -13,3 +13,4 @@
 | Account | `glossary/business.md` | What a public-feed visitor does not need. |
 | Ban | `glossary/business.md` | The state that hides an owner's published notes. |
 | Role | `glossary/technical.md` | What separates an approver from a regular user. |
+| Owner Page | `glossary/business.md` | What `Read Owner Page` serves to a visitor without an Account. |

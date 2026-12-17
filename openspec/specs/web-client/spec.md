@@ -8,7 +8,7 @@ not restated here.
 
 ## Requirements
 
-### Requirement: A visitor browses the Public Feed without signing in
+### Requirement: Read Public Feed - A visitor browses the Public Feed without signing in
 
 The landing page SHALL show the **Public Feed** to a visitor holding no **Account**, and opening an
 entry SHALL show that **Note**'s title, rendered markdown body and **Tags**. Markdown MUST be rendered
@@ -41,7 +41,7 @@ Then the script does not run
 And its markup is not added to the page
 ```
 
-### Requirement: A visitor registers and signs in from the browser
+### Requirement: Sign In - A visitor registers and signs in from the browser
 
 The application SHALL offer registration and sign-in forms, sign the **Registered User** in on success,
 and show a message explaining the refusal on failure without clearing what was typed into the identifier
@@ -74,7 +74,7 @@ Then the public feed is shown
 And no note list is offered
 ```
 
-### Requirement: A Registered User works with their own Notes in the browser
+### Requirement: Manage Notes - A Registered User works with their own Notes in the browser
 
 The note list SHALL show only the signed-in **Registered User**'s **Notes** with each one's
 **Publication State**, and SHALL offer creating, opening and deleting a **Note**.
@@ -96,7 +96,7 @@ When Priya deletes it from her note list
 Then "Shopping list" is no longer listed
 ```
 
-### Requirement: The editor writes markdown, Tags and Publication Requests
+### Requirement: Edit Note - The editor writes markdown, Tags and Publication Requests
 
 Editing a **Note** SHALL offer a markdown editor with a live preview of the rendered result, a way to
 enter **Tags** as free text, and a way to submit a **Publication Request**. After submitting, the
@@ -136,7 +136,7 @@ When Priya opens that note
 Then she is shown the rejection reason "needs a summary"
 ```
 
-### Requirement: The admin area is gated on the admin Role
+### Requirement: Guard Administration - The admin area is gated on the admin Role
 
 The application SHALL offer an administration area holding the **Moderation Queue**, an **Account** list
 supporting **Ban**, unban and delete, and a browser over every **Note**. It MUST be reachable only by a
@@ -176,7 +176,7 @@ When Hans opens the administration area
 Then he is offered the moderation queue, the account list and all notes
 ```
 
-### Requirement: A visitor browses an Owner Page
+### Requirement: Read Owner Page - A visitor browses an Owner Page
 
 The application SHALL show an **Owner Page** to a visitor holding no **Account**: the **Owner**'s user
 name and every **Note** of theirs on the **Public Feed**, each opening that **Note**. Wherever a published
@@ -240,7 +240,7 @@ When a visitor tries to open the owner page of Priya
 Then the visitor is told the page does not exist
 ```
 
-### Requirement: A visitor browses a Tag Page
+### Requirement: Read Tag Page - A visitor browses a Tag Page
 
 The application SHALL show a **Tag Page** to a visitor holding no **Account**: the **Tag**'s name and
 every **Note** on the **Public Feed** that carries it, whoever owns it, each opening that **Note**. On a
@@ -283,7 +283,7 @@ When a visitor opens the tag page of "diary"
 Then the tag page reports that no published note carries the tag
 ```
 
-### Requirement: A visitor browses the Tag Index
+### Requirement: Read Tag Index - A visitor browses the Tag Index
 
 The application SHALL offer the **Tag Index** in its navigation to every visitor, signed in or not, and
 each **Tag** listed there MUST link to its **Tag Page**.

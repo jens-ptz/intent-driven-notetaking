@@ -7,7 +7,7 @@ How a private **Note** reaches the **Public Feed**: the **Owner**'s **Publicatio
 
 ## Requirements
 
-### Requirement: An Owner requests publication
+### Requirement: Request Publication - An Owner requests publication
 
 An **Owner** SHALL request publication of a **Note** they own, moving its **Publication State** from
 private to pending. A pending **Note** MUST NOT appear on the **Public Feed**. Requesting publication of
@@ -47,7 +47,7 @@ When Priya requests publication of that note again
 Then the request is refused as redundant
 ```
 
-### Requirement: An Administrator approves or rejects a Publication Request
+### Requirement: Decide Publication - An Administrator approves or rejects a Publication Request
 
 An **Administrator** SHALL approve or reject any pending **Note**. Approval MUST move the **Note** to
 published and MUST make it visible on the **Public Feed**. Rejection MUST return the **Note** to private,
@@ -81,7 +81,7 @@ Then the attempt is refused
 And the note is still pending publication
 ```
 
-### Requirement: Editing a published Note returns it to moderation
+### Requirement: Re-moderate Note - Editing a published Note returns it to moderation
 
 Changing the title, body text or **Tags** of a published **Note** SHALL return it to the pending
 **Publication State** and remove it from the **Public Feed** until an **Administrator** approves it
@@ -105,7 +105,7 @@ When Hans approves that note
 Then "Rust notes" is listed on the public feed again
 ```
 
-### Requirement: A published Note can be withdrawn
+### Requirement: Withdraw Note - A published Note can be withdrawn
 
 An **Owner** SHALL withdraw their own published **Note**, and an **Administrator** SHALL withdraw any
 published **Note**. Withdrawal MUST return the **Publication State** to private and MUST remove the
@@ -130,7 +130,7 @@ Then "Rust notes" is absent from the public feed
 And the note is still in Priya's note list
 ```
 
-### Requirement: The Public Feed is readable without an Account
+### Requirement: Read Public Feed - The Public Feed is readable without an Account
 
 The **Public Feed** and each published **Note** on it SHALL be readable by a visitor holding no
 **Account** and no session. The feed MUST list exactly those **Notes** that are published, not
@@ -184,7 +184,7 @@ When a visitor with no account tries to open "Shopping list"
 Then the visitor is told the note does not exist
 ```
 
-### Requirement: An Owner's published Notes are listed without an Account
+### Requirement: Read Owner Page - An Owner's published Notes are listed without an Account
 
 The platform SHALL list, to a visitor holding no **Account** and no session, the **Notes** of one
 **Owner** identified by user name. The listing MUST contain exactly that **Owner**'s **Notes** that are

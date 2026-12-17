@@ -7,7 +7,7 @@ how note lists are filtered by tag.
 
 ## Requirements
 
-### Requirement: Tag input is normalized before lookup
+### Requirement: Normalize Tag - Tag input is normalized before lookup
 
 Tag input SHALL be normalized by trimming surrounding whitespace, lowercasing, and collapsing each run
 of internal whitespace into a single hyphen. A normalized name MUST consist of 1 to 32 characters drawn
@@ -40,7 +40,7 @@ When Priya tries to tag a note with a name of 33 characters
 Then the note is refused because the tag is invalid
 ```
 
-### Requirement: Tags are created on demand and shared between Notes
+### Requirement: Attach Tag - Tags are created on demand and shared between Notes
 
 Writing a **Note** SHALL attach the **Tag** matching each normalized name, creating the **Tag** when no
 such name exists yet. A **Note** MUST carry 0..n **Tags** and a **Tag** MUST be attachable to 0..n
@@ -62,7 +62,7 @@ When Marek creates a note tagged "rust-lang"
 Then both notes reference the same tag
 ```
 
-### Requirement: Updating a Note replaces its whole Tag set
+### Requirement: Replace Tags - Updating a Note replaces its whole Tag set
 
 Supplying tags when updating a **Note** SHALL replace that **Note**'s **Tags** with exactly the supplied
 set. **Tags** left attached to no **Note** MUST be retained rather than removed, and MUST be reusable by
@@ -85,7 +85,7 @@ And Marek creates a note tagged "draft"
 Then Marek's note references the same tag that Priya used
 ```
 
-### Requirement: Note lists can be filtered by Tag
+### Requirement: Filter by Tag - Note lists can be filtered by Tag
 
 Both a **Registered User**'s own note list and the **Public Feed** SHALL accept a tag filter and return
 only the **Notes** carrying that **Tag**. Filtering by a tag name that no **Tag** matches MUST return an
@@ -115,7 +115,7 @@ When Priya lists her notes filtered by the tag "gardening"
 Then she sees no notes
 ```
 
-### Requirement: The Tag Index lists only Tags carried by a Note on the Public Feed
+### Requirement: Read Tag Index - The Tag Index lists only Tags carried by a Note on the Public Feed
 
 The platform SHALL offer, to a visitor holding no **Account** and no session, a **Tag Index** listing in
 name order every **Tag** carried by at least one **Note** on the **Public Feed**. A **Tag** carried only

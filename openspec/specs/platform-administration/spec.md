@@ -7,7 +7,7 @@ worklist, and **Ban** / unban / delete over every **Account**.
 
 ## Requirements
 
-### Requirement: An Administrator reaches every Note
+### Requirement: Administer Notes - An Administrator reaches every Note
 
 An **Administrator** SHALL list, read, update and delete any **Note** regardless of its **Owner** or
 **Publication State**, excluding soft-deleted ones. An **Administrator**'s update MUST follow the same
@@ -66,7 +66,7 @@ When Hans replaces its tags with "reviewed" as an administrator
 Then the note carries only the tag "reviewed"
 ```
 
-### Requirement: The Moderation Queue lists work awaiting a decision
+### Requirement: List Moderation Queue - The Moderation Queue lists work awaiting a decision
 
 An **Administrator** SHALL retrieve the **Moderation Queue**, holding exactly those **Notes** whose
 **Publication State** is pending, oldest request first. Private, published and soft-deleted **Notes**
@@ -91,7 +91,7 @@ When Hans opens the moderation queue
 Then "Rust notes" is listed before "Marek's plan"
 ```
 
-### Requirement: An Administrator bans and unbans Accounts
+### Requirement: Ban Account - An Administrator bans and unbans Accounts
 
 An **Administrator** SHALL apply a reversible **Ban** to any other **Account** and SHALL lift it again.
 A **Ban** MUST block the banned **Registered User** from signing in and from every authenticated
@@ -124,7 +124,7 @@ Then the attempt is refused
 And Hans can still sign in
 ```
 
-### Requirement: An Administrator deletes Accounts
+### Requirement: Delete Account - An Administrator deletes Accounts
 
 An **Administrator** SHALL delete any other **Account**, with the same cascade as self-deletion: every
 **Note** owned by that **Account** is soft-deleted and leaves the **Public Feed**, and the released
@@ -148,7 +148,7 @@ When Hans tries to delete his own account as an administrator
 Then the attempt is refused
 ```
 
-### Requirement: Administration is closed to everyone else
+### Requirement: Guard Administration - Administration is closed to everyone else
 
 Every administration operation SHALL be refused for an unauthenticated visitor and for a signed-in
 **Registered User** who does not hold the admin **Role**. A refusal MUST NOT reveal any of the data the

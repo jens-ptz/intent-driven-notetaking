@@ -7,7 +7,7 @@ The invariants every other capability depends on: the always-present **Seed Admi
 
 ## Requirements
 
-### Requirement: Seed Administrator always exists
+### Requirement: Seed Administrator - Seed Administrator always exists
 
 The platform SHALL guarantee that an **Administrator** **Account** with user name `hans.admin` and
 password `p@assw0rt` is present in every initialized environment. Initialization MUST be idempotent:
@@ -39,7 +39,7 @@ When Hans signs in as "hans.admin" with the password "p@assw0rt"
 Then he is signed in as an administrator
 ```
 
-### Requirement: Removal is always a Soft Delete
+### Requirement: Remove Record - Removal is always a Soft Delete
 
 Every delete of an **Account** or a **Note** SHALL be recorded as a **Soft Delete**. Soft-deleted
 records MUST be absent from every read path, including owner listings, administrator listings and the
@@ -63,7 +63,7 @@ When Hans lists all notes as an administrator
 Then the note titled "Draft" is absent from the results
 ```
 
-### Requirement: Records carry autoincrement integer identifiers
+### Requirement: Identify Record - Records carry autoincrement integer identifiers
 
 Every **Account**, **Note** and **Tag** SHALL be identified by an integer assigned by the database in
 increasing order. Identifiers MUST NOT be reused after a **Soft Delete**.
@@ -77,7 +77,7 @@ And Priya creates a note titled "Second"
 Then the identifier of "Second" is greater than the identifier of "First"
 ```
 
-### Requirement: The API reports its readiness
+### Requirement: Report Readiness - The API reports its readiness
 
 The API SHALL expose an unauthenticated health check reporting whether the database is reachable, so
 the **Acceptance Suite** can wait for a usable platform before running scenarios.
