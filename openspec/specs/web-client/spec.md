@@ -499,10 +499,11 @@ Then the category page reports that the category does not exist
 
 ### Requirement: Browse Sidebar Menu - A visitor browses Categories and Tags from a left overlay sidebar
 
-The application SHALL offer a left **Sidebar Menu** overlaying the body, open on desktop and closed on
-mobile, toggled by an animated hamburger-to-cross button. Its **Categories** tab MUST group live
-**Categories** under **Subjects**, **Regions** and **Periods** (omitting empty groups; **Periods** ordered
-chronologically); **Tags** MUST sort by count descending, page 20 at a time, and offer a live filter.
+The application SHALL offer a left **Sidebar Menu** that acts as a push menu on desktop (open by default)
+and an overlay drawer on mobile (closed by default), toggled by an animated hamburger-to-cross button. Its
+**Categories** tab MUST group live **Categories** under **Subjects**, **Regions** and **Periods** (omitting
+empty groups; **Periods** ordered chronologically); **Tags** MUST sort by count descending, page 20 at a
+time, and offer a live filter.
 
 #### Scenario: Desktop opens the sidebar by default and toggles it with the menu button
 

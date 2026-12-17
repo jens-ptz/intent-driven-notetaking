@@ -10,7 +10,7 @@ one up as its own OpenSpec change.
 `apps/api/src/common/origin.guard.ts:28`.
 
 **Gap:** the design says mutating requests "must carry an `Origin` matching the
-configured web origin, or be refused". The guard also allows a *missing* Origin,
+configured web origin, or be refused". The guard also allows a _missing_ Origin,
 so non-browser clients (curl, the acceptance suite's HTTP world) can call the API.
 
 **Why the code is right and the text is wrong:** CSRF is browser-borne, and
@@ -29,10 +29,11 @@ superseding nothing yet, since ADR-0002 only names the mechanism).
 and `apps/api/prisma/schema.prisma` (`Note`).
 
 **Gap:** the spec says "oldest request first". The queue orders by `updatedAt`,
-which also moves when an owner edits a *pending* note, sending it to the back of
+which also moves when an owner edits a _pending_ note, sending it to the back of
 the queue. No current scenario edits mid-queue, so the suite is green.
 
 **Fix:**
+
 1. Add `requestedAt DateTime? @map("requested_at")` to `Note` with a migration.
 2. Set it in `PublicationService.request` on the `PRIVATE → PENDING` transition;
    clear it on approve/reject/withdraw.
@@ -40,11 +41,19 @@ the queue. No current scenario edits mid-queue, so the suite is green.
 4. Pin it with a scenario in `platform-administration`: request A, request B,
    edit A while pending → A is still listed before B.
 
+## 3. Public notes list / card view switcher
+
+On public notes, allow switching from large notes like now to card notes:
+
+- All notes have the title on top.
+- Then the author and the last update date.
+- Then a max 140-char snippet or the abstract (if there is one).
+
 ## Also noted (suggestions, not gaps)
 
 - The `tag` filter on note lists does not normalize its input, so `?tag=Rust
-  Lang` will not match `rust-lang`. Run the value through `normalizeTag`
+Lang` will not match `rust-lang`. Run the value through `normalizeTag`
   (`apps/api/src/tags/tag-normalization.ts`), treating invalid input as an empty
   result.
 - The archived design's "Migration Plan" names `pnpm --filter api prisma migrate
-  deploy`; the real commands are `pnpm migrate` and `pnpm seed`.
+deploy`; the real commands are `pnpm migrate` and `pnpm seed`.
