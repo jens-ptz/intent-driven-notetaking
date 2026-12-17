@@ -1,21 +1,68 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { NoteView } from '@notes/shared';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
-import { CategoryList } from '@/components/CategoryList';
-import { groupCategories } from '@/lib/category-groups';
+import { CategoryDropdownPicker } from '@/components/CategoryDropdownPicker';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
-import { TagList } from '@/components/TagList';
+import { TagTypeaheadInput } from '@/components/TagTypeaheadInput';
+import { groupCategories } from '@/lib/category-groups';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+
+// Mirrored locally so Vite/Rollup never imports runtime CommonJS from @notes/shared.
+const ABSTRACT_MAX_LENGTH = 140;
+
+type EditorTab = 'edit' | 'preview';
+
+function normalizeTagList(tags: readonly string[]): string[] {
+  return [
+    ...new Set(
+      tags
+        .map((tag) => tag.trim().toLowerCase().replace(/\s+/g, '-'))
+        .filter((tag) => tag.length > 0),
+    ),
+  ].sort();
+}
+
+function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+function sameNumberSet(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  const sa = [...a].sort((x, y) => x - y);
+  const sb = [...b].sort((x, y) => x - y);
+  return sa.every((value, index) => value === sb[index]);
+}
+
+interface EditorSnapshot {
+  title: string;
+  abstract: string;
+  text: string;
+  tags: string[];
+  categoryIds: number[];
+  noteTypeId: number | undefined;
+}
+
+function snapshotFromNote(note: NoteView): EditorSnapshot {
+  return {
+    title: note.title,
+    abstract: note.abstract ?? '',
+    text: note.text,
+    tags: note.tags.map((tag) => tag.name),
+    categoryIds: note.categories.map((category) => category.id),
+    noteTypeId: note.noteType.id,
+  };
+}
 
 export function NoteEditorPage(): JSX.Element {
   const { id } = useParams();
@@ -42,31 +89,74 @@ export function NoteEditorPage(): JSX.Element {
     [allCategories?.items],
   );
 
+  const defaultNoteTypeId = useMemo(() => {
+    const items = allNoteTypes?.items ?? [];
+    if (items.length === 0) return undefined;
+    return (items.find((nt) => nt.slug === 'standard') ?? items[0])?.id;
+  }, [allNoteTypes?.items]);
+
   const [title, setTitle] = useState('');
+  const [abstract, setAbstract] = useState('');
   const [text, setText] = useState('');
-  const [tags, setTags] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [pendingTag, setPendingTag] = useState('');
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [selectedNoteTypeId, setSelectedNoteTypeId] = useState<number | undefined>(undefined);
+  const [activeTab, setActiveTab] = useState<EditorTab>('edit');
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
-    if (isNew && selectedNoteTypeId === undefined && allNoteTypes?.items.length) {
-      const standard =
-        allNoteTypes.items.find((nt) => nt.slug === 'standard') ?? allNoteTypes.items[0];
-      if (standard) {
-        setSelectedNoteTypeId(standard.id);
-      }
+    if (isNew && selectedNoteTypeId === undefined && defaultNoteTypeId !== undefined) {
+      setSelectedNoteTypeId(defaultNoteTypeId);
     }
-  }, [isNew, selectedNoteTypeId, allNoteTypes?.items]);
+  }, [isNew, selectedNoteTypeId, defaultNoteTypeId]);
 
   useEffect(() => {
     if (data) {
       setTitle(data.title);
+      setAbstract(data.abstract ?? '');
       setText(data.text);
-      setTags(data.tags.map((tag) => tag.name).join(', '));
+      setTags(data.tags.map((tag) => tag.name));
+      setPendingTag('');
       setSelectedCategoryIds(data.categories.map((category) => category.id));
+      setSelectedNoteTypeId(data.noteType.id);
     }
   }, [data]);
+
+  const savedSnapshot = useMemo<EditorSnapshot>(() => {
+    if (!isNew && data) {
+      return snapshotFromNote(data);
+    }
+    return {
+      title: '',
+      abstract: '',
+      text: '',
+      tags: [],
+      categoryIds: [],
+      noteTypeId: defaultNoteTypeId,
+    };
+  }, [isNew, data, defaultNoteTypeId]);
+
+  const isDirty = useMemo(() => {
+    if (title !== savedSnapshot.title) return true;
+    if (abstract !== savedSnapshot.abstract) return true;
+    if (text !== savedSnapshot.text) return true;
+    if (pendingTag.trim().length > 0) return true;
+    if (!sameStringArray(normalizeTagList(tags), normalizeTagList(savedSnapshot.tags))) return true;
+    if (!sameNumberSet(selectedCategoryIds, savedSnapshot.categoryIds)) return true;
+    if (isNew && selectedNoteTypeId !== savedSnapshot.noteTypeId) return true;
+    return false;
+  }, [
+    title,
+    abstract,
+    text,
+    tags,
+    pendingTag,
+    selectedCategoryIds,
+    selectedNoteTypeId,
+    isNew,
+    savedSnapshot,
+  ]);
 
   function toggleCategory(categoryId: number): void {
     setSelectedCategoryIds((prev) =>
@@ -74,38 +164,46 @@ export function NoteEditorPage(): JSX.Element {
     );
   }
 
-  const parsedTags = () =>
-    tags
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter((tag) => tag !== '');
+  function effectiveTagsForSave(): string[] {
+    const trimmedPending = pendingTag.trim().replace(/,+$/, '').trim();
+    if (!trimmedPending) return tags;
+    return [...tags, trimmedPending];
+  }
 
   const save = useMutation({
     mutationFn: async () => {
+      const nextTags = effectiveTagsForSave();
+      const nextAbstract = abstract.trim() === '' ? null : abstract;
       if (isNew) {
         return api.createNote({
           title,
+          abstract: nextAbstract,
           text,
           noteTypeId: selectedNoteTypeId,
-          tags: parsedTags(),
+          tags: nextTags,
           categoryIds: selectedCategoryIds,
         });
       }
       return api.updateNote(noteId!, {
         title,
+        abstract: nextAbstract,
         text,
-        tags: parsedTags(),
+        tags: nextTags,
         categoryIds: selectedCategoryIds,
       });
     },
     onSuccess: async (saved) => {
       setError(undefined);
+      setTitle(saved.title);
+      setAbstract(saved.abstract ?? '');
+      setText(saved.text);
+      setTags(saved.tags.map((tag) => tag.name));
+      setPendingTag('');
+      setSelectedCategoryIds(saved.categories.map((category) => category.id));
+      queryClient.setQueryData(['note', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
       if (isNew) {
-        queryClient.setQueryData(['note', saved.id], saved);
         navigate(`/notes/${saved.id}/edit`, { replace: true });
-      } else {
-        await queryClient.invalidateQueries({ queryKey: ['note', noteId] });
       }
     },
     onError: (caught: unknown) =>
@@ -124,18 +222,33 @@ export function NoteEditorPage(): JSX.Element {
     return <Loading />;
   }
 
+  const charsLeft = ABSTRACT_MAX_LENGTH - abstract.length;
+  const canSave = isDirty && !save.isPending && (!isNew || title.trim().length > 0);
+
   return (
-    <section data-testid="note-editor" className="space-y-6">
+    <section data-testid="note-editor" data-dirty={isDirty ? 'true' : 'false'} className="space-y-6">
       <PageHeader
         title={isNew ? 'New note' : 'Edit note'}
         description={
-          isNew ? (
-            'Choose a note type and write your note. Once saved, the note type is fixed.'
-          ) : (
-            <>
-              This note is <PublicationBadge state={data!.publicationState} data-testid="editor-state" />.
-            </>
-          )
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {isNew ? (
+              <span>Choose a note type and write your note. Once saved, the note type is fixed.</span>
+            ) : (
+              <span>
+                This note is{' '}
+                <PublicationBadge state={data!.publicationState} data-testid="editor-state" />.
+              </span>
+            )}
+            {isDirty ? (
+              <Badge
+                variant="outline"
+                data-testid="editor-dirty-indicator"
+                className="border-amber-500/60 bg-amber-50 text-amber-800"
+              >
+                Unsaved changes
+              </Badge>
+            ) : null}
+          </span>
         }
       />
 
@@ -158,8 +271,9 @@ export function NoteEditorPage(): JSX.Element {
         </Alert>
       ) : null}
 
-      <Card>
-        <CardContent className="grid gap-4">
+      <Card className="overflow-visible">
+        <CardContent className="grid gap-5 overflow-visible">
+          {/* Row 1: Title + Note Type */}
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <FormField label="Title" htmlFor="editor-title">
@@ -168,6 +282,7 @@ export function NoteEditorPage(): JSX.Element {
                   data-testid="editor-title"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Note title"
                 />
               </FormField>
             </div>
@@ -201,78 +316,129 @@ export function NoteEditorPage(): JSX.Element {
             </div>
           </div>
 
-          <FormField label="Body (markdown)" htmlFor="editor-text">
-            <Textarea
-              id="editor-text"
-              data-testid="editor-text"
-              rows={10}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-          </FormField>
-
-          <FormField label="Tags (comma separated)" htmlFor="editor-tags">
-            <Input
-              id="editor-tags"
-              data-testid="editor-tags"
-              value={tags}
-              onChange={(event) => setTags(event.target.value)}
-            />
-          </FormField>
-
-          {!isNew && data ? (
-            <TagList tags={data.tags} data-testid="editor-tag-list" itemTestId="editor-tag" />
-          ) : null}
-
-          {groupedCategories.length > 0 ? (
-            <div className="space-y-3" data-testid="editor-categories">
-              <p className="text-sm font-medium">Categories</p>
-              {groupedCategories.map((section) => (
-                <div
-                  key={section.group}
-                  data-testid="editor-category-group"
-                  data-group-label={section.label}
-                  className="space-y-1.5"
-                >
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    {section.label}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {section.items.map((category) => {
-                      const checked = selectedCategoryIds.includes(category.id);
-                      return (
-                        <label
-                          key={category.id}
-                          data-testid="editor-category-option"
-                          data-category-name={category.name}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleCategory(category.id)}
-                          />
-                          <span>{category.name}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+          {/* Row 2: Optional Abstract (markdown, max 140 chars) with remaining counter */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="editor-abstract" className="text-sm font-medium">
+                Abstract (optional, markdown)
+              </label>
+              <span
+                data-testid="editor-abstract-counter"
+                className={`text-xs tabular-nums ${
+                  charsLeft <= 15 ? 'font-medium text-amber-700' : 'text-muted-foreground'
+                }`}
+              >
+                {charsLeft} left
+              </span>
             </div>
-          ) : null}
-
-          {!isNew && data && data.categories.length > 0 ? (
-            <CategoryList
-              categories={data.categories}
-              data-testid="editor-category-list"
-              itemTestId="editor-category"
+            <Textarea
+              id="editor-abstract"
+              data-testid="editor-abstract"
+              rows={2}
+              maxLength={ABSTRACT_MAX_LENGTH}
+              value={abstract}
+              onChange={(event) => setAbstract(event.target.value)}
+              placeholder="Concise summary (up to 140 characters)..."
             />
-          ) : null}
+          </div>
+
+          {/* Row 3: Categories dropdown + Tags chip list with type-ahead */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CategoryDropdownPicker
+              groupedCategories={groupedCategories}
+              selectedIds={selectedCategoryIds}
+              onToggle={toggleCategory}
+            />
+            <TagTypeaheadInput
+              tags={tags}
+              onChange={setTags}
+              onPendingChange={setPendingTag}
+            />
+          </div>
+
+          {/* Row 4: Edit / Preview Tabs */}
+          <div className="space-y-2">
+            <div
+              role="tablist"
+              aria-label="Note editor view"
+              className="flex gap-1 border-b"
+              data-testid="editor-tabs"
+            >
+              {(
+                [
+                  ['edit', 'Edit'],
+                  ['preview', 'Preview'],
+                ] as const
+              ).map(([tabId, label]) => {
+                const selected = activeTab === tabId;
+                return (
+                  <button
+                    key={tabId}
+                    type="button"
+                    role="tab"
+                    id={`editor-tab-${tabId}`}
+                    aria-selected={selected}
+                    aria-controls={`editor-panel-${tabId}`}
+                    data-testid={`editor-tab-${tabId}`}
+                    onClick={() => setActiveTab(tabId)}
+                    className={`-mb-px rounded-t-md border px-4 py-2 text-sm font-medium transition-colors ${
+                      selected
+                        ? 'border-border border-b-card bg-card text-primary'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTab === 'edit' ? (
+              <div id="editor-panel-edit" role="tabpanel" aria-labelledby="editor-tab-edit">
+                <Textarea
+                  id="editor-text"
+                  aria-label="Body (markdown)"
+                  data-testid="editor-text"
+                  rows={12}
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder="Write your note in markdown..."
+                />
+              </div>
+            ) : (
+              <div
+                id="editor-panel-preview"
+                role="tabpanel"
+                aria-labelledby="editor-tab-preview"
+                data-testid="editor-preview"
+                className="min-h-64 space-y-4 rounded-md border bg-background/50 p-4"
+              >
+                {abstract.trim().length > 0 ? (
+                  <div
+                    data-testid="editor-preview-abstract"
+                    className="border-l-2 border-primary/40 pl-3 text-sm text-muted-foreground"
+                  >
+                    <Markdown>{abstract}</Markdown>
+                  </div>
+                ) : null}
+                {text.trim().length > 0 ? (
+                  <Markdown>{text}</Markdown>
+                ) : abstract.trim().length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>
+                ) : null}
+              </div>
+            )}
+          </div>
         </CardContent>
-        <CardFooter className="gap-2">
-          <Button type="button" data-testid="editor-save" onClick={() => save.mutate()}>
-            Save
+
+        <CardFooter className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            data-testid="editor-save"
+            disabled={!canSave}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? 'Saving...' : 'Save'}
           </Button>
           {!isNew && data?.publicationState === 'PRIVATE' ? (
             <Button
@@ -284,6 +450,9 @@ export function NoteEditorPage(): JSX.Element {
               Request publication
             </Button>
           ) : null}
+          {isDirty ? (
+            <span className="ml-auto text-xs text-muted-foreground">You have unsaved changes</span>
+          ) : null}
         </CardFooter>
       </Card>
 
@@ -292,17 +461,6 @@ export function NoteEditorPage(): JSX.Element {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Preview</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent data-testid="editor-preview">
-          <Markdown>{text}</Markdown>
-        </CardContent>
-      </Card>
     </section>
   );
 }

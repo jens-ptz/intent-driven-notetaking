@@ -217,8 +217,14 @@ When('{word} saves the note', async function (_person) {
 
 Then('the note is shown with the tags {string} and {string}', async function (first, second) {
   const { editor } = await browserPages(this);
+  await this.page.waitForFunction(
+    () => document.querySelector('[data-testid="note-editor"]')?.getAttribute('data-dirty') === 'false',
+  );
   await this.page
     .locator(`[data-testid="editor-tag"]:text-is("${first}")`)
+    .waitFor();
+  await this.page
+    .locator(`[data-testid="editor-tag"]:text-is("${second}")`)
     .waitFor();
   const shown = await editor.tags();
   assert.deepEqual([...shown].sort(), [first, second].sort());
@@ -994,4 +1000,118 @@ Then('the public feed does not show {string}', async function (title) {
   const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
   await card.waitFor({ state: 'detached' });
   assert.equal(await card.count(), 0);
+});
+
+// --- edit note view (browser) -----------------------------------------------
+
+When('{word} switches to the preview tab', async function (_person) {
+  await this.page.getByTestId('editor-tab-preview').click();
+  await this.page.getByTestId('editor-preview').waitFor();
+});
+
+Then('the abstract counter shows {string}', async function (expected) {
+  const counter = this.page.getByTestId('editor-abstract-counter');
+  await counter.waitFor();
+  assert.equal((await counter.textContent())?.trim(), expected);
+});
+
+When('{word} enters an abstract of {int} characters', async function (_person, length) {
+  const value = 'a'.repeat(length);
+  this.lastAbstract = value;
+  await this.page.getByTestId('editor-abstract').fill(value);
+});
+
+Then('the editor shows the saved abstract', async function () {
+  await this.page.waitForFunction(
+    () => document.querySelector('[data-testid="note-editor"]')?.getAttribute('data-dirty') === 'false',
+  );
+  assert.equal(await this.page.getByTestId('editor-abstract').inputValue(), this.lastAbstract);
+});
+
+When('{word} opens the new note editor', async function (person) {
+  await signInBrowser(this, person);
+  const { editor } = await browserPages(this);
+  await editor.goto('/notes/new');
+  await this.page.getByTestId('note-editor').waitFor();
+});
+
+Then('the note type selector defaults to {string}', async function (expected) {
+  const select = this.page.getByTestId('editor-note-type-select');
+  await select.waitFor();
+  const selectedLabel = await select.evaluate(
+    (el) => el.options[el.selectedIndex]?.text ?? '',
+  );
+  assert.equal(selectedLabel, expected);
+});
+
+When(
+  '{word} selects the note type {string} and enters the title {string}',
+  async function (_person, typeName, title) {
+    await this.page.getByTestId('editor-note-type-select').selectOption({ label: typeName });
+    await this.page.getByTestId('editor-title').fill(title);
+  },
+);
+
+When('{word} types {string} into the tag input', async function (_person, text) {
+  const input = this.page.getByTestId('editor-tag-input');
+  await input.click();
+  await input.fill(text);
+});
+
+Then('the tag suggestions offer {string}', async function (tagName) {
+  const option = this.page.locator(
+    `[data-testid="editor-tag-suggestion"][data-tag-name="${tagName}"]`,
+  );
+  await option.waitFor();
+  assert.ok(await option.isVisible());
+});
+
+When('{word} selects the tag suggestion {string}', async function (_person, tagName) {
+  const option = this.page.locator(
+    `[data-testid="editor-tag-suggestion"][data-tag-name="${tagName}"]`,
+  );
+  await option.click();
+});
+
+When('{word} adds the tag {string}', async function (_person, tagName) {
+  const input = this.page.getByTestId('editor-tag-input');
+  await input.fill(tagName);
+  await input.press('Enter');
+});
+
+When('{word} opens the categories dropdown', async function (_person) {
+  await this.page.getByTestId('editor-categories-trigger').click();
+  await this.page.getByTestId('editor-categories-menu').waitFor();
+});
+
+When('{word} checks the categories {string} and {string}', async function (_person, first, second) {
+  const { editor } = await browserPages(this);
+  await editor.selectCategory(first);
+  await editor.selectCategory(second);
+});
+
+When('{word} opens that note in the editor', async function (person) {
+  await signInBrowser(this, person);
+  const { editor } = await browserPages(this);
+  await editor.openById(noteId(this, lastNoteTitle(this)));
+});
+
+Then('the note is not marked as modified', async function () {
+  await this.page.waitForFunction(
+    () => document.querySelector('[data-testid="note-editor"]')?.getAttribute('data-dirty') === 'false',
+  );
+  assert.equal(await this.page.getByTestId('editor-dirty-indicator').count(), 0);
+});
+
+Then('the note is marked as modified', async function () {
+  await this.page.getByTestId('editor-dirty-indicator').waitFor();
+  assert.ok(await this.page.getByTestId('editor-dirty-indicator').isVisible());
+});
+
+Then('the save button is disabled', async function () {
+  assert.equal(await this.page.getByTestId('editor-save').isDisabled(), true);
+});
+
+Then('the save button is enabled', async function () {
+  assert.equal(await this.page.getByTestId('editor-save').isDisabled(), false);
 });

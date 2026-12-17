@@ -323,7 +323,11 @@ export class NoteEditorPage extends BasePage {
   }
 
   async setTags(tags) {
-    await this.testId('editor-tags').fill(tags.join(', '));
+    const input = this.testId('editor-tag-input');
+    for (const tag of tags) {
+      await input.fill(tag);
+      await input.press('Enter');
+    }
   }
 
   async save() {
@@ -352,6 +356,11 @@ export class NoteEditorPage extends BasePage {
   }
 
   async selectCategory(name) {
+    const menu = this.testId('editor-categories-menu');
+    if (!(await menu.isVisible())) {
+      await this.testId('editor-categories-trigger').click();
+      await menu.waitFor();
+    }
     const option = this.page.locator(
       `[data-testid="editor-category-option"][data-category-name="${name}"]`,
     );
