@@ -16,11 +16,13 @@ export class AdminService {
     page: number;
     limit: number;
     tag?: string;
+    category?: string;
   }): Promise<Page<NoteView>> {
     const [items, total] = await this.notes.listAll({
       skip: (options.page - 1) * options.limit,
       take: options.limit,
       tag: options.tag,
+      category: options.category,
     });
     return { items: items.map(toNoteView), page: options.page, limit: options.limit, total };
   }

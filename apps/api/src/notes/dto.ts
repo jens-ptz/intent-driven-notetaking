@@ -25,6 +25,12 @@ export class CreateNoteDto {
   @ArrayMaxSize(50)
   @IsString({ each: true })
   tags?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsInt({ each: true })
+  categoryIds?: number[];
 }
 
 export class UpdateNoteDto {
@@ -43,6 +49,12 @@ export class UpdateNoteDto {
   @ArrayMaxSize(50)
   @IsString({ each: true })
   tags?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsInt({ each: true })
+  categoryIds?: number[];
 }
 
 export class ListNotesQuery {
@@ -61,6 +73,10 @@ export class ListNotesQuery {
   @IsOptional()
   @IsString()
   tag?: string;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
 
   static clampLimit(limit: number | undefined): number {
     return Math.min(limit ?? DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT);

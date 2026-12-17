@@ -58,10 +58,29 @@ export async function createNote(world, person, title, options = {}) {
     title,
     text: options.text ?? `${title} body`,
     ...(options.tags ? { tags: options.tags } : {}),
+    ...(options.categoryIds ? { categoryIds: options.categoryIds } : {}),
   });
   assert.equal(response.status, 201, `creating "${title}" failed: ${JSON.stringify(body)}`);
   world.notes.set(title, body.id);
   return body;
+}
+
+/** Creates a category as the seed administrator, remembering it by name. */
+export async function createCategory(world, name, description) {
+  await ensureSignedIn(world, ADMIN);
+  const { response, body } = await world.post(ADMIN, '/admin/categories', {
+    name,
+    ...(description === undefined ? {} : { description }),
+  });
+  assert.equal(response.status, 201, `creating category "${name}" failed: ${JSON.stringify(body)}`);
+  world.categories.set(name, body);
+  return body;
+}
+
+export function categoryRecord(world, name) {
+  const category = world.categories.get(name);
+  assert.ok(category !== undefined, `no category named "${name}" was set up in this scenario`);
+  return category;
 }
 
 export function noteId(world, title) {

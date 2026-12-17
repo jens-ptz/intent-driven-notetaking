@@ -1,8 +1,8 @@
 // Prisma schema for the note-taking platform.
 //
 // Two invariants are not expressible here and live in migration SQL instead:
-//   * email and user_name are unique only among live rows (deleted_at IS NULL).
-//     See ADR-0004 and migrations/.../migration.sql.
+//   * email and user_name on users, and slug on categories, are unique only
+//     among live rows (deleted_at IS NULL). See ADR-0004 and migrations/.../migration.sql.
 // Every read path filters deleted_at explicitly; there is no global soft-delete
 // extension on the client (ADR-0004).
 
@@ -57,8 +57,9 @@ model Note {
   createdAt        DateTime         @default(now()) @map("created_at")
   updatedAt        DateTime         @updatedAt @map("updated_at")
 
-  owner User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  tags  NoteTag[]
+  owner      User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  tags       NoteTag[]
+  categories NoteCategory[]
 
   @@index([ownerId, deletedAt])
   @@index([publicationState, deletedAt])
@@ -90,4 +91,33 @@ model NoteTag {
   @@id([noteId, tagId])
   @@index([tagId])
   @@map("note_tags")
+}
+
+// Admin-curated domain taxonomy. Soft-deleted per ADR-0004; slug uniqueness is
+// scoped to live rows via a hand-written partial unique index in migration SQL.
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String
+  description String?
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  notes NoteCategory[]
+
+  @@index([deletedAt])
+  @@map("categories")
+}
+
+model NoteCategory {
+  noteId     Int @map("note_id")
+  categoryId Int @map("category_id")
+
+  note     Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, categoryId])
+  @@index([categoryId])
+  @@map("note_categories")
 }

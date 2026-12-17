@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AdminModule } from './admin/admin.module';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
+import { CategoriesModule } from './categories/categories.module';
 import { OriginGuard } from './common/origin.guard';
 import { HealthModule } from './health/health.module';
 import { NotesModule } from './notes/notes.module';
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module';
     PrismaModule,
     AuthModule,
     UsersModule,
+    CategoriesModule,
     NotesModule,
     PublicationModule,
     AdminModule,

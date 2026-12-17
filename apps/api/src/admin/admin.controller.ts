@@ -54,7 +54,11 @@ export class AdminController {
 
   @Get('notes')
   listNotes(@Query() query: AdminListQuery): Promise<Page<NoteView>> {
-    return this.admin.listNotes({ ...AdminController.paging(query), tag: query.tag });
+    return this.admin.listNotes({
+      ...AdminController.paging(query),
+      tag: query.tag,
+      category: query.category,
+    });
   }
 
   @Get('notes/:id')

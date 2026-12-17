@@ -3,11 +3,16 @@ import { Note, Prisma, PublicationState } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type NoteWithRelations = Prisma.NoteGetPayload<{
-  include: { tags: { include: { tag: true } }; owner: true };
+  include: {
+    tags: { include: { tag: true } };
+    categories: { where: { category: { deletedAt: null } }; include: { category: true } };
+    owner: true;
+  };
 }>;
 
 const withRelations = {
   tags: { include: { tag: true } },
+  categories: { where: { category: { deletedAt: null } }, include: { category: true } },
   owner: true,
 } satisfies Prisma.NoteInclude;
 
@@ -51,12 +56,15 @@ export class NotesRepository {
 
   listOwnedBy(
     ownerId: number,
-    options: { skip: number; take: number; tag?: string },
+    options: { skip: number; take: number; tag?: string; category?: string },
   ): Promise<[NoteWithRelations[], number]> {
     const where: Prisma.NoteWhereInput = {
       ownerId,
       deletedAt: null,
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
+      ...(options.category
+        ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
+        : {}),
     };
     return this.prisma.$transaction([
       this.prisma.note.findMany({
@@ -74,12 +82,16 @@ export class NotesRepository {
     skip: number;
     take: number;
     tag?: string;
+    category?: string;
     state?: PublicationState;
   }): Promise<[NoteWithRelations[], number]> {
     const where: Prisma.NoteWhereInput = {
       deletedAt: null,
       ...(options.state ? { publicationState: options.state } : {}),
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
+      ...(options.category
+        ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
+        : {}),
     };
     return this.prisma.$transaction([
       this.prisma.note.findMany({
@@ -94,15 +106,16 @@ export class NotesRepository {
   }
 
   /**
-   * The public feed, optionally narrowed to one tag or one owner's user name.
-   * The owner is matched on the note's own owner relation, never looked up on
-   * its own, so an owner with nothing public and a user name nobody holds give
-   * the same empty result.
+   * The public feed, optionally narrowed to one tag, one live category slug, or
+   * one owner's user name. The owner is matched on the note's own owner
+   * relation, never looked up on its own, so an owner with nothing public and a
+   * user name nobody holds give the same empty result.
    */
   listPublic(options: {
     skip: number;
     take: number;
     tag?: string;
+    category?: string;
     ownerUserName?: string;
   }): Promise<[NoteWithRelations[], number]> {
     const base = publicNoteWhere();
@@ -112,6 +125,9 @@ export class NotesRepository {
         ? { owner: { ...(base.owner as Prisma.UserWhereInput), userName: options.ownerUserName } }
         : {}),
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
+      ...(options.category
+        ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
+        : {}),
     };
     return this.prisma.$transaction([
       this.prisma.note.findMany({
@@ -155,6 +171,7 @@ export class NotesRepository {
     text: string;
     ownerId: number;
     tagIds: number[];
+    categoryIds: number[];
   }): Promise<NoteWithRelations> {
     return this.prisma.note.create({
       data: {
@@ -162,21 +179,29 @@ export class NotesRepository {
         text: data.text,
         ownerId: data.ownerId,
         tags: { create: data.tagIds.map((tagId) => ({ tagId })) },
+        categories: { create: data.categoryIds.map((categoryId) => ({ categoryId })) },
       },
       include: withRelations,
     });
   }
 
-  /** Replaces the whole tag set when tagIds is given; leaves it alone when not. */
+  /** Replaces the whole tag/category set when given; leaves each alone when omitted. */
   async update(
     id: number,
     data: Prisma.NoteUpdateInput,
     tagIds?: number[],
+    categoryIds?: number[],
   ): Promise<NoteWithRelations> {
     if (tagIds !== undefined) {
       await this.prisma.noteTag.deleteMany({ where: { noteId: id } });
       await this.prisma.noteTag.createMany({
         data: tagIds.map((tagId) => ({ noteId: id, tagId })),
+      });
+    }
+    if (categoryIds !== undefined) {
+      await this.prisma.noteCategory.deleteMany({ where: { noteId: id } });
+      await this.prisma.noteCategory.createMany({
+        data: categoryIds.map((categoryId) => ({ noteId: id, categoryId })),
       });
     }
     return this.prisma.note.update({ where: { id }, data, include: withRelations });

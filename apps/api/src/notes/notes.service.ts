@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PublicationState } from '@prisma/client';
 import { ERROR_CODES, type NoteView, type Page } from '@notes/shared';
+import { CategoriesService } from '../categories/categories.service';
 import { InvalidTagError } from '../tags/tag-normalization';
 import { TagsService } from '../tags/tags.service';
 import type { CreateNoteDto, UpdateNoteDto } from './dto';
@@ -12,6 +13,7 @@ export class NotesService {
   constructor(
     private readonly notes: NotesRepository,
     private readonly tags: TagsService,
+    private readonly categories: CategoriesService,
   ) {}
 
   /**
@@ -56,8 +58,9 @@ export class NotesService {
 
   async create(ownerId: number, dto: CreateNoteDto): Promise<NoteView> {
     const tagIds = (await this.resolveTags(dto.tags)) ?? [];
+    const categoryIds = (await this.categories.resolveLiveIds(dto.categoryIds)) ?? [];
     return toNoteView(
-      await this.notes.create({ title: dto.title, text: dto.text, ownerId, tagIds }),
+      await this.notes.create({ title: dto.title, text: dto.text, ownerId, tagIds, categoryIds }),
     );
   }
 
@@ -81,11 +84,13 @@ export class NotesService {
 
   private async applyUpdate(existing: NoteWithRelations, dto: UpdateNoteDto): Promise<NoteView> {
     const tagIds = await this.resolveTags(dto.tags);
+    const categoryIds = await this.categories.resolveLiveIds(dto.categoryIds);
 
     const contentChanged =
       (dto.title !== undefined && dto.title !== existing.title) ||
       (dto.text !== undefined && dto.text !== existing.text) ||
-      tagIds !== undefined;
+      tagIds !== undefined ||
+      categoryIds !== undefined;
 
     const returnsToModeration =
       contentChanged && existing.publicationState === PublicationState.PUBLISHED;
@@ -101,6 +106,7 @@ export class NotesService {
             : {}),
         },
         tagIds,
+        categoryIds,
       ),
     );
   }
@@ -112,12 +118,13 @@ export class NotesService {
 
   async listOwn(
     ownerId: number,
-    options: { page: number; limit: number; tag?: string },
+    options: { page: number; limit: number; tag?: string; category?: string },
   ): Promise<Page<NoteView>> {
     const [items, total] = await this.notes.listOwnedBy(ownerId, {
       skip: (options.page - 1) * options.limit,
       take: options.limit,
       tag: options.tag,
+      category: options.category,
     });
     return { items: items.map(toNoteView), page: options.page, limit: options.limit, total };
   }

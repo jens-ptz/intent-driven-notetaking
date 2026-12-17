@@ -1,5 +1,16 @@
-import type { NoteView, PublicNoteView } from '@notes/shared';
+import type { CategoryView, NoteView, PublicNoteView } from '@notes/shared';
 import type { NoteWithRelations } from './notes.repository';
+
+function mapCategories(note: NoteWithRelations): CategoryView[] {
+  return note.categories
+    .map(({ category }) => ({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
 
 export function toNoteView(note: NoteWithRelations): NoteView {
   return {
@@ -7,6 +18,7 @@ export function toNoteView(note: NoteWithRelations): NoteView {
     title: note.title,
     text: note.text,
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
+    categories: mapCategories(note),
     publicationState: note.publicationState,
     rejectionReason: note.rejectionReason,
     ownerId: note.ownerId,
@@ -23,6 +35,7 @@ export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
     title: note.title,
     text: note.text,
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
+    categories: mapCategories(note),
     ownerUserName: note.owner.userName,
     publishedAt: (note.publishedAt ?? note.updatedAt).toISOString(),
   };

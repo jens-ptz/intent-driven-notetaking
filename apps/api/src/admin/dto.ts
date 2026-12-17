@@ -18,4 +18,8 @@ export class AdminListQuery {
   @IsOptional()
   @IsString()
   tag?: string;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
 }

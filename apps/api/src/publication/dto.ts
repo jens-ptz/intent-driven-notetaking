@@ -27,4 +27,8 @@ export class FeedQuery extends PageQuery {
   @IsOptional()
   @IsString()
   tag?: string;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
 }

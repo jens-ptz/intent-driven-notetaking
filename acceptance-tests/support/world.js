@@ -17,6 +17,8 @@ export class NotesWorld extends World {
     this.people = new Map();
     /** @type {Map<string, number>} note title -> id */
     this.notes = new Map();
+    /** @type {Map<string, {id: number, name: string, slug: string, description: string | null}>} */
+    this.categories = new Map();
     /** Result of the most recent request, for Then steps to assert on. */
     this.lastResponse = undefined;
     this.lastBody = undefined;

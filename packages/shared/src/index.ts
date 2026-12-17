@@ -31,11 +31,33 @@ export interface TagList {
   items: TagView[];
 }
 
+export interface CategoryView {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
+/** Every live category the platform holds; curated and small enough to return unpaginated. */
+export interface CategoryList {
+  items: CategoryView[];
+}
+
+export interface CategoryWriteRequest {
+  name: string;
+  description?: string | null;
+}
+
+export interface CategoryNotesPage extends Page<PublicNoteView> {
+  category: CategoryView;
+}
+
 export interface NoteView {
   id: number;
   title: string;
   text: string;
   tags: TagView[];
+  categories: CategoryView[];
   publicationState: PublicationState;
   rejectionReason: string | null;
   ownerId: number;
@@ -50,6 +72,7 @@ export interface PublicNoteView {
   title: string;
   text: string;
   tags: TagView[];
+  categories: CategoryView[];
   ownerUserName: string;
   publishedAt: string;
 }
@@ -79,6 +102,7 @@ export interface NoteWriteRequest {
   title: string;
   text: string;
   tags?: string[];
+  categoryIds?: number[];
 }
 
 export interface RejectRequest {
@@ -86,6 +110,8 @@ export interface RejectRequest {
 }
 
 export const TAG_MAX_LENGTH = 32;
+export const CATEGORY_NAME_MAX_LENGTH = 64;
+export const CATEGORY_DESCRIPTION_MAX_LENGTH = 300;
 export const TITLE_MAX_LENGTH = 200;
 export const PASSWORD_MIN_LENGTH = 8;
 export const DEFAULT_PAGE_LIMIT = 20;
@@ -98,6 +124,8 @@ export const ERROR_CODES = {
   EMAIL_TAKEN: 'EMAIL_TAKEN',
   USER_NAME_TAKEN: 'USER_NAME_TAKEN',
   INVALID_TAG: 'INVALID_TAG',
+  INVALID_CATEGORY: 'INVALID_CATEGORY',
+  CATEGORY_TAKEN: 'CATEGORY_TAKEN',
   ALREADY_REQUESTED: 'ALREADY_REQUESTED',
 } as const;
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

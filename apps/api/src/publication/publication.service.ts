@@ -1,6 +1,13 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PublicationState } from '@prisma/client';
-import { ERROR_CODES, type NoteView, type Page, type PublicNoteView } from '@notes/shared';
+import {
+  ERROR_CODES,
+  type CategoryNotesPage,
+  type NoteView,
+  type Page,
+  type PublicNoteView,
+} from '@notes/shared';
+import { CategoriesService, toCategoryView } from '../categories/categories.service';
 import { toNoteView, toPublicNoteView } from '../notes/note.view';
 import { NotesRepository } from '../notes/notes.repository';
 
@@ -15,7 +22,10 @@ import { NotesRepository } from '../notes/notes.repository';
  */
 @Injectable()
 export class PublicationService {
-  constructor(private readonly notes: NotesRepository) {}
+  constructor(
+    private readonly notes: NotesRepository,
+    private readonly categories: CategoriesService,
+  ) {}
 
   /** An owner asks for one of their own notes to be published. */
   async request(noteId: number, ownerId: number): Promise<NoteView> {
@@ -112,13 +122,43 @@ export class PublicationService {
     return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };
   }
 
-  async feed(options: { page: number; limit: number; tag?: string }): Promise<Page<PublicNoteView>> {
+  async feed(options: {
+    page: number;
+    limit: number;
+    tag?: string;
+    category?: string;
+  }): Promise<Page<PublicNoteView>> {
     const [items, total] = await this.notes.listPublic({
       skip: (options.page - 1) * options.limit,
       take: options.limit,
       tag: options.tag,
+      category: options.category,
     });
     return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };
+  }
+
+  /**
+   * One live category's notes on the Public Feed. Unknown or soft-deleted
+   * slugs return 404; a live category with zero published notes returns 200
+   * with an empty item list.
+   */
+  async categoryFeed(
+    slug: string,
+    options: { page: number; limit: number },
+  ): Promise<CategoryNotesPage> {
+    const category = await this.categories.requireLiveBySlug(slug);
+    const [items, total] = await this.notes.listPublic({
+      skip: (options.page - 1) * options.limit,
+      take: options.limit,
+      category: category.slug,
+    });
+    return {
+      category: toCategoryView(category),
+      items: items.map(toPublicNoteView),
+      page: options.page,
+      limit: options.limit,
+      total,
+    };
   }
 
   async readPublic(id: number): Promise<PublicNoteView> {

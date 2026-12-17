@@ -73,7 +73,7 @@ export async function captureAdminPasswordHash() {
 
 export async function truncateAll() {
   await db().query(
-    'TRUNCATE TABLE note_tags, notes, tags, users RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE note_categories, note_tags, notes, categories, tags, users RESTART IDENTITY CASCADE',
   );
 }
 
