@@ -10,9 +10,9 @@ this change's proposal artifacts (and the `add-sidebar-menu` archive) must alrea
 
 ## 1. Preparation - `acceptance-tests/` already exists, so there is no first-time setup
 
-- [ ] 1.1 Confirm the starting point: `git status` is clean, the `add-category-groups` proposal is on `develop`, and the 172 existing scenarios pass before anything changes
-- [ ] 1.2 Add **Category Group** to `glossary/business.md` - commit
-- [ ] 1.3 Confirm the baseline for this change: a cucumber dry run lists the 7 new scenarios (179 total) with their new steps undefined and no existing step ambiguous
+- [x] 1.1 Confirm the starting point: `git status` is clean, the `add-category-groups` proposal is on `develop`, and the 172 existing scenarios pass before anything changes
+- [x] 1.2 Add **Category Group** to `glossary/business.md` - commit
+- [x] 1.3 Confirm the baseline for this change: a cucumber dry run lists the 7 new scenarios (179 total) with their new steps undefined and no existing step ambiguous
 
 ## 2. Step definitions - each one: red -> green -> commit
 
