@@ -7,3 +7,6 @@
 | Registered User | `glossary/business.md` | The actor tagging and filtering notes. |
 | Public Feed | `glossary/business.md` | The second list that accepts a tag filter. |
 | Tag Normalization | `glossary/technical.md` | The transform that maps free text to one tag. |
+| Tag Index | `glossary/business.md` | the public list this requirement defines. |
+| Owner | `glossary/business.md` | A banned or deleted Owner's Notes do not count towards the index. |
+| Account | `glossary/business.md` | What the visitor reading the index does not hold. |

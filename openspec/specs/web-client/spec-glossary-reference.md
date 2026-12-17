@@ -13,3 +13,7 @@
 | Moderation Queue | `glossary/business.md` | The main screen of the admin area. |
 | Ban | `glossary/business.md` | An action offered in the account list. |
 | Role | `glossary/technical.md` | What gates the administration area. |
+| Owner Page | `glossary/business.md` | the page a Note's Owner link leads to. |
+| Tag Page | `glossary/business.md` | the page a Note's Tag link leads to. |
+| Tag Index | `glossary/business.md` | the navigation entry listing Tags. |
+| Owner | `glossary/business.md` | Whose user name becomes a link on every publicly shown Note. |
