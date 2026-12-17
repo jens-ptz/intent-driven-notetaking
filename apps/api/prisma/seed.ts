@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from '@prisma/client';
+import { CategoryGroup, PrismaClient, Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { deriveCategorySlug } from '../src/categories/category-slug';
 
@@ -17,99 +17,148 @@ import { deriveCategorySlug } from '../src/categories/category-slug';
 export const SEED_ADMIN_USER_NAME = 'hans.admin';
 export const SEED_ADMIN_EMAIL = 'hans.admin@example.com';
 
-export const SEED_PHILOSOPHY_CATEGORIES: ReadonlyArray<{ name: string; description: string }> = [
-  // Main historical periods of Western philosophy (6)
+export const SEED_PHILOSOPHY_CATEGORIES: ReadonlyArray<{
+  name: string;
+  description: string;
+  group: CategoryGroup;
+  sortOrder: number;
+}> = [
+  // Main historical periods of Western philosophy (6, chronological)
   {
     name: 'Ancient Philosophy',
     description: 'Pre-Socratics, Plato, Aristotle, and Hellenistic schools through late antiquity',
+    group: CategoryGroup.PERIODS,
+    sortOrder: 1,
   },
   {
     name: 'Medieval Philosophy',
     description: 'Scholasticism and Christian, Islamic, and Jewish medieval thought',
+    group: CategoryGroup.PERIODS,
+    sortOrder: 2,
   },
   {
     name: 'Renaissance Philosophy',
     description: 'Humanism, natural philosophy, and the transition from scholasticism to modernity',
+    group: CategoryGroup.PERIODS,
+    sortOrder: 3,
   },
   {
     name: 'Early Modern Philosophy',
     description: 'Rationalism, empiricism, and Enlightenment thought from Descartes to Kant',
+    group: CategoryGroup.PERIODS,
+    sortOrder: 4,
   },
   {
     name: '19th-Century Philosophy',
     description: 'German idealism, utilitarianism, Marxism, existential precursors, and pragmatism',
+    group: CategoryGroup.PERIODS,
+    sortOrder: 5,
   },
   {
     name: 'Contemporary Philosophy',
     description: '20th- and 21st-century analytic, continental, and applied philosophical traditions',
+    group: CategoryGroup.PERIODS,
+    sortOrder: 6,
   },
 
-  // Main branches of contemporary philosophy (10)
+  // Main branches of contemporary philosophy (10, Subjects)
   {
     name: 'Metaphysics',
     description: 'Being, reality, causation, time, identity, and modality',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Epistemology',
     description: 'Knowledge, justification, belief, skepticism, and truth',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Ethics',
     description: 'Metaethics, normative ethical theories, and applied moral questions',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Logic',
     description: 'Formal and informal reasoning, validity, proof, and foundations of logic',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Political Philosophy',
     description: 'Justice, legitimacy, rights, liberty, democracy, and the state',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Aesthetics',
     description: 'Art, beauty, taste, and aesthetic experience',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Philosophy of Mind',
     description: 'Consciousness, intentionality, mental causation, and the mind-body problem',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Philosophy of Language',
     description: 'Meaning, reference, truth, speech acts, and linguistic structure',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Philosophy of Science',
     description: 'Scientific method, explanation, realism, and foundations of the sciences',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
   {
     name: 'Philosophy of Religion',
     description: 'Theism, atheism, religious experience, faith, and the problem of evil',
+    group: CategoryGroup.SUBJECTS,
+    sortOrder: 0,
   },
 
-  // Non-Western philosophies (6)
+  // Non-Western philosophies (6, Regions)
   {
     name: 'Indian Philosophy',
     description: 'Orthodox Hindu darsanas, Buddhism, Jainism, and classical Indian traditions',
+    group: CategoryGroup.REGIONS,
+    sortOrder: 0,
   },
   {
     name: 'Chinese Philosophy',
     description: 'Confucianism, Daoism, Mohism, Legalism, and Neo-Confucianism',
+    group: CategoryGroup.REGIONS,
+    sortOrder: 0,
   },
   {
     name: 'Buddhist Philosophy',
     description: 'Theravada, Mahayana, Madhyamaka, Yogacara, and Zen philosophical thought',
+    group: CategoryGroup.REGIONS,
+    sortOrder: 0,
   },
   {
     name: 'Islamic Philosophy',
     description: 'Falsafa, Kalam, Avicenna, Averroes, Illuminationism, and Sufi metaphysics',
+    group: CategoryGroup.REGIONS,
+    sortOrder: 0,
   },
   {
     name: 'Japanese Philosophy',
     description: 'Zen thought, Shinto philosophy, and the Kyoto School',
+    group: CategoryGroup.REGIONS,
+    sortOrder: 0,
   },
   {
     name: 'African Philosophy',
     description: 'Ubuntu, sage philosophy, ethnophilosophy, and postcolonial African thought',
+    group: CategoryGroup.REGIONS,
+    sortOrder: 0,
   },
 ];
 
@@ -153,10 +202,12 @@ export async function seedCategories(client: PrismaClient = prisma): Promise<voi
   }
 
   await client.category.createMany({
-    data: SEED_PHILOSOPHY_CATEGORIES.map(({ name, description }) => ({
+    data: SEED_PHILOSOPHY_CATEGORIES.map(({ name, description, group, sortOrder }) => ({
       name,
       slug: deriveCategorySlug(name),
       description,
+      group,
+      sortOrder,
     })),
   });
 }

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useMatch } from 'react-router-dom';
 import { api } from '../api/client';
+import { groupCategories } from '@/lib/category-groups';
 import { SidebarTagPanel } from './SidebarTagPanel';
 
 type SidebarTab = 'categories' | 'tags';
@@ -41,6 +42,11 @@ export function Sidebar({
     queryKey: ['categories'],
     queryFn: () => api.publicCategories(),
   });
+
+  const groupedCategories = useMemo(
+    () => groupCategories(categories?.items ?? []),
+    [categories?.items],
+  );
 
   function selectTab(next: SidebarTab): void {
     setTab(next);
@@ -142,41 +148,59 @@ export function Sidebar({
             role="tabpanel"
             aria-labelledby="sidebar-tab-categories"
             data-testid="sidebar-panel-categories"
-            className="px-3 py-4"
+            className="space-y-4 px-3 py-4"
           >
-            <ul className="space-y-0.5" data-testid="sidebar-category-list">
-              {categories?.items.map((category) => {
-                const current = category.slug === currentCategorySlug;
-                return (
-                  <li
-                    key={category.id}
-                    data-testid="sidebar-category-item"
-                    data-category-slug={category.slug}
+            <div className="space-y-4" data-testid="sidebar-category-list">
+              {groupedCategories.map((section) => (
+                <section
+                  key={section.group}
+                  data-testid="sidebar-category-group"
+                  data-group={section.group}
+                  data-group-label={section.label}
+                  className="space-y-1"
+                >
+                  <h2
+                    data-testid="sidebar-category-group-heading"
+                    className="px-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
                   >
-                    <Link
-                      to={`/categories/${encodeURIComponent(category.slug)}`}
-                      aria-current={current ? 'page' : undefined}
-                      onClick={handleNavigate}
-                      className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
-                        current
-                          ? 'bg-accent font-medium text-accent-foreground'
-                          : 'text-foreground/85 hover:bg-accent hover:text-accent-foreground'
-                      }`}
-                    >
-                      <span className="truncate" data-testid="sidebar-category-name">
-                        {category.name}
-                      </span>
-                      <span
-                        className="text-xs text-muted-foreground tabular-nums"
-                        data-testid="sidebar-category-count"
-                      >
-                        {category.noteCount ?? 0}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+                    {section.label}
+                  </h2>
+                  <ul className="space-y-0.5">
+                    {section.items.map((category) => {
+                      const current = category.slug === currentCategorySlug;
+                      return (
+                        <li
+                          key={category.id}
+                          data-testid="sidebar-category-item"
+                          data-category-slug={category.slug}
+                        >
+                          <Link
+                            to={`/categories/${encodeURIComponent(category.slug)}`}
+                            aria-current={current ? 'page' : undefined}
+                            onClick={handleNavigate}
+                            className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
+                              current
+                                ? 'bg-accent font-medium text-accent-foreground'
+                                : 'text-foreground/85 hover:bg-accent hover:text-accent-foreground'
+                            }`}
+                          >
+                            <span className="truncate" data-testid="sidebar-category-name">
+                              {category.name}
+                            </span>
+                            <span
+                              className="text-xs text-muted-foreground tabular-nums"
+                              data-testid="sidebar-category-count"
+                            >
+                              {category.noteCount ?? 0}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
           </nav>
         ) : (
           <div

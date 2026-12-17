@@ -512,6 +512,24 @@ When(
 );
 
 When(
+  '{word} opens the categories administration screen and creates {string} in group {string} with description {string}',
+  async function (person, name, groupLabel, description) {
+    await signInBrowser(this, person);
+    const { admin } = await browserPages(this);
+    await admin.openCategories();
+    await admin.createCategory(name, description, groupLabel);
+  },
+);
+
+Then(
+  '{string} is shown under group {string} in the categories administration list',
+  async function (name, groupLabel) {
+    const { admin } = await browserPages(this);
+    assert.equal(await admin.categoryGroupOf(name), groupLabel);
+  },
+);
+
+When(
   '{word} opens the categories administration screen and renames {string} to {string} with description {string}',
   async function (person, oldName, newName, description) {
     await signInBrowser(this, person);
@@ -561,6 +579,12 @@ Then('{string} is offered in the category index', function (name) {
     this.categoryIndexNames.includes(name),
     `expected "${name}" in ${JSON.stringify(this.categoryIndexNames)}`,
   );
+});
+
+Then('the category index shows {string} under {string}', async function (name, groupLabel) {
+  const { categoryIndex } = await browserPages(this);
+  const names = await categoryIndex.namesInGroup(groupLabel);
+  assert.ok(names.includes(name), `expected "${name}" under "${groupLabel}", saw ${JSON.stringify(names)}`);
 });
 
 When('a visitor opens {string} and follows its category {string}', async function (title, name) {
@@ -691,6 +715,33 @@ Then('the sidebar categories tab shows {string}', async function (name) {
   const names = await sidebar.categoryNames();
   assert.ok(names.includes(name), `expected "${name}" in ${JSON.stringify(names)}`);
 });
+
+Then(
+  'the sidebar shows category group headings {string}, {string} and {string} in that order',
+  async function (first, second, third) {
+    const { sidebar } = await browserPages(this);
+    const headings = await sidebar.categoryGroupHeadings();
+    assert.deepEqual(headings, [first, second, third]);
+  },
+);
+
+Then('the sidebar group {string} lists {string}', async function (groupLabel, name) {
+  const { sidebar } = await browserPages(this);
+  const names = await sidebar.categoryNamesInGroup(groupLabel);
+  assert.ok(names.includes(name), `expected "${name}" in "${groupLabel}", saw ${JSON.stringify(names)}`);
+});
+
+Then(
+  'the sidebar group {string} lists {string} before {string}',
+  async function (groupLabel, first, second) {
+    const { sidebar } = await browserPages(this);
+    const names = await sidebar.categoryNamesInGroup(groupLabel);
+    const a = names.indexOf(first);
+    const b = names.indexOf(second);
+    assert.ok(a >= 0 && b >= 0, `expected both in "${groupLabel}", saw ${JSON.stringify(names)}`);
+    assert.ok(a < b, `expected "${first}" before "${second}", saw ${JSON.stringify(names)}`);
+  },
+);
 
 When('the visitor switches to the sidebar tags tab', async function () {
   const { sidebar } = await browserPages(this);

@@ -4,8 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Category, Prisma } from '@prisma/client';
-import { ERROR_CODES, type CategoryList, type CategoryView } from '@notes/shared';
+import { Category, CategoryGroup as PrismaCategoryGroup, Prisma } from '@prisma/client';
+import {
+  CATEGORY_GROUPS,
+  ERROR_CODES,
+  type CategoryGroup,
+  type CategoryList,
+  type CategoryView,
+} from '@notes/shared';
 import {
   InvalidCategoryError,
   normalizeCategoryDescription,
@@ -13,6 +19,16 @@ import {
 } from './category-slug';
 import { CategoriesRepository } from './categories.repository';
 import type { CreateCategoryDto, UpdateCategoryDto } from './dto';
+
+function parseCategoryGroup(raw: string | undefined): PrismaCategoryGroup {
+  if (raw === undefined) {
+    return PrismaCategoryGroup.SUBJECTS;
+  }
+  if ((CATEGORY_GROUPS as readonly string[]).includes(raw)) {
+    return raw as PrismaCategoryGroup;
+  }
+  throw new InvalidCategoryError(`"${raw}" is not a valid category group`);
+}
 
 export function toCategoryView(
   category: Category & { noteCount?: number },
@@ -22,6 +38,8 @@ export function toCategoryView(
     name: category.name,
     slug: category.slug,
     description: category.description,
+    group: category.group as CategoryGroup,
+    sortOrder: category.sortOrder,
     ...(category.noteCount === undefined ? {} : { noteCount: category.noteCount }),
   };
 }
@@ -51,9 +69,12 @@ export class CategoriesService {
   async create(dto: CreateCategoryDto): Promise<CategoryView> {
     let normalized: { name: string; slug: string };
     let description: string | null;
+    let group: PrismaCategoryGroup;
+    const sortOrder = dto.sortOrder ?? 0;
     try {
       normalized = normalizeCategoryName(dto.name);
       description = normalizeCategoryDescription(dto.description);
+      group = parseCategoryGroup(dto.group);
     } catch (error) {
       if (error instanceof InvalidCategoryError) {
         throw new BadRequestException({
@@ -80,6 +101,8 @@ export class CategoriesService {
           name: normalized.name,
           slug: normalized.slug,
           description,
+          group,
+          sortOrder,
         }),
       );
     } catch (error) {
@@ -117,6 +140,12 @@ export class CategoriesService {
       }
       if (dto.description !== undefined) {
         patch.description = normalizeCategoryDescription(dto.description);
+      }
+      if (dto.group !== undefined) {
+        patch.group = parseCategoryGroup(dto.group);
+      }
+      if (dto.sortOrder !== undefined) {
+        patch.sortOrder = dto.sortOrder;
       }
     } catch (error) {
       if (error instanceof InvalidCategoryError) {

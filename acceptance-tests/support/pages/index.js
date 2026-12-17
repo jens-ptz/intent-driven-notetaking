@@ -199,6 +199,14 @@ export class CategoryIndexPage extends BasePage {
   async follow(name) {
     await this.testId('category-list-item').filter({ hasText: new RegExp(`^${name}$`) }).click();
   }
+
+  async namesInGroup(groupLabel) {
+    const group = this.page.locator(
+      `[data-testid="category-index-group"][data-group-label="${groupLabel}"]`,
+    );
+    await group.waitFor();
+    return group.getByTestId('category-list-item').allTextContents();
+  }
 }
 
 export class PublicNotePage extends BasePage {
@@ -377,11 +385,18 @@ export class AdminPage extends BasePage {
     return this.page.locator(`[data-testid="category-row"][data-category-name="${name}"]`);
   }
 
-  async createCategory(name, description) {
+  async createCategory(name, description, groupLabel) {
     await this.testId('admin-category-name').fill(name);
+    if (groupLabel) {
+      await this.testId('admin-category-group').selectOption({ label: groupLabel });
+    }
     await this.testId('admin-category-description').fill(description);
     await this.testId('admin-category-create').click();
     await this.categoryRow(name).waitFor();
+  }
+
+  async categoryGroupOf(name) {
+    return (await this.categoryRow(name).getByTestId('category-row-group').textContent())?.trim();
   }
 
   async renameCategory(oldName, newName, description) {
@@ -479,6 +494,20 @@ export class SidebarPage extends BasePage {
     await this.testId('sidebar-category-list').waitFor();
     await this.testId('sidebar-category-name').first().waitFor();
     return this.testId('sidebar-category-name').allTextContents();
+  }
+
+  async categoryGroupHeadings() {
+    await this.testId('sidebar-category-group-heading').first().waitFor();
+    const raw = await this.testId('sidebar-category-group-heading').allTextContents();
+    return raw.map((text) => text.trim());
+  }
+
+  async categoryNamesInGroup(groupLabel) {
+    const group = this.page.locator(
+      `[data-testid="sidebar-category-group"][data-group-label="${groupLabel}"]`,
+    );
+    await group.waitFor();
+    return group.getByTestId('sidebar-category-name').allTextContents();
   }
 
   async followCategory(name) {

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import type { CategoryView } from '@notes/shared';
+import type { CategoryGroup, CategoryView } from '@notes/shared';
 import { api } from '../../api/client';
+import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS } from '@/lib/category-groups';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,9 +21,11 @@ export function AdminCategoriesPage(): JSX.Element {
   });
 
   const [newName, setNewName] = useState('');
+  const [newGroup, setNewGroup] = useState<CategoryGroup>('SUBJECTS');
   const [newDescription, setNewDescription] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
+  const [editGroup, setEditGroup] = useState<CategoryGroup>('SUBJECTS');
   const [editDescription, setEditDescription] = useState('');
   const [error, setError] = useState<string | undefined>();
 
@@ -36,10 +40,12 @@ export function AdminCategoriesPage(): JSX.Element {
     mutationFn: () =>
       api.createCategory({
         name: newName,
+        group: newGroup,
         description: newDescription.trim() === '' ? undefined : newDescription,
       }),
     onSuccess: async () => {
       setNewName('');
+      setNewGroup('SUBJECTS');
       setNewDescription('');
       await invalidate();
     },
@@ -51,6 +57,7 @@ export function AdminCategoriesPage(): JSX.Element {
     mutationFn: (id: number) =>
       api.updateCategory(id, {
         name: editName,
+        group: editGroup,
         description: editDescription,
       }),
     onSuccess: async () => {
@@ -71,6 +78,7 @@ export function AdminCategoriesPage(): JSX.Element {
   function startEdit(category: CategoryView): void {
     setEditingId(category.id);
     setEditName(category.name);
+    setEditGroup(category.group);
     setEditDescription(category.description ?? '');
     setError(undefined);
   }
@@ -84,7 +92,7 @@ export function AdminCategoriesPage(): JSX.Element {
     <section data-testid="admin-categories" className="space-y-6">
       <PageHeader
         title="Categories"
-        description="Curated domain categories that authors can assign to notes."
+        description="Curated domain categories grouped into Subjects, Regions and Periods."
       />
 
       <Card>
@@ -92,7 +100,7 @@ export function AdminCategoriesPage(): JSX.Element {
           <CardTitle className="text-base">Add category</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-3">
+          <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-4">
             <FormField label="Name" htmlFor="admin-category-name">
               <Input
                 id="admin-category-name"
@@ -101,6 +109,21 @@ export function AdminCategoriesPage(): JSX.Element {
                 onChange={(event) => setNewName(event.target.value)}
                 placeholder="e.g. Epistemology"
               />
+            </FormField>
+            <FormField label="Group" htmlFor="admin-category-group">
+              <select
+                id="admin-category-group"
+                data-testid="admin-category-group"
+                value={newGroup}
+                onChange={(event) => setNewGroup(event.target.value as CategoryGroup)}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                {CATEGORY_GROUPS.map((group) => (
+                  <option key={group} value={group}>
+                    {CATEGORY_GROUP_LABELS[group]}
+                  </option>
+                ))}
+              </select>
             </FormField>
             <FormField label="Description (optional)" htmlFor="admin-category-description">
               <Input
@@ -133,6 +156,7 @@ export function AdminCategoriesPage(): JSX.Element {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
+              <TableHead>Group</TableHead>
               <TableHead>Slug</TableHead>
               <TableHead>Description</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -153,6 +177,20 @@ export function AdminCategoriesPage(): JSX.Element {
                         value={editName}
                         onChange={(event) => setEditName(event.target.value)}
                       />
+                    </TableCell>
+                    <TableCell>
+                      <select
+                        data-testid="category-edit-group"
+                        value={editGroup}
+                        onChange={(event) => setEditGroup(event.target.value as CategoryGroup)}
+                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs"
+                      >
+                        {CATEGORY_GROUPS.map((group) => (
+                          <option key={group} value={group}>
+                            {CATEGORY_GROUP_LABELS[group]}
+                          </option>
+                        ))}
+                      </select>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{category.slug}</TableCell>
                     <TableCell>
@@ -186,6 +224,11 @@ export function AdminCategoriesPage(): JSX.Element {
                   <>
                     <TableCell className="font-medium" data-testid="category-row-name">
                       {category.name}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" data-testid="category-row-group">
+                        {CATEGORY_GROUP_LABELS[category.group]}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground" data-testid="category-row-slug">
                       {category.slug}

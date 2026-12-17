@@ -1,4 +1,4 @@
-import type { CategoryView, NoteView, PublicNoteView } from '@notes/shared';
+import type { CategoryGroup, CategoryView, NoteView, PublicNoteView } from '@notes/shared';
 import type { NoteWithRelations } from './notes.repository';
 
 function mapCategories(note: NoteWithRelations): CategoryView[] {
@@ -8,8 +8,10 @@ function mapCategories(note: NoteWithRelations): CategoryView[] {
       name: category.name,
       slug: category.slug,
       description: category.description,
+      group: category.group as CategoryGroup,
+      sortOrder: category.sortOrder,
     }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
 }
 
 export function toNoteView(note: NoteWithRelations): NoteView {

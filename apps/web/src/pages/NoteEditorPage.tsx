@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryList } from '@/components/CategoryList';
+import { groupCategories } from '@/lib/category-groups';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
@@ -25,6 +26,10 @@ export function NoteEditorPage(): JSX.Element {
     queryKey: ['categories'],
     queryFn: () => api.publicCategories(),
   });
+  const groupedCategories = useMemo(
+    () => groupCategories(allCategories?.items ?? []),
+    [allCategories?.items],
+  );
 
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
@@ -141,29 +146,41 @@ export function NoteEditorPage(): JSX.Element {
 
           <TagList tags={data.tags} data-testid="editor-tag-list" itemTestId="editor-tag" />
 
-          {allCategories && allCategories.items.length > 0 ? (
-            <div className="space-y-2" data-testid="editor-categories">
+          {groupedCategories.length > 0 ? (
+            <div className="space-y-3" data-testid="editor-categories">
               <p className="text-sm font-medium">Categories</p>
-              <div className="flex flex-wrap gap-2">
-                {allCategories.items.map((category) => {
-                  const checked = selectedCategoryIds.includes(category.id);
-                  return (
-                    <label
-                      key={category.id}
-                      data-testid="editor-category-option"
-                      data-category-name={category.name}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-sm"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleCategory(category.id)}
-                      />
-                      <span>{category.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              {groupedCategories.map((section) => (
+                <div
+                  key={section.group}
+                  data-testid="editor-category-group"
+                  data-group-label={section.label}
+                  className="space-y-1.5"
+                >
+                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {section.label}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {section.items.map((category) => {
+                      const checked = selectedCategoryIds.includes(category.id);
+                      return (
+                        <label
+                          key={category.id}
+                          data-testid="editor-category-option"
+                          data-category-name={category.name}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCategory(category.id)}
+                          />
+                          <span>{category.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           ) : null}
 

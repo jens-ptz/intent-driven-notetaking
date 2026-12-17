@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Category, Prisma } from '@prisma/client';
+import { Category, CategoryGroup, Prisma } from '@prisma/client';
 import { publicNoteWhere } from '../notes/notes.repository';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,7 +13,7 @@ export class CategoriesRepository {
   listLive(): Promise<Category[]> {
     return this.prisma.category.findMany({
       where: { deletedAt: null },
-      orderBy: { name: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
   }
 
@@ -22,7 +22,7 @@ export class CategoriesRepository {
     const rows = await this.prisma.category.findMany({
       where: { deletedAt: null },
       include: { _count: { select: { notes: { where: { note: visible } } } } },
-      orderBy: { name: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
     return rows.map(({ _count, ...category }) => ({ ...category, noteCount: _count.notes }));
   }
@@ -48,7 +48,13 @@ export class CategoriesRepository {
     });
   }
 
-  create(data: { name: string; slug: string; description: string | null }): Promise<Category> {
+  create(data: {
+    name: string;
+    slug: string;
+    description: string | null;
+    group: CategoryGroup;
+    sortOrder: number;
+  }): Promise<Category> {
     return this.prisma.category.create({ data });
   }
 

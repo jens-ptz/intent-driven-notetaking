@@ -18,20 +18,20 @@ this change's proposal artifacts (and the `add-sidebar-menu` archive) must alrea
 
 ### 2.1 note-categorization & platform-foundation - Category Group schema, API CRUD, ordering & seed (API profile)
 
-- [ ] 2.1.1 note-categorization: `its category group is "X"`, `Hans creates the category "X" in group "Y" with description "Z"`, `Hans tries to create the category "X" in group "Y"` and `Hans moves the category "X" to group "Y" with sort order {int}` / `the category "X" belongs to group "Y" with sort order {int}` - red -> green -> commit. Brings `CategoryGroup` enum + `group` & `sort_order` columns in Prisma schema & additive backfill migration (design D1), shared types (`packages/shared`), and validation/persistence in `CategoriesService` & `CategoriesRepository` (D2)
-- [ ] 2.1.2 note-categorization: `Hans creates the category "X" in group "Y" with sort order {int}` - red -> green -> commit. Verifies `sortOrder` ascending then `name` ascending ordering in `GET /api/v1/public/categories` (D2)
-- [ ] 2.1.3 platform-foundation: `"X" belongs to group "A", "Y" to "B" and "Z" to "C"` and `the seeded periods are ordered chronologically from "Ancient Philosophy" to "Contemporary Philosophy"` - red -> green -> commit. Brings grouped & chronologically ordered 22 philosophy **Categories** in `apps/api/prisma/seed.ts` (D1)
+- [x] 2.1.1 note-categorization: `its category group is "X"`, `Hans creates the category "X" in group "Y" with description "Z"`, `Hans tries to create the category "X" in group "Y"` and `Hans moves the category "X" to group "Y" with sort order {int}` / `the category "X" belongs to group "Y" with sort order {int}` - red -> green -> commit. Brings `CategoryGroup` enum + `group` & `sort_order` columns in Prisma schema & additive backfill migration (design D1), shared types (`packages/shared`), and validation/persistence in `CategoriesService` & `CategoriesRepository` (D2)
+- [x] 2.1.2 note-categorization: `Hans creates the category "X" in group "Y" with sort order {int}` - red -> green -> commit. Verifies `sortOrder` ascending then `name` ascending ordering in `GET /api/v1/public/categories` (D2)
+- [x] 2.1.3 platform-foundation: `"X" belongs to group "A", "Y" to "B" and "Z" to "C"` and `the seeded periods are ordered chronologically from "Ancient Philosophy" to "Contemporary Philosophy"` - red -> green -> commit. Brings grouped & chronologically ordered 22 philosophy **Categories** in `apps/api/prisma/seed.ts` (D1)
 
 ### 2.2 web-client - Grouped Categories in Sidebar Menu, Category Index, Note Editor and Admin screen (browser profile)
 
-- [ ] 2.2.1 web-client: `Hans opens the categories administration screen and creates "X" in group "Y" with description "Z"` and `"X" is shown under group "Y" in the categories administration list` - red -> green -> commit. Brings Group column and group `<select>` controls in `AdminCategoriesPage` (design D3)
-- [ ] 2.2.2 web-client: `the category index shows "X" under "Y"` - red -> green -> commit. Brings `groupCategories()` helper and grouped **Subjects → Regions → Periods** sections in `CategoriesPage` and `NoteEditorPage` (D3)
-- [ ] 2.2.3 web-client: `the sidebar shows category group headings "Subjects", "Regions" and "Periods" in that order`, `the sidebar group "X" lists "Y"` and `the sidebar group "X" lists "Y" before "Z"` - red -> green -> commit. Brings grouped **Subjects → Regions → Periods** sections in `Sidebar` **Categories** tab (D3)
+- [x] 2.2.1 web-client: `Hans opens the categories administration screen and creates "X" in group "Y" with description "Z"` and `"X" is shown under group "Y" in the categories administration list` - red -> green -> commit. Brings Group column and group `<select>` controls in `AdminCategoriesPage` (design D3)
+- [x] 2.2.2 web-client: `the category index shows "X" under "Y"` - red -> green -> commit. Brings `groupCategories()` helper and grouped **Subjects → Regions → Periods** sections in `CategoriesPage` and `NoteEditorPage` (D3)
+- [x] 2.2.3 web-client: `the sidebar shows category group headings "Subjects", "Regions" and "Periods" in that order`, `the sidebar group "X" lists "Y"` and `the sidebar group "X" lists "Y" before "Z"` - red -> green -> commit. Brings grouped **Subjects → Regions → Periods** sections in `Sidebar` **Categories** tab (D3)
 
 ## 3. Completion
 
-- [ ] 3.1 Run the full **Acceptance Suite** (`pnpm test:acceptance`): all 179 scenarios pass (172 existing, 7 new), zero pending or undefined steps, HTML report generated
-- [ ] 3.2 Run `pnpm typecheck`, `pnpm build` and `pnpm lint:specs` with zero errors
-- [ ] 3.3 Apply the additive migration (`prisma migrate deploy`) to the local development database (`notes-db`) and verify all 22 philosophy **Categories** are backfilled into **Subjects** (10), **Regions** (6) and **Periods** (6, chronological) while preserving all existing **Notes** and **Tags**
-- [ ] 3.4 Update `README.md` with grouped **Categories** (**Subjects**, **Regions**, **Periods**) - commit
-- [ ] 3.5 Run `openspec validate add-category-groups --type change` before archive
+- [x] 3.1 Run the full **Acceptance Suite** (`pnpm test:acceptance`): all 179 scenarios pass (172 existing, 7 new), zero pending or undefined steps, HTML report generated
+- [x] 3.2 Run `pnpm typecheck`, `pnpm build` and `pnpm lint:specs` with zero errors
+- [x] 3.3 Apply the additive migration (`prisma migrate deploy`) to the local development database (`notes-db`) and verify all 22 philosophy **Categories** are backfilled into **Subjects** (10), **Regions** (6) and **Periods** (6, chronological) while preserving all existing **Notes** and **Tags**
+- [x] 3.4 Update `README.md` with grouped **Categories** (**Subjects**, **Regions**, **Periods**) - commit
+- [x] 3.5 Run `openspec validate add-category-groups --type change` before archive

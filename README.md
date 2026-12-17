@@ -102,13 +102,16 @@ docker-compose.yml   PostgreSQL
   owner with nothing published has no page, and a tag used only on private notes
   is never listed.
 - Categories are managed exclusively by administrators on the Categories admin
-  screen (`/admin/categories`); users select from existing live categories when
-  writing notes. `pnpm seed` idempotently seeds 22 curated philosophy categories
+  screen (`/admin/categories`) and organized into three domain groups:
+  **Subjects**, **Regions**, and **Periods** (ordered chronologically). Users
+  select from existing live categories when writing notes, and `pnpm seed`
+  idempotently seeds 22 curated philosophy categories across all three groups
   alongside `hans.admin` without overwriting existing notes, tags, or admin edits.
 - A left overlay Sidebar Menu (open by default on desktop, closed by default on
-  mobile, toggled by an animated hamburger-to-cross button) provides **Categories**
-  and **Tags** tabs with published note counts, a live tag filter with "Show more"
-  paging, and multi-tag AND narrowing (`?with=`) on Tag Pages.
+  mobile, toggled by an animated hamburger-to-cross button) provides grouped
+  **Categories** (**Subjects**, **Regions**, **Periods**) and **Tags** tabs with
+  published note counts, a live tag filter with "Show more" paging, and
+  multi-tag AND narrowing (`?with=`) on Tag Pages.
 
 The full behaviour is specified, scenario by scenario, under
 `openspec/changes/add-notetaking-platform/specs/`.

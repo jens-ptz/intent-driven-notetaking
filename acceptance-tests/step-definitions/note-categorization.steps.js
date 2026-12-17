@@ -71,6 +71,75 @@ When(
   },
 );
 
+When(
+  '{word} creates the category {string} in group {string} with description {string}',
+  async function (person, name, group, description) {
+    await ensureSignedIn(this, person);
+    const { response, body } = await this.post(person, '/admin/categories', {
+      name,
+      group,
+      description,
+    });
+    assert.equal(response.status, 201, JSON.stringify(body));
+    this.categories.set(name, body);
+    this.lastCategory = body;
+  },
+);
+
+When(
+  '{word} creates the category {string} in group {string} with sort order {int}',
+  async function (person, name, group, sortOrder) {
+    await ensureSignedIn(this, person);
+    const { response, body } = await this.post(person, '/admin/categories', {
+      name,
+      group,
+      sortOrder,
+    });
+    assert.equal(response.status, 201, JSON.stringify(body));
+    this.categories.set(name, body);
+    this.lastCategory = body;
+  },
+);
+
+When(
+  '{word} tries to create the category {string} in group {string}',
+  async function (person, name, group) {
+    await ensureSignedIn(this, person);
+    await this.post(person, '/admin/categories', { name, group });
+  },
+);
+
+When(
+  '{word} moves the category {string} to group {string} with sort order {int}',
+  async function (person, name, group, sortOrder) {
+    await ensureSignedIn(this, person);
+    const id = await resolveCategoryIdByName(this, name);
+    const { response, body } = await this.patch(person, `/admin/categories/${id}`, {
+      group,
+      sortOrder,
+    });
+    assert.equal(response.status, 200, JSON.stringify(body));
+    this.categories.set(name, body);
+    this.lastCategory = body;
+  },
+);
+
+Then('its category group is {string}', function (group) {
+  assert.equal(this.lastCategory.group, group, JSON.stringify(this.lastCategory));
+});
+
+Then(
+  'the category {string} belongs to group {string} with sort order {int}',
+  async function (name, group, sortOrder) {
+    const { response, body } = await this.anonymous('GET', '/public/categories');
+    assert.equal(response.status, 200, JSON.stringify(body));
+    const match = body.items.find((cat) => cat.name === name);
+    assert.ok(match, `expected category "${name}" in ${JSON.stringify(body.items)}`);
+    assert.equal(match.group, group);
+    assert.equal(match.sortOrder, sortOrder);
+  },
+);
+
 When('{word} tries to create the category {string}', async function (person, name) {
   await ensureSignedIn(this, person);
   const { response } = await this.post(person, '/admin/categories', { name });
@@ -455,9 +524,44 @@ Then(
   async function (first, second, third) {
     const { response, body } = await this.anonymous('GET', '/public/categories');
     assert.equal(response.status, 200, JSON.stringify(body));
+    this.categoryIndexItems = body.items;
     const names = body.items.map((cat) => cat.name);
     for (const expected of [first, second, third]) {
       assert.ok(names.includes(expected), `expected "${expected}" in ${JSON.stringify(names)}`);
     }
+  },
+);
+
+Then(
+  '{string} belongs to group {string}, {string} to {string} and {string} to {string}',
+  function (first, firstGroup, second, secondGroup, third, thirdGroup) {
+    for (const [name, expectedGroup] of [
+      [first, firstGroup],
+      [second, secondGroup],
+      [third, thirdGroup],
+    ]) {
+      const match = this.categoryIndexItems.find((cat) => cat.name === name);
+      assert.ok(match, `expected category "${name}"`);
+      assert.equal(match.group, expectedGroup, `expected "${name}" in ${expectedGroup}, got ${match.group}`);
+    }
+  },
+);
+
+Then(
+  'the seeded periods are ordered chronologically from {string} to {string}',
+  function (first, last) {
+    const periods = this.categoryIndexItems
+      .filter((cat) => cat.group === 'PERIODS')
+      .map((cat) => cat.name);
+    assert.deepEqual(periods, [
+      'Ancient Philosophy',
+      'Medieval Philosophy',
+      'Renaissance Philosophy',
+      'Early Modern Philosophy',
+      '19th-Century Philosophy',
+      'Contemporary Philosophy',
+    ]);
+    assert.equal(periods[0], first);
+    assert.equal(periods[periods.length - 1], last);
   },
 );

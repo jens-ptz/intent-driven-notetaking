@@ -32,11 +32,23 @@ export interface TagList {
   items: TagView[];
 }
 
+/** Fixed domain sections organizing curated Categories. */
+export const CATEGORY_GROUPS = ['SUBJECTS', 'REGIONS', 'PERIODS'] as const;
+export type CategoryGroup = (typeof CATEGORY_GROUPS)[number];
+
+export const CATEGORY_GROUP_LABELS: Record<CategoryGroup, string> = {
+  SUBJECTS: 'Subjects',
+  REGIONS: 'Regions',
+  PERIODS: 'Periods',
+};
+
 export interface CategoryView {
   id: number;
   name: string;
   slug: string;
   description: string | null;
+  group: CategoryGroup;
+  sortOrder: number;
   noteCount?: number;
 }
 
@@ -48,6 +60,8 @@ export interface CategoryList {
 export interface CategoryWriteRequest {
   name: string;
   description?: string | null;
+  group?: CategoryGroup;
+  sortOrder?: number;
 }
 
 export interface CategoryNotesPage extends Page<PublicNoteView> {
