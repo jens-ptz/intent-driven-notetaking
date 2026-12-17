@@ -12,8 +12,11 @@
   //     a delta spec and its source-of-truth spec share the Feature name.
   //   no-dupe-scenario-names:
   //     a MODIFIED delta copies the whole Rule, scenario names included.
+  //   no-files-without-scenarios:
+  //     a RENAMED-only or REMOVED-only delta legitimately has no scenarios.
+  //     no-empty-file stays on, so a spec that extracts to nothing is caught.
   "no-empty-file": "on",
-  "no-files-without-scenarios": "on",
+  "no-files-without-scenarios": "off",
   "no-unnamed-features": "on",
   "no-unnamed-scenarios": "on",
   "no-dupe-feature-names": "off",
