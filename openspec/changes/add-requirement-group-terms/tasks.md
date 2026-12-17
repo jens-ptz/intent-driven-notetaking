@@ -27,9 +27,9 @@ Zone discipline (design D5): **Code Zone** edits are committed first and on thei
 
 ## 4. Completion
 
-- [ ] 4.1 Run the coverage check (design D2): every `### Requirement:` heading in each of the eight main specs has exactly one `FROM:` in this change, and every `FROM:` matches a heading. If another change has added, renamed or removed a requirement since `627d2f6`, extend this change's deltas and proposal to match, and commit that in the Specs Zone before continuing
-- [ ] 4.2 Run the full suite one last time: 121 scenarios, all passing, zero pending or undefined steps, HTML report written; `pnpm lint:specs` exits 0
-- [ ] 4.3 Run `openspec validate add-requirement-group-terms --type change` before archive; it must pass. Under `--strict` only the fenced-Gherkin format warnings shared by every change in this repository are acceptable
+- [x] 4.1 Run the coverage check (design D2): every `### Requirement:` heading in each of the eight main specs has exactly one `FROM:` in this change, and every `FROM:` matches a heading. If another change has added, renamed or removed a requirement since `627d2f6`, extend this change's deltas and proposal to match, and commit that in the Specs Zone before continuing
+- [x] 4.2 Run the full suite one last time: 121 scenarios, all passing, zero pending or undefined steps, HTML report written; `pnpm lint:specs` exits 0
+- [x] 4.3 Run `openspec validate add-requirement-group-terms --type change` before archive; it must pass. Under `--strict` only the fenced-Gherkin format warnings shared by every change in this repository are acceptable
 
 The archive step then carries out design D3, which cannot be ticked here because it happens during the
 sync: each main spec, compared with its pre-sync version, has lost every `FROM:` heading, gained every
