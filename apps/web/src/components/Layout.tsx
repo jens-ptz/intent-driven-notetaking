@@ -26,10 +26,39 @@ function readIsDesktop(): boolean {
 function NavLink({
   to,
   children,
+  className,
+  ...props
+}: {
+  to: string;
+  children: ReactNode;
+  className?: string;
+} & Omit<React.ComponentProps<typeof Link>, 'to'>): JSX.Element {
+  return (
+    <Button
+      asChild
+      variant="ghost"
+      size="sm"
+      className={`text-primary-foreground/90 hover:bg-white/15 hover:text-primary-foreground ${className ?? ''}`}
+    >
+      <Link to={to} {...props}>
+        {children}
+      </Link>
+    </Button>
+  );
+}
+
+function AdminNavLink({
+  to,
+  children,
   ...props
 }: { to: string; children: ReactNode } & Omit<React.ComponentProps<typeof Link>, 'to'>): JSX.Element {
   return (
-    <Button asChild variant="ghost" size="sm">
+    <Button
+      asChild
+      variant="ghost"
+      size="sm"
+      className="border border-white/20 bg-white/10 text-primary-foreground hover:bg-white/20 hover:text-primary-foreground"
+    >
       <Link to={to} {...props}>
         {children}
       </Link>
@@ -97,8 +126,8 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-50 border-b border-primary/80 bg-primary text-primary-foreground shadow-sm">
         <nav className="flex h-14 items-center gap-1 px-4">
           <button
             type="button"
@@ -108,7 +137,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
             data-testid="sidebar-toggle"
             data-state={isSidebarOpen ? 'open' : 'closed'}
             onClick={toggleSidebar}
-            className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-primary-foreground hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
               <span
@@ -131,7 +160,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
               />
             </span>
           </button>
-          <Link to="/" className="mr-3 text-base font-semibold tracking-tight">
+          <Link to="/" className="mr-3 text-base font-semibold tracking-tight text-primary-foreground">
             Notes
           </Link>
           <NavLink to="/">Public feed</NavLink>
@@ -147,28 +176,37 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                 My notes
               </NavLink>
               {isAdmin ? (
-                // Every administrator screen is one click away; the area is not
-                // reachable by typed URL alone (web-client).
-                <span data-testid="nav-admin" className="flex items-center gap-1">
-                  <NavLink to="/admin/moderation" data-testid="nav-admin-moderation">
+                // Every administrator screen is one click away; visually separated
+                // from visitor links so admin Categories never looks like public Categories.
+                <span
+                  data-testid="nav-admin"
+                  className="ml-2 flex items-center gap-1.5 border-l border-white/25 pl-3"
+                >
+                  <span className="text-[11px] font-semibold tracking-wider text-primary-foreground/70 uppercase">
+                    Admin
+                  </span>
+                  <AdminNavLink to="/admin/moderation" data-testid="nav-admin-moderation">
                     Moderation
-                  </NavLink>
-                  <NavLink to="/admin/users" data-testid="nav-admin-users">
+                  </AdminNavLink>
+                  <AdminNavLink to="/admin/users" data-testid="nav-admin-users">
                     Accounts
-                  </NavLink>
-                  <NavLink to="/admin/notes" data-testid="nav-admin-notes">
+                  </AdminNavLink>
+                  <AdminNavLink to="/admin/notes" data-testid="nav-admin-notes">
                     All notes
-                  </NavLink>
-                  <NavLink to="/admin/categories" data-testid="nav-admin-categories">
-                    Categories
-                  </NavLink>
+                  </AdminNavLink>
+                  <AdminNavLink to="/admin/categories" data-testid="nav-admin-categories">
+                    Manage categories
+                  </AdminNavLink>
+                  <AdminNavLink to="/admin/note-types" data-testid="nav-admin-note-types">
+                    Note types
+                  </AdminNavLink>
                 </span>
               ) : null}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="ml-auto"
+                className="ml-auto border-white/30 bg-transparent text-primary-foreground hover:bg-white/15 hover:text-primary-foreground"
                 onClick={signOut}
                 data-testid="sign-out"
               >
@@ -176,11 +214,15 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
               </Button>
             </>
           ) : (
-            <span className="ml-auto flex items-center gap-1">
+            <span className="ml-auto flex items-center gap-1.5">
               <NavLink to="/login" data-testid="nav-login">
                 Sign in
               </NavLink>
-              <Button asChild size="sm">
+              <Button
+                asChild
+                size="sm"
+                className="bg-white text-primary hover:bg-white/90"
+              >
                 <Link to="/register" data-testid="nav-register">
                   Register
                 </Link>
@@ -194,7 +236,14 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
         isDesktop={isDesktop}
         onClose={() => setMobileOpen(false)}
       />
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">{children}</main>
+      <div
+        data-testid="layout-content"
+        className={`transition-[padding] duration-300 motion-reduce:transition-none ${
+          isDesktop && isSidebarOpen ? 'pl-64' : 'pl-0'
+        }`}
+      >
+        <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8">{children}</main>
+      </div>
     </div>
   );
 }

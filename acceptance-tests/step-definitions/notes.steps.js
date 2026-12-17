@@ -26,6 +26,14 @@ Given('{word} owns a note titled {string}', async function (person, title) {
   await createNote(this, person, title);
 });
 
+Given(
+  '{word} owns a note titled {string} with abstract {string}',
+  async function (person, title, abstract) {
+    this.lastActor = person;
+    await createNote(this, person, title, { abstract });
+  },
+);
+
 Given('{word} owns a private note titled {string}', async function (person, title) {
   await createNote(this, person, title);
 });
@@ -34,6 +42,15 @@ Given('{word} owns a published note titled {string}', async function (person, ti
   await createNote(this, person, title);
   await publishNote(this, person, title);
 });
+
+Given(
+  '{word} owns a published note titled {string} with abstract {string}',
+  async function (person, title, abstract) {
+    this.lastActor = person;
+    await createNote(this, person, title, { abstract });
+    await publishNote(this, person, title);
+  },
+);
 
 Given('{word} has deleted her note titled {string}', async function (person, title) {
   await createNote(this, person, title);
@@ -54,6 +71,22 @@ When(
   },
 );
 
+When(
+  '{word} creates a note titled {string} with abstract {string} and text {string}',
+  async function (person, title, abstract, text) {
+    this.lastActor = person;
+    await createNote(this, person, title, { abstract, text });
+  },
+);
+
+When(
+  '{word} tries to create a note titled {string} with an abstract of {int} characters',
+  async function (person, title, length) {
+    await ensureSignedIn(this, person);
+    await this.post(person, '/notes', { title, abstract: 'a'.repeat(length), text: 'body' });
+  },
+);
+
 When('{word} tries to create a note with an empty title', async function (person) {
   await ensureSignedIn(this, person);
   await this.post(person, '/notes', { title: '', text: 'body' });
@@ -65,6 +98,10 @@ Then('the note appears in her note list', async function () {
 });
 
 Then('creation is refused because the title is required', function () {
+  assert.equal(this.lastResponse.status, 400, JSON.stringify(this.lastBody));
+});
+
+Then('creation is refused because the abstract exceeds 140 characters', function () {
   assert.equal(this.lastResponse.status, 400, JSON.stringify(this.lastBody));
 });
 
@@ -121,6 +158,31 @@ When('{word} changes its text to {string}', async function (person, text) {
   await this.patch(person, `/notes/${noteId(this, title)}`, { text });
 });
 
+When('{word} clears its abstract', async function (person) {
+  await ensureSignedIn(this, person);
+  this.lastActor = person;
+  const [title] = [...this.notes.keys()].slice(-1);
+  const { response } = await this.patch(person, `/notes/${noteId(this, title)}`, { abstract: null });
+  assert.equal(response.status, 200, JSON.stringify(this.lastBody));
+});
+
+When('{word} tries to change its abstract to {int} characters', async function (person, length) {
+  await ensureSignedIn(this, person);
+  const [title] = [...this.notes.keys()].slice(-1);
+  await this.patch(person, `/notes/${noteId(this, title)}`, { abstract: 'a'.repeat(length) });
+});
+
+When(
+  '{word} updates the note with only the abstract {string}',
+  async function (person, abstract) {
+    await ensureSignedIn(this, person);
+    this.lastActor = person;
+    const [title] = [...this.notes.keys()].slice(-1);
+    const { response } = await this.patch(person, `/notes/${noteId(this, title)}`, { abstract });
+    assert.equal(response.status, 200, JSON.stringify(this.lastBody));
+  },
+);
+
 When("{word} tries to change that note's text", async function (person) {
   await ensureSignedIn(this, person);
   const [title] = [...this.notes.keys()].slice(-1);
@@ -132,6 +194,31 @@ Then('reading the note shows the text {string}', async function (text) {
   const person = this.lastActor ?? 'Priya';
   const { body } = await this.get(person, `/notes/${noteId(this, title)}`);
   assert.equal(body.text, text);
+});
+
+Then('reading the note shows the abstract {string}', async function (abstract) {
+  const [title] = [...this.notes.keys()].slice(-1);
+  const person = this.lastActor ?? 'Priya';
+  const { body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(body.abstract, abstract, JSON.stringify(body));
+});
+
+Then('reading the note still shows the abstract {string}', async function (abstract) {
+  const [title] = [...this.notes.keys()].slice(-1);
+  const person = this.lastActor ?? 'Priya';
+  const { body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(body.abstract, abstract, JSON.stringify(body));
+});
+
+Then('reading the note shows no abstract', async function () {
+  const [title] = [...this.notes.keys()].slice(-1);
+  const person = this.lastActor ?? 'Priya';
+  const { body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(body.abstract, null, JSON.stringify(body));
+});
+
+Then('the change is refused because the abstract exceeds 140 characters', function () {
+  assert.equal(this.lastResponse.status, 400, JSON.stringify(this.lastBody));
 });
 
 Then('the change is refused', function () {

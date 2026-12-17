@@ -6,6 +6,7 @@ export type NoteWithRelations = Prisma.NoteGetPayload<{
   include: {
     tags: { include: { tag: true } };
     categories: { where: { category: { deletedAt: null } }; include: { category: true } };
+    noteType: true;
     owner: true;
   };
 }>;
@@ -13,6 +14,7 @@ export type NoteWithRelations = Prisma.NoteGetPayload<{
 const withRelations = {
   tags: { include: { tag: true } },
   categories: { where: { category: { deletedAt: null } }, include: { category: true } },
+  noteType: true,
   owner: true,
 } satisfies Prisma.NoteInclude;
 
@@ -56,7 +58,7 @@ export class NotesRepository {
 
   listOwnedBy(
     ownerId: number,
-    options: { skip: number; take: number; tag?: string; category?: string },
+    options: { skip: number; take: number; tag?: string; category?: string; noteType?: string },
   ): Promise<[NoteWithRelations[], number]> {
     const where: Prisma.NoteWhereInput = {
       ownerId,
@@ -64,6 +66,9 @@ export class NotesRepository {
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
       ...(options.category
         ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
+        : {}),
+      ...(options.noteType
+        ? { noteType: { slug: options.noteType, deletedAt: null } }
         : {}),
     };
     return this.prisma.$transaction([
@@ -83,6 +88,7 @@ export class NotesRepository {
     take: number;
     tag?: string;
     category?: string;
+    noteType?: string;
     state?: PublicationState;
   }): Promise<[NoteWithRelations[], number]> {
     const where: Prisma.NoteWhereInput = {
@@ -91,6 +97,9 @@ export class NotesRepository {
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
       ...(options.category
         ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
+        : {}),
+      ...(options.noteType
+        ? { noteType: { slug: options.noteType, deletedAt: null } }
         : {}),
     };
     return this.prisma.$transaction([
@@ -117,6 +126,7 @@ export class NotesRepository {
     tag?: string;
     tags?: string[];
     category?: string;
+    noteType?: string;
     ownerUserName?: string;
   }): Promise<[NoteWithRelations[], number]> {
     const base = publicNoteWhere();
@@ -134,6 +144,9 @@ export class NotesRepository {
         : {}),
       ...(options.category
         ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
+        : {}),
+      ...(options.noteType
+        ? { noteType: { slug: options.noteType, deletedAt: null } }
         : {}),
     };
     return this.prisma.$transaction([
@@ -175,16 +188,20 @@ export class NotesRepository {
 
   create(data: {
     title: string;
+    abstract: string | null;
     text: string;
     ownerId: number;
+    noteTypeId: number;
     tagIds: number[];
     categoryIds: number[];
   }): Promise<NoteWithRelations> {
     return this.prisma.note.create({
       data: {
         title: data.title,
+        abstract: data.abstract,
         text: data.text,
         ownerId: data.ownerId,
+        noteTypeId: data.noteTypeId,
         tags: { create: data.tagIds.map((tagId) => ({ tagId })) },
         categories: { create: data.categoryIds.map((categoryId) => ({ categoryId })) },
       },

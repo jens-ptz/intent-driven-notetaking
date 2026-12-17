@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { PublicNoteView } from '@notes/shared';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 /**
@@ -14,15 +15,20 @@ export function PublicNoteList({ notes }: { notes: PublicNoteView[] }): JSX.Elem
         <li key={note.id} data-testid="feed-item" data-title={note.title}>
           <Card>
             <CardHeader>
-              <CardTitle>
-                <Link
-                  to={`/public/notes/${note.id}`}
-                  data-testid="feed-item-title"
-                  className="underline-offset-4 hover:underline"
-                >
-                  {note.title}
-                </Link>
-              </CardTitle>
+              <div className="flex items-start justify-between gap-3">
+                <CardTitle>
+                  <Link
+                    to={`/public/notes/${note.id}`}
+                    data-testid="feed-item-title"
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {note.title}
+                  </Link>
+                </CardTitle>
+                <Badge variant="outline" data-testid="feed-item-note-type" className="shrink-0">
+                  {note.noteType.name}
+                </Badge>
+              </div>
               <CardDescription>
                 by <OwnerLink userName={note.ownerUserName} testId="feed-item-owner" />
               </CardDescription>

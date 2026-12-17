@@ -19,6 +19,7 @@ export class PublicNotesController {
       tag: query.tag,
       tags: query.tags,
       category: query.category,
+      noteType: query.noteType,
     });
   }
 

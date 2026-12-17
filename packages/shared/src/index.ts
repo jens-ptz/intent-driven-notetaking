@@ -68,10 +68,40 @@ export interface CategoryNotesPage extends Page<PublicNoteView> {
   category: CategoryView;
 }
 
+export interface NoteTypeView {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  sortOrder: number;
+  noteCount?: number;
+}
+
+export interface AdminNoteTypeView extends NoteTypeView {
+  totalNoteCount: number;
+  locked: boolean;
+}
+
+export interface NoteTypeList {
+  items: NoteTypeView[];
+}
+
+export interface AdminNoteTypeList {
+  items: AdminNoteTypeView[];
+}
+
+export interface NoteTypeWriteRequest {
+  name: string;
+  description?: string | null;
+  sortOrder?: number;
+}
+
 export interface NoteView {
   id: number;
   title: string;
+  abstract: string | null;
   text: string;
+  noteType: NoteTypeView;
   tags: TagView[];
   categories: CategoryView[];
   publicationState: PublicationState;
@@ -86,7 +116,9 @@ export interface NoteView {
 export interface PublicNoteView {
   id: number;
   title: string;
+  abstract: string | null;
   text: string;
+  noteType: NoteTypeView;
   tags: TagView[];
   categories: CategoryView[];
   ownerUserName: string;
@@ -116,7 +148,9 @@ export interface LoginRequest {
 
 export interface NoteWriteRequest {
   title: string;
+  abstract?: string | null;
   text: string;
+  noteTypeId?: number;
   tags?: string[];
   categoryIds?: number[];
 }
@@ -128,7 +162,11 @@ export interface RejectRequest {
 export const TAG_MAX_LENGTH = 32;
 export const CATEGORY_NAME_MAX_LENGTH = 64;
 export const CATEGORY_DESCRIPTION_MAX_LENGTH = 300;
+export const NOTE_TYPE_NAME_MAX_LENGTH = 64;
+export const NOTE_TYPE_DESCRIPTION_MAX_LENGTH = 300;
+export const DEFAULT_NOTE_TYPE_SLUG = 'standard';
 export const TITLE_MAX_LENGTH = 200;
+export const ABSTRACT_MAX_LENGTH = 140;
 export const PASSWORD_MIN_LENGTH = 8;
 export const DEFAULT_PAGE_LIMIT = 20;
 export const MAX_PAGE_LIMIT = 100;
@@ -142,6 +180,9 @@ export const ERROR_CODES = {
   INVALID_TAG: 'INVALID_TAG',
   INVALID_CATEGORY: 'INVALID_CATEGORY',
   CATEGORY_TAKEN: 'CATEGORY_TAKEN',
+  INVALID_NOTE_TYPE: 'INVALID_NOTE_TYPE',
+  NOTE_TYPE_TAKEN: 'NOTE_TYPE_TAKEN',
+  NOTE_TYPE_IN_USE: 'NOTE_TYPE_IN_USE',
   ALREADY_REQUESTED: 'ALREADY_REQUESTED',
 } as const;
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

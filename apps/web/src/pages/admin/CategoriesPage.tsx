@@ -23,6 +23,7 @@ export function AdminCategoriesPage(): JSX.Element {
   const [newName, setNewName] = useState('');
   const [newGroup, setNewGroup] = useState<CategoryGroup>('SUBJECTS');
   const [newDescription, setNewDescription] = useState('');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editGroup, setEditGroup] = useState<CategoryGroup>('SUBJECTS');
@@ -70,13 +71,17 @@ export function AdminCategoriesPage(): JSX.Element {
 
   const remove = useMutation({
     mutationFn: api.deleteCategory,
-    onSuccess: invalidate,
+    onSuccess: async () => {
+      setSelectedId(null);
+      await invalidate();
+    },
     onError: (caught: unknown) =>
       setError(caught instanceof Error ? caught.message : 'Could not delete category'),
   });
 
   function startEdit(category: CategoryView): void {
     setEditingId(category.id);
+    setSelectedId(category.id);
     setEditName(category.name);
     setEditGroup(category.group);
     setEditDescription(category.description ?? '');
@@ -92,7 +97,7 @@ export function AdminCategoriesPage(): JSX.Element {
     <section data-testid="admin-categories" className="space-y-6">
       <PageHeader
         title="Categories"
-        description="Curated domain categories grouped into Subjects, Regions and Periods."
+        description="Curated domain categories grouped into Subjects, Regions and Periods. Hover or click a row to edit or delete."
       />
 
       <Card>
@@ -116,7 +121,7 @@ export function AdminCategoriesPage(): JSX.Element {
                 data-testid="admin-category-group"
                 value={newGroup}
                 onChange={(event) => setNewGroup(event.target.value as CategoryGroup)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {CATEGORY_GROUPS.map((group) => (
                   <option key={group} value={group}>
@@ -151,115 +156,155 @@ export function AdminCategoriesPage(): JSX.Element {
 
       {isLoading ? <Loading /> : null}
 
-      <Card className="py-0">
-        <Table>
+      <Card className="overflow-hidden py-0">
+        <Table className="w-full table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Group</TableHead>
-              <TableHead>Slug</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="w-[24%]">Name</TableHead>
+              <TableHead className="w-[14%]">Group</TableHead>
+              <TableHead className="w-[22%]">Slug</TableHead>
+              <TableHead className="w-[40%]">Description</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data?.items.map((category) => (
-              <TableRow
-                key={category.id}
-                data-testid="category-row"
-                data-category-name={category.name}
-              >
-                {editingId === category.id ? (
-                  <>
-                    <TableCell>
-                      <Input
-                        data-testid="category-edit-name"
-                        value={editName}
-                        onChange={(event) => setEditName(event.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <select
-                        data-testid="category-edit-group"
-                        value={editGroup}
-                        onChange={(event) => setEditGroup(event.target.value as CategoryGroup)}
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs"
+            {data?.items.map((category) => {
+              const isEditing = editingId === category.id;
+              const isSelected = selectedId === category.id;
+              return (
+                <TableRow
+                  key={category.id}
+                  data-testid="category-row"
+                  data-category-name={category.name}
+                  data-state={isSelected ? 'selected' : undefined}
+                  onClick={() => {
+                    if (!isEditing) {
+                      setSelectedId((prev) => (prev === category.id ? null : category.id));
+                    }
+                  }}
+                  className="group cursor-pointer"
+                >
+                  {isEditing ? (
+                    <>
+                      <TableCell className="whitespace-normal">
+                        <Input
+                          data-testid="category-edit-name"
+                          value={editName}
+                          onChange={(event) => setEditName(event.target.value)}
+                        />
+                      </TableCell>
+                      <TableCell className="whitespace-normal">
+                        <select
+                          data-testid="category-edit-group"
+                          value={editGroup}
+                          onChange={(event) => setEditGroup(event.target.value as CategoryGroup)}
+                          className="flex h-9 w-full rounded-md border border-input bg-card px-2 py-1 text-sm shadow-xs"
+                        >
+                          {CATEGORY_GROUPS.map((group) => (
+                            <option key={group} value={group}>
+                              {CATEGORY_GROUP_LABELS[group]}
+                            </option>
+                          ))}
+                        </select>
+                      </TableCell>
+                      <TableCell className="truncate text-xs text-muted-foreground">
+                        {category.slug}
+                      </TableCell>
+                      <TableCell className="whitespace-normal">
+                        <div className="flex items-center gap-2">
+                          <Input
+                            data-testid="category-edit-description"
+                            value={editDescription}
+                            onChange={(event) => setEditDescription(event.target.value)}
+                            className="min-w-0 flex-1"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            data-testid="category-edit-save"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              update.mutate(category.id);
+                            }}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-testid="category-edit-cancel"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setEditingId(null);
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </>
+                  ) : (
+                    <>
+                      <TableCell
+                        className="font-medium whitespace-normal break-words"
+                        data-testid="category-row-name"
                       >
-                        {CATEGORY_GROUPS.map((group) => (
-                          <option key={group} value={group}>
-                            {CATEGORY_GROUP_LABELS[group]}
-                          </option>
-                        ))}
-                      </select>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{category.slug}</TableCell>
-                    <TableCell>
-                      <Input
-                        data-testid="category-edit-description"
-                        value={editDescription}
-                        onChange={(event) => setEditDescription(event.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell className="space-x-2 text-right">
-                      <Button
-                        type="button"
-                        size="sm"
-                        data-testid="category-edit-save"
-                        onClick={() => update.mutate(category.id)}
+                        {category.name}
+                      </TableCell>
+                      <TableCell className="whitespace-normal">
+                        <Badge variant="outline" data-testid="category-row-group">
+                          {CATEGORY_GROUP_LABELS[category.group]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        className="truncate text-xs text-muted-foreground"
+                        data-testid="category-row-slug"
                       >
-                        Save
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        data-testid="category-edit-cancel"
-                        onClick={() => setEditingId(null)}
+                        {category.slug}
+                      </TableCell>
+                      <TableCell
+                        className="relative whitespace-normal break-words text-sm text-muted-foreground"
+                        data-testid="category-row-description"
                       >
-                        Cancel
-                      </Button>
-                    </TableCell>
-                  </>
-                ) : (
-                  <>
-                    <TableCell className="font-medium" data-testid="category-row-name">
-                      {category.name}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" data-testid="category-row-group">
-                        {CATEGORY_GROUP_LABELS[category.group]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground" data-testid="category-row-slug">
-                      {category.slug}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground" data-testid="category-row-description">
-                      {category.description ?? '—'}
-                    </TableCell>
-                    <TableCell className="space-x-2 text-right">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        data-testid="category-edit"
-                        onClick={() => startEdit(category)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        data-testid="category-delete"
-                        onClick={() => remove.mutate(category.id)}
-                      >
-                        Delete
-                      </Button>
-                    </TableCell>
-                  </>
-                )}
-              </TableRow>
-            ))}
+                        <span>{category.description ?? '—'}</span>
+                        <div
+                          className={`absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5 rounded-md bg-card/95 py-1 pl-3 shadow-xs backdrop-blur-xs transition-opacity ${
+                            isSelected
+                              ? 'opacity-100'
+                              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                          }`}
+                        >
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            data-testid="category-edit"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              startEdit(category);
+                            }}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            data-testid="category-delete"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              remove.mutate(category.id);
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </>
+                  )}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </Card>

@@ -37,6 +37,7 @@ export class NotesController {
       limit: ListNotesQuery.clampLimit(query.limit),
       tag: query.tag,
       category: query.category,
+      noteType: query.noteType,
     });
   }
 

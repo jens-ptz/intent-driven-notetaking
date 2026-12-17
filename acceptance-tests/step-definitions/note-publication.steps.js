@@ -181,6 +181,17 @@ Then('the visitor sees its title, text and tags', function () {
   assert.ok(Array.isArray(this.lastBody.tags));
 });
 
+Then('the feed entry for {string} carries the abstract {string}', function (title, abstract) {
+  const entry = this.listed.find((note) => note.title === title);
+  assert.ok(entry, `expected ${title} in ${JSON.stringify(this.listed)}`);
+  assert.equal(entry.abstract, abstract, JSON.stringify(entry));
+});
+
+Then('the visitor sees the abstract {string}', function (abstract) {
+  assert.equal(this.lastResponse.status, 200, JSON.stringify(this.lastBody));
+  assert.equal(this.lastBody.abstract, abstract, JSON.stringify(this.lastBody));
+});
+
 Then('the visitor is told the note does not exist', function () {
   assert.equal(this.lastResponse.status, 404, JSON.stringify(this.lastBody));
 });

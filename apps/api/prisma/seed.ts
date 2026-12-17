@@ -212,9 +212,51 @@ export async function seedCategories(client: PrismaClient = prisma): Promise<voi
   });
 }
 
+export const SEED_NOTE_TYPES: ReadonlyArray<{
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+}> = [
+  { name: 'Standard', slug: 'standard', description: 'General markdown note', sortOrder: 1 },
+  { name: 'Person', slug: 'person', description: 'Thinker, author, or historical figure', sortOrder: 2 },
+  { name: 'Concept', slug: 'concept', description: 'Philosophical or technical concept', sortOrder: 3 },
+  { name: 'Quote', slug: 'quote', description: 'Short attributed quotation', sortOrder: 4 },
+  { name: 'Extract', slug: 'extract', description: 'Longer passage or excerpt from a source', sortOrder: 5 },
+  { name: 'Image', slug: 'image', description: 'Visual illustration or photograph note', sortOrder: 6 },
+  { name: 'Video', slug: 'video', description: 'Video reference or embedded media note', sortOrder: 7 },
+  { name: 'Audio', slug: 'audio', description: 'Audio recording, lecture, or podcast note', sortOrder: 8 },
+  { name: 'Code', slug: 'code', description: 'Code snippet or technical implementation note', sortOrder: 9 },
+  { name: 'Web Bookmark', slug: 'web-bookmark', description: 'Annotated link to a web resource', sortOrder: 10 },
+  { name: 'Chart', slug: 'chart', description: 'Data chart or quantitative visual note', sortOrder: 11 },
+  { name: 'Equation', slug: 'equation', description: 'Mathematical or logical formula note', sortOrder: 12 },
+  { name: 'Diagram', slug: 'diagram', description: 'Structured schematic or conceptual diagram', sortOrder: 13 },
+];
+
+export async function seedNoteTypes(client: PrismaClient = prisma): Promise<void> {
+  const existingCount = await client.noteType.count();
+  if (existingCount === 0) {
+    await client.noteType.createMany({ data: [...SEED_NOTE_TYPES] });
+    return;
+  }
+
+  // Always guarantee the built-in 'standard' default exists for note creation,
+  // without duplicating or resurrecting other deleted unused note types.
+  const hasStandard = await client.noteType.findFirst({
+    where: { slug: 'standard', deletedAt: null },
+  });
+  if (!hasStandard) {
+    const standard = SEED_NOTE_TYPES[0];
+    if (standard) {
+      await client.noteType.create({ data: { ...standard } });
+    }
+  }
+}
+
 async function main(): Promise<void> {
   await seedAdministrator();
   await seedCategories();
+  await seedNoteTypes();
 }
 
 if (require.main === module) {

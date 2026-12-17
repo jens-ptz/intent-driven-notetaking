@@ -35,4 +35,8 @@ export class FeedQuery extends PageQuery {
   @IsOptional()
   @IsString()
   category?: string;
+
+  @IsOptional()
+  @IsString()
+  noteType?: string;
 }

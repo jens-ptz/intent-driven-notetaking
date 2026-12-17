@@ -1,4 +1,5 @@
 import type { CategoryGroup, CategoryView, NoteView, PublicNoteView } from '@notes/shared';
+import { toNoteTypeView } from '../note-types/note-types.service';
 import type { NoteWithRelations } from './notes.repository';
 
 function mapCategories(note: NoteWithRelations): CategoryView[] {
@@ -18,7 +19,9 @@ export function toNoteView(note: NoteWithRelations): NoteView {
   return {
     id: note.id,
     title: note.title,
+    abstract: note.abstract,
     text: note.text,
+    noteType: toNoteTypeView(note.noteType),
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
     categories: mapCategories(note),
     publicationState: note.publicationState,
@@ -35,7 +38,9 @@ export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
   return {
     id: note.id,
     title: note.title,
+    abstract: note.abstract,
     text: note.text,
+    noteType: toNoteTypeView(note.noteType),
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
     categories: mapCategories(note),
     ownerUserName: note.owner.userName,

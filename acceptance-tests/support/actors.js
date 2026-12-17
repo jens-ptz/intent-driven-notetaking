@@ -57,6 +57,8 @@ export async function createNote(world, person, title, options = {}) {
   const { response, body } = await world.post(person, '/notes', {
     title,
     text: options.text ?? `${title} body`,
+    ...(options.abstract !== undefined ? { abstract: options.abstract } : {}),
+    ...(options.noteTypeId !== undefined ? { noteTypeId: options.noteTypeId } : {}),
     ...(options.tags ? { tags: options.tags } : {}),
     ...(options.categoryIds ? { categoryIds: options.categoryIds } : {}),
   });
@@ -81,6 +83,14 @@ export function categoryRecord(world, name) {
   const category = world.categories.get(name);
   assert.ok(category !== undefined, `no category named "${name}" was set up in this scenario`);
   return category;
+}
+
+export async function findNoteTypeByName(world, name) {
+  const { response, body } = await world.anonymous('GET', '/public/note-types');
+  assert.equal(response.status, 200, JSON.stringify(body));
+  const match = (body.items ?? []).find((nt) => nt.name === name);
+  assert.ok(match, `expected note type "${name}" in ${JSON.stringify(body.items)}`);
+  return match;
 }
 
 export function noteId(world, title) {

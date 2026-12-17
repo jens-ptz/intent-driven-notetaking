@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
 import { OriginGuard } from './common/origin.guard';
 import { HealthModule } from './health/health.module';
+import { NoteTypesModule } from './note-types/note-types.module';
 import { NotesModule } from './notes/notes.module';
 import { PublicationModule } from './publication/publication.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     UsersModule,
     CategoriesModule,
+    NoteTypesModule,
     NotesModule,
     PublicationModule,
     AdminModule,

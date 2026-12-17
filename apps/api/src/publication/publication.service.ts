@@ -128,6 +128,7 @@ export class PublicationService {
     tag?: string;
     tags?: string;
     category?: string;
+    noteType?: string;
   }): Promise<Page<PublicNoteView>> {
     const requestedTags = [
       ...(options.tag ? [options.tag] : []),
@@ -142,6 +143,7 @@ export class PublicationService {
       take: options.limit,
       tags: uniqueTags.length > 0 ? uniqueTags : undefined,
       category: options.category,
+      noteType: options.noteType,
     });
     return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };
   }

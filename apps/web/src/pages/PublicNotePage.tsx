@@ -7,6 +7,7 @@ import { Loading } from '@/components/Loading';
 import { OwnerLink } from '@/components/PublicNoteList';
 import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 
 export function PublicNotePage(): JSX.Element {
   const { id } = useParams();
@@ -30,9 +31,14 @@ export function PublicNotePage(): JSX.Element {
   return (
     <article data-testid="public-note" className="space-y-6">
       <header className="space-y-1">
-        <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
-          {data.title}
-        </h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
+            {data.title}
+          </h1>
+          <Badge variant="outline" data-testid="note-type">
+            {data.noteType.name}
+          </Badge>
+        </div>
         <p className="text-sm text-muted-foreground">
           by <OwnerLink userName={data.ownerUserName} testId="note-owner" />
         </p>

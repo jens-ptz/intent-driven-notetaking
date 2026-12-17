@@ -1,0 +1,901 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1174" width="2080" height="1174" role="img" aria-labelledby="erd-title erd-desc">
+  <title id="erd-title">Entity-Relationship Diagram — Intent-Driven Note-Taking Platform</title>
+  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, Tag, NoteTag, Category, and NoteCategory.</desc>
+
+  <defs>
+    <style>
+      .bg { fill: #f6f3ee; }
+      .header-bar { fill: #3d2163; }
+      .card-bg { fill: #ffffff; stroke: #d6cfc4; stroke-width: 1.5; }
+      .card-shadow { filter: url(#shadow); }
+      .ent-head { fill: #3d2163; }
+      .join-head { fill: #583b80; }
+      .enum-head { fill: #244b63; }
+      .panel-head { fill: #ebe5dc; }
+      .sub-head { fill: #f4f0e9; }
+      .row-alt { fill: #faf8f4; }
+      .row-line { stroke: #ece7df; stroke-width: 1; }
+      .footer-bg { fill: #f4f0e9; }
+      .divider { stroke: #dfd8cd; stroke-width: 1; }
+
+      .t-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 22px; font-weight: 700; fill: #ffffff; }
+      .t-subtitle { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12.5px; font-weight: 400; fill: #dfd5ec; }
+      .t-ent-name { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15.5px; font-weight: 700; fill: #ffffff; }
+      .t-ent-table { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; fill: #d8cceb; }
+      .t-ent-badge { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; font-weight: 600; fill: #ffffff; }
+      .t-subhead { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; font-weight: 700; fill: #756b60; letter-spacing: 0.5px; }
+      .t-prop { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 600; fill: #231e29; }
+      .t-type { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.2px; font-weight: 500; fill: #5b3b8c; }
+      .t-enum-ref { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.2px; font-weight: 700; fill: #1f5c7a; }
+      .t-meta { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.2px; font-weight: 400; fill: #5e5750; }
+      .t-footer { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 500; fill: #524a42; }
+      .t-panel-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12.5px; font-weight: 700; fill: #332445; }
+      .t-panel-body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11.5px; font-weight: 400; fill: #3d3630; }
+      .t-panel-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #3d2163; }
+
+      .t-pill { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9px; font-weight: 700; text-anchor: middle; }
+      .pill-pk { fill: #3d2163; }
+      .pill-pk-t { fill: #ffffff; }
+      .pill-fk { fill: #e6dcf5; stroke: #8d6bc2; stroke-width: 0.8; }
+      .pill-fk-t { fill: #3d2163; }
+      .pill-uq { fill: #dff0ea; stroke: #3a856b; stroke-width: 0.8; }
+      .pill-uq-t { fill: #1b5e47; }
+      .pill-puq { fill: #e4eef7; stroke: #3f76a8; stroke-width: 0.8; }
+      .pill-puq-t { fill: #1e4b75; }
+      .pill-idx { fill: #f5ebd8; stroke: #b88b3d; stroke-width: 0.8; }
+      .pill-idx-t { fill: #755013; }
+
+      .rel-line { fill: none; stroke: #4b3863; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .rel-crow { fill: none; stroke: #4b3863; stroke-width: 2; stroke-linecap: round; }
+      .rel-zero { fill: #f6f3ee; stroke: #4b3863; stroke-width: 2; }
+      .rel-card { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; fill: #3d2163; }
+      .rel-tag-bg { fill: #ffffff; stroke: #c5b7d6; stroke-width: 1; }
+      .rel-tag-t { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 600; fill: #4a3566; text-anchor: middle; }
+      .rel-m2m-bg { fill: #efe8f7; stroke: #b9a3d4; stroke-width: 1; stroke-dasharray: 3 2; }
+      .rel-m2m-t { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.8px; font-weight: 600; fill: #4a2d73; text-anchor: middle; }
+    </style>
+
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#2c1d3d" flood-opacity="0.09" />
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect class="bg" x="0" y="0" width="2080" height="1174" />
+
+  <!-- Top Header Banner -->
+  <rect class="header-bar" x="0" y="0" width="2080" height="82" />
+  <text class="t-title" x="32" y="37">Entity-Relationship Diagram — Intent-Driven Note-Taking Platform</text>
+  <text class="t-subtitle" x="32" y="61">PostgreSQL / Prisma Schema · TypeScript Domain Types · Validation Min/Max &amp; Regex Rules · Crow's-Foot Cardinalities</text>
+
+  <!-- Header Right Summary Badges -->
+  <g transform="translate(1548, 22)">
+    <rect x="0" y="0" width="112" height="36" rx="6" fill="#52317d" stroke="#7a58a8" stroke-width="1" />
+    <text class="t-ent-badge" x="56" y="15" text-anchor="middle">ENTITIES</text>
+    <text class="t-ent-table" x="56" y="29" text-anchor="middle">5 Core · 2 Join</text>
+
+    <rect x="124" y="0" width="104" height="36" rx="6" fill="#244b63" stroke="#53819e" stroke-width="1" />
+    <text class="t-ent-badge" x="176" y="15" text-anchor="middle">ENUMS</text>
+    <text class="t-ent-table" x="176" y="29" text-anchor="middle">3 Domain Types</text>
+
+    <rect x="240" y="0" width="260" height="36" rx="6" fill="#52317d" stroke="#7a58a8" stroke-width="1" />
+    <text class="t-ent-badge" x="370" y="15" text-anchor="middle">SOURCE OF TRUTH</text>
+    <text class="t-ent-table" x="370" y="29" text-anchor="middle">schema.prisma · dto.ts · @notes/shared</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- RELATIONSHIPS (drawn behind entity cards for crisp edge attachment)   -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. User (1) -> Note (0..n) via Note.ownerId (onDelete: Restrict) -->
+  <g id="rel-user-note">
+    <path class="rel-line" d="M 524 192 L 578 192 L 578 423 L 632 423" />
+    <!-- Mandatory One (||) at User (524, 192) -->
+    <line class="rel-crow" x1="533" y1="184" x2="533" y2="200" />
+    <line class="rel-crow" x1="539" y1="184" x2="539" y2="200" />
+    <text class="rel-card" x="536" y="176">1</text>
+
+    <!-- Zero-or-Many (o<) at Note.ownerId (632, 423) -->
+    <line class="rel-crow" x1="617" y1="423" x2="632" y2="414" />
+    <line class="rel-crow" x1="617" y1="423" x2="632" y2="423" />
+    <line class="rel-crow" x1="617" y1="423" x2="632" y2="432" />
+    <circle class="rel-zero" cx="611" cy="423" r="5" />
+    <text class="rel-card" x="594" y="409">0..n</text>
+
+    <!-- Relationship label pill -->
+    <rect class="rel-tag-bg" x="530" y="290" width="96" height="36" rx="5" />
+    <text class="rel-tag-t" x="578" y="305">owns (ownerId)</text>
+    <text class="rel-tag-t" x="578" y="319">RESTRICT</text>
+  </g>
+
+  <!-- 2. NoteType (1) -> Note (0..n) via Note.noteTypeId (onDelete: Restrict) -->
+  <g id="rel-notetype-note">
+    <path class="rel-line" d="M 524 630 L 578 630 L 578 450 L 632 450" />
+    <!-- Mandatory One (||) at NoteType (524, 630) -->
+    <line class="rel-crow" x1="533" y1="622" x2="533" y2="638" />
+    <line class="rel-crow" x1="539" y1="622" x2="539" y2="638" />
+    <text class="rel-card" x="536" y="614">1</text>
+
+    <!-- Zero-or-Many (o<) at Note.noteTypeId (632, 450) -->
+    <line class="rel-crow" x1="617" y1="450" x2="632" y2="441" />
+    <line class="rel-crow" x1="617" y1="450" x2="632" y2="450" />
+    <line class="rel-crow" x1="617" y1="450" x2="632" y2="459" />
+    <circle class="rel-zero" cx="611" cy="450" r="5" />
+    <text class="rel-card" x="594" y="472">0..n</text>
+
+    <!-- Relationship label pill -->
+    <rect class="rel-tag-bg" x="530" y="528" width="96" height="36" rx="5" />
+    <text class="rel-tag-t" x="578" y="543">noteTypeId</text>
+    <text class="rel-tag-t" x="578" y="557">RESTRICT</text>
+  </g>
+
+  <!-- 3. Note (1) -> NoteTag (0..n) AND Note (1) -> NoteCategory (0..n) -->
+  <g id="rel-note-joins">
+    <!-- Trunk from Note.id (1136, 234) straight to NoteTag.noteId (1232, 234) -->
+    <path class="rel-line" d="M 1136 234 L 1232 234" />
+    <!-- Branch down from (1166, 234) to NoteCategory.noteId (1232, 522) -->
+    <path class="rel-line" d="M 1166 234 L 1166 522 L 1232 522" />
+    <circle cx="1166" cy="234" r="3.5" fill="#4b3863" />
+
+    <!-- Mandatory One (||) at Note (1136, 234) -->
+    <line class="rel-crow" x1="1145" y1="226" x2="1145" y2="242" />
+    <line class="rel-crow" x1="1151" y1="226" x2="1151" y2="242" />
+    <text class="rel-card" x="1144" y="218">1</text>
+
+    <!-- Zero-or-Many (o<) at NoteTag (1232, 234) -->
+    <line class="rel-crow" x1="1217" y1="234" x2="1232" y2="225" />
+    <line class="rel-crow" x1="1217" y1="234" x2="1232" y2="234" />
+    <line class="rel-crow" x1="1217" y1="234" x2="1232" y2="243" />
+    <circle class="rel-zero" cx="1211" cy="234" r="5" />
+    <text class="rel-card" x="1194" y="218">0..n</text>
+    <rect class="rel-tag-bg" x="1172" y="244" width="54" height="17" rx="3" />
+    <text class="rel-tag-t" x="1199" y="256">CASCADE</text>
+
+    <!-- Zero-or-Many (o<) at NoteCategory (1232, 522) -->
+    <line class="rel-crow" x1="1217" y1="522" x2="1232" y2="513" />
+    <line class="rel-crow" x1="1217" y1="522" x2="1232" y2="522" />
+    <line class="rel-crow" x1="1217" y1="522" x2="1232" y2="531" />
+    <circle class="rel-zero" cx="1211" cy="522" r="5" />
+    <text class="rel-card" x="1194" y="506">0..n</text>
+    <rect class="rel-tag-bg" x="1172" y="532" width="54" height="17" rx="3" />
+    <text class="rel-tag-t" x="1199" y="544">CASCADE</text>
+  </g>
+
+  <!-- 4. NoteTag (0..n) -> Tag (1) -->
+  <g id="rel-notetag-tag">
+    <path class="rel-line" d="M 1484 262 L 1526 262 L 1526 192 L 1568 192" />
+    <!-- Zero-or-Many (o<) at NoteTag (1484, 262) -->
+    <line class="rel-crow" x1="1499" y1="262" x2="1484" y2="253" />
+    <line class="rel-crow" x1="1499" y1="262" x2="1484" y2="262" />
+    <line class="rel-crow" x1="1499" y1="262" x2="1484" y2="271" />
+    <circle class="rel-zero" cx="1505" cy="262" r="5" />
+    <text class="rel-card" x="1489" y="246">0..n</text>
+
+    <!-- Mandatory One (||) at Tag (1568, 192) -->
+    <line class="rel-crow" x1="1559" y1="184" x2="1559" y2="200" />
+    <line class="rel-crow" x1="1553" y1="184" x2="1553" y2="200" />
+    <text class="rel-card" x="1553" y="176">1</text>
+
+    <rect class="rel-tag-bg" x="1499" y="274" width="54" height="17" rx="3" />
+    <text class="rel-tag-t" x="1526" y="286">CASCADE</text>
+  </g>
+
+  <!-- 5. NoteCategory (0..n) -> Category (1) -->
+  <g id="rel-notecategory-category">
+    <path class="rel-line" d="M 1484 550 L 1526 550 L 1526 428 L 1568 428" />
+    <!-- Zero-or-Many (o<) at NoteCategory (1484, 550) -->
+    <line class="rel-crow" x1="1499" y1="550" x2="1484" y2="541" />
+    <line class="rel-crow" x1="1499" y1="550" x2="1484" y2="550" />
+    <line class="rel-crow" x1="1499" y1="550" x2="1484" y2="559" />
+    <circle class="rel-zero" cx="1505" cy="550" r="5" />
+    <text class="rel-card" x="1489" y="534">0..n</text>
+
+    <!-- Mandatory One (||) at Category (1568, 428) -->
+    <line class="rel-crow" x1="1559" y1="420" x2="1559" y2="436" />
+    <line class="rel-crow" x1="1553" y1="420" x2="1553" y2="436" />
+    <text class="rel-card" x="1553" y="412">1</text>
+
+    <rect class="rel-tag-bg" x="1499" y="562" width="54" height="17" rx="3" />
+    <text class="rel-tag-t" x="1526" y="574">CASCADE</text>
+  </g>
+
+  <!-- Logical M:N callout pills above join tables -->
+  <g id="m2m-callouts">
+    <rect class="rel-m2m-bg" x="1238" y="126" width="240" height="22" rx="11" />
+    <text class="rel-m2m-t" x="1358" y="141">M:N (0..n : 0..n) · max 50 tags/write</text>
+
+    <rect class="rel-m2m-bg" x="1232" y="414" width="252" height="22" rx="11" />
+    <text class="rel-m2m-t" x="1358" y="429">M:N (0..n : 0..n) · max 50 ids/write</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 1: User (table: users)                                         -->
+  <!-- ===================================================================== -->
+  <g id="entity-user" transform="translate(32, 110)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="492" height="404" rx="8" />
+    <path class="ent-head" d="M 8 0 L 484 0 Q 492 0 492 8 L 492 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">User</text>
+    <text class="t-ent-table" x="14" y="38">table: users</text>
+    <rect x="372" y="12" width="106" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="425" y="27" text-anchor="middle">SOFT DELETE</text>
+
+    <!-- Column headers -->
+    <rect class="sub-head" x="1" y="46" width="490" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="62" y="61">PROPERTY (SQL)</text>
+    <text class="t-subhead" x="210" y="61">TS TYPE</text>
+    <text class="t-subhead" x="318" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="491" y2="68" />
+
+    <!-- 1. id -->
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="62" y="85">id</text>
+    <text class="t-type" x="210" y="85">number</text>
+    <text class="t-meta" x="318" y="85">int, auto-inc (immutable)</text>
+    <line class="row-line" x1="1" y1="95" x2="491" y2="95" />
+
+    <!-- 2. firstName -->
+    <rect class="row-alt" x="1" y="95" width="490" height="27" />
+    <text class="t-prop" x="62" y="112">firstName</text>
+    <text class="t-type" x="210" y="112">string</text>
+    <text class="t-meta" x="318" y="112">len 1..100 (first_name)</text>
+    <line class="row-line" x1="1" y1="122" x2="491" y2="122" />
+
+    <!-- 3. lastName -->
+    <text class="t-prop" x="62" y="139">lastName</text>
+    <text class="t-type" x="210" y="139">string</text>
+    <text class="t-meta" x="318" y="139">len 1..100 (last_name)</text>
+    <line class="row-line" x1="1" y1="149" x2="491" y2="149" />
+
+    <!-- 4. email -->
+    <rect class="row-alt" x="1" y="149" width="490" height="27" />
+    <rect class="pill-puq" x="12" y="155" width="32" height="15" rx="3" />
+    <text class="t-pill pill-puq-t" x="28" y="166">PUQ</text>
+    <text class="t-prop" x="62" y="166">email</text>
+    <text class="t-type" x="210" y="166">string</text>
+    <text class="t-meta" x="318" y="166">email, max 255, live UQ</text>
+    <line class="row-line" x1="1" y1="176" x2="491" y2="176" />
+
+    <!-- 5. userName -->
+    <rect class="pill-puq" x="12" y="182" width="32" height="15" rx="3" />
+    <text class="t-pill pill-puq-t" x="28" y="193">PUQ</text>
+    <text class="t-prop" x="62" y="193">userName</text>
+    <text class="t-type" x="210" y="193">string</text>
+    <text class="t-meta" x="318" y="193">/^[a-zA-Z0-9._-]{3,50}$/</text>
+    <line class="row-line" x1="1" y1="203" x2="491" y2="203" />
+
+    <!-- 6. passwordHash -->
+    <rect class="row-alt" x="1" y="203" width="490" height="27" />
+    <text class="t-prop" x="62" y="220">passwordHash</text>
+    <text class="t-type" x="210" y="220">string</text>
+    <text class="t-meta" x="318" y="220">argon2id (raw 8..200)</text>
+    <line class="row-line" x1="1" y1="230" x2="491" y2="230" />
+
+    <!-- 7. roles -->
+    <text class="t-prop" x="62" y="247">roles</text>
+    <text class="t-enum-ref" x="210" y="247">Role[]</text>
+    <text class="t-meta" x="318" y="247">default ['USER'], ≥1</text>
+    <line class="row-line" x1="1" y1="257" x2="491" y2="257" />
+
+    <!-- 8. bannedAt -->
+    <rect class="row-alt" x="1" y="257" width="490" height="27" />
+    <text class="t-prop" x="62" y="274">bannedAt</text>
+    <text class="t-type" x="210" y="274">Date | null</text>
+    <text class="t-meta" x="318" y="274">nullable, reversible ban</text>
+    <line class="row-line" x1="1" y1="284" x2="491" y2="284" />
+
+    <!-- 9. deletedAt -->
+    <rect class="pill-idx" x="12" y="290" width="32" height="15" rx="3" />
+    <text class="t-pill pill-idx-t" x="28" y="301">IDX</text>
+    <text class="t-prop" x="62" y="301">deletedAt</text>
+    <text class="t-type" x="210" y="301">Date | null</text>
+    <text class="t-meta" x="318" y="301">nullable, soft delete</text>
+    <line class="row-line" x1="1" y1="311" x2="491" y2="311" />
+
+    <!-- 10. createdAt -->
+    <rect class="row-alt" x="1" y="311" width="490" height="27" />
+    <text class="t-prop" x="62" y="328">createdAt</text>
+    <text class="t-type" x="210" y="328">Date</text>
+    <text class="t-meta" x="318" y="328">default now() (ISO str)</text>
+    <line class="row-line" x1="1" y1="338" x2="491" y2="338" />
+
+    <!-- 11. updatedAt -->
+    <text class="t-prop" x="62" y="355">updatedAt</text>
+    <text class="t-type" x="210" y="355">Date</text>
+    <text class="t-meta" x="318" y="355">@updatedAt</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="365" x2="491" y2="365" />
+    <path class="footer-bg" d="M 1 366 L 491 366 L 491 396 Q 491 403 484 403 L 8 403 Q 1 403 1 396 Z" />
+    <text class="t-footer" x="12" y="382">PUQ: (email), (user_name) WHERE deleted_at IS NULL</text>
+    <text class="t-footer" x="12" y="396">IDX: (deleted_at) · passwordHash never exposed via API</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 2: NoteType (table: note_types)                                -->
+  <!-- ===================================================================== -->
+  <g id="entity-notetype" transform="translate(32, 548)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="492" height="336" rx="8" />
+    <path class="ent-head" d="M 8 0 L 484 0 Q 492 0 492 8 L 492 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">NoteType</text>
+    <text class="t-ent-table" x="14" y="38">table: note_types</text>
+    <rect x="278" y="12" width="200" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="378" y="27" text-anchor="middle">ADMIN · LOCKED WHEN USED</text>
+
+    <!-- Column headers -->
+    <rect class="sub-head" x="1" y="46" width="490" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="62" y="61">PROPERTY (SQL)</text>
+    <text class="t-subhead" x="184" y="61">TS TYPE</text>
+    <text class="t-subhead" x="292" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="491" y2="68" />
+
+    <!-- 1. id (center y=81.5 -> abs 630) -->
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="62" y="85">id</text>
+    <text class="t-type" x="184" y="85">number</text>
+    <text class="t-meta" x="292" y="85">int, auto-inc</text>
+    <line class="row-line" x1="1" y1="95" x2="491" y2="95" />
+
+    <!-- 2. name -->
+    <rect class="row-alt" x="1" y="95" width="490" height="27" />
+    <text class="t-prop" x="62" y="112">name</text>
+    <text class="t-type" x="184" y="112">string</text>
+    <text class="t-meta" x="292" y="112">trimmed, len 1..64</text>
+    <line class="row-line" x1="1" y1="122" x2="491" y2="122" />
+
+    <!-- 3. slug -->
+    <rect class="pill-puq" x="12" y="128" width="32" height="15" rx="3" />
+    <text class="t-pill pill-puq-t" x="28" y="139">PUQ</text>
+    <text class="t-prop" x="62" y="139">slug</text>
+    <text class="t-type" x="184" y="139">string</text>
+    <text class="t-meta" x="292" y="139">1..64 [a-z0-9-], live UQ</text>
+    <line class="row-line" x1="1" y1="149" x2="491" y2="149" />
+
+    <!-- 4. description -->
+    <rect class="row-alt" x="1" y="149" width="490" height="27" />
+    <text class="t-prop" x="62" y="166">description</text>
+    <text class="t-type" x="184" y="166">string | null</text>
+    <text class="t-meta" x="292" y="166">trimmed, max 300, null</text>
+    <line class="row-line" x1="1" y1="176" x2="491" y2="176" />
+
+    <!-- 5. sortOrder -->
+    <text class="t-prop" x="62" y="193">sortOrder</text>
+    <text class="t-type" x="184" y="193">number</text>
+    <text class="t-meta" x="292" y="193">int, default 0 (sort_order)</text>
+    <line class="row-line" x1="1" y1="203" x2="491" y2="203" />
+
+    <!-- 6. deletedAt -->
+    <rect class="row-alt" x="1" y="203" width="490" height="27" />
+    <rect class="pill-idx" x="12" y="209" width="32" height="15" rx="3" />
+    <text class="t-pill pill-idx-t" x="28" y="220">IDX</text>
+    <text class="t-prop" x="62" y="220">deletedAt</text>
+    <text class="t-type" x="184" y="220">Date | null</text>
+    <text class="t-meta" x="292" y="220">soft delete (unused only)</text>
+    <line class="row-line" x1="1" y1="230" x2="491" y2="230" />
+
+    <!-- 7. createdAt -->
+    <text class="t-prop" x="62" y="247">createdAt</text>
+    <text class="t-type" x="184" y="247">Date</text>
+    <text class="t-meta" x="292" y="247">default now()</text>
+    <line class="row-line" x1="1" y1="257" x2="491" y2="257" />
+
+    <!-- 8. updatedAt -->
+    <rect class="row-alt" x="1" y="257" width="490" height="27" />
+    <text class="t-prop" x="62" y="274">updatedAt</text>
+    <text class="t-type" x="184" y="274">Date</text>
+    <text class="t-meta" x="292" y="274">@updatedAt</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="284" x2="491" y2="284" />
+    <path class="footer-bg" d="M 1 285 L 491 285 L 491 328 Q 491 335 484 335 L 8 335 Q 1 335 1 328 Z" />
+    <text class="t-footer" x="12" y="301">13 seeded types (default 'standard') · PUQ (slug) live</text>
+    <text class="t-footer" x="12" y="315">409 NOTE_TYPE_IN_USE if any live/deleted Note uses it</text>
+    <text class="t-footer" x="12" y="329">Default 'standard' type permanently locked · ADMIN CRUD</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 3: Note (table: notes)                                         -->
+  <!-- ===================================================================== -->
+  <g id="entity-note" transform="translate(632, 152)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="504" height="446" rx="8" />
+    <path class="ent-head" d="M 8 0 L 496 0 Q 504 0 504 8 L 504 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">Note</text>
+    <text class="t-ent-table" x="14" y="38">table: notes</text>
+    <rect x="310" y="12" width="180" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="400" y="27" text-anchor="middle">SOFT DELETE · MODERATED</text>
+
+    <!-- Column headers -->
+    <rect class="sub-head" x="1" y="46" width="502" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="62" y="61">PROPERTY</text>
+    <text class="t-subhead" x="196" y="61">TS TYPE</text>
+    <text class="t-subhead" x="326" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="503" y2="68" />
+
+    <!-- 1. id (center y=81.5 -> abs 234) -->
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="62" y="85">id</text>
+    <text class="t-type" x="196" y="85">number</text>
+    <text class="t-meta" x="326" y="85">int, auto-inc</text>
+    <line class="row-line" x1="1" y1="95" x2="503" y2="95" />
+
+    <!-- 2. title -->
+    <rect class="row-alt" x="1" y="95" width="502" height="27" />
+    <text class="t-prop" x="62" y="112">title</text>
+    <text class="t-type" x="196" y="112">string</text>
+    <text class="t-meta" x="326" y="112">len 1..200 (required)</text>
+    <line class="row-line" x1="1" y1="122" x2="503" y2="122" />
+
+    <!-- 3. abstract -->
+    <text class="t-prop" x="62" y="139">abstract</text>
+    <text class="t-type" x="196" y="139">string | null</text>
+    <text class="t-meta" x="326" y="139">nullable, md, max 140</text>
+    <line class="row-line" x1="1" y1="149" x2="503" y2="149" />
+
+    <!-- 4. text -->
+    <rect class="row-alt" x="1" y="149" width="502" height="27" />
+    <text class="t-prop" x="62" y="166">text</text>
+    <text class="t-type" x="196" y="166">string</text>
+    <text class="t-meta" x="326" y="166">markdown, unbounded</text>
+    <line class="row-line" x1="1" y1="176" x2="503" y2="176" />
+
+    <!-- 5. publicationState -->
+    <rect class="pill-idx" x="12" y="182" width="32" height="15" rx="3" />
+    <text class="t-pill pill-idx-t" x="28" y="193">IDX</text>
+    <text class="t-prop" x="62" y="193">publicationState</text>
+    <text class="t-enum-ref" x="196" y="193">PublicationState</text>
+    <text class="t-meta" x="326" y="193">default 'PRIVATE'</text>
+    <line class="row-line" x1="1" y1="203" x2="503" y2="203" />
+
+    <!-- 6. rejectionReason -->
+    <rect class="row-alt" x="1" y="203" width="502" height="27" />
+    <text class="t-prop" x="62" y="220">rejectionReason</text>
+    <text class="t-type" x="196" y="220">string | null</text>
+    <text class="t-meta" x="326" y="220">nullable; reject 1..500</text>
+    <line class="row-line" x1="1" y1="230" x2="503" y2="230" />
+
+    <!-- 7. publishedAt -->
+    <text class="t-prop" x="62" y="247">publishedAt</text>
+    <text class="t-type" x="196" y="247">Date | null</text>
+    <text class="t-meta" x="326" y="247">nullable, set on approve</text>
+    <line class="row-line" x1="1" y1="257" x2="503" y2="257" />
+
+    <!-- 8. ownerId (center y=270.5 -> abs 423) -->
+    <rect class="row-alt" x="1" y="257" width="502" height="27" />
+    <rect class="pill-fk" x="12" y="263" width="28" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="26" y="274">FK</text>
+    <text class="t-prop" x="62" y="274">ownerId</text>
+    <text class="t-type" x="196" y="274">number</text>
+    <text class="t-meta" x="326" y="274">→ users.id (immutable)</text>
+    <line class="row-line" x1="1" y1="284" x2="503" y2="284" />
+
+    <!-- 9. noteTypeId (center y=297.5 -> abs 450) -->
+    <rect class="pill-fk" x="12" y="290" width="28" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="26" y="301">FK</text>
+    <text class="t-prop" x="62" y="301">noteTypeId</text>
+    <text class="t-type" x="196" y="301">number</text>
+    <text class="t-meta" x="326" y="301">→ note_types (immutable)</text>
+    <line class="row-line" x1="1" y1="311" x2="503" y2="311" />
+
+    <!-- 10. deletedAt -->
+    <rect class="row-alt" x="1" y="311" width="502" height="27" />
+    <rect class="pill-idx" x="12" y="317" width="32" height="15" rx="3" />
+    <text class="t-pill pill-idx-t" x="28" y="328">IDX</text>
+    <text class="t-prop" x="62" y="328">deletedAt</text>
+    <text class="t-type" x="196" y="328">Date | null</text>
+    <text class="t-meta" x="326" y="328">nullable, soft delete</text>
+    <line class="row-line" x1="1" y1="338" x2="503" y2="338" />
+
+    <!-- 11. createdAt -->
+    <text class="t-prop" x="62" y="355">createdAt</text>
+    <text class="t-type" x="196" y="355">Date</text>
+    <text class="t-meta" x="326" y="355">default now()</text>
+    <line class="row-line" x1="1" y1="365" x2="503" y2="365" />
+
+    <!-- 12. updatedAt -->
+    <rect class="row-alt" x="1" y="365" width="502" height="27" />
+    <text class="t-prop" x="62" y="382">updatedAt</text>
+    <text class="t-type" x="196" y="382">Date</text>
+    <text class="t-meta" x="326" y="382">@updatedAt</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="392" x2="503" y2="392" />
+    <path class="footer-bg" d="M 1 393 L 503 393 L 503 438 Q 503 445 496 445 L 8 445 Q 1 445 1 438 Z" />
+    <text class="t-footer" x="12" y="410">IDX: (owner_id, del) · (publication_state, del) · (note_type_id, del)</text>
+    <text class="t-footer" x="12" y="424">Write DTO: abstract ≤ 140 · tags ≤ 50 · categoryIds ≤ 50</text>
+    <text class="t-footer" x="12" y="438">Soft-deleting User cascades soft-delete to all owned Notes</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 4 (JOIN): NoteTag (table: note_tags)                           -->
+  <!-- ===================================================================== -->
+  <g id="entity-notetag" transform="translate(1232, 158)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="252" height="162" rx="8" />
+    <path class="join-head" d="M 8 0 L 244 0 Q 252 0 252 8 L 252 42 L 0 42 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="12" y="20">NoteTag</text>
+    <text class="t-ent-table" x="12" y="34">table: note_tags</text>
+    <rect x="194" y="10" width="46" height="20" rx="10" fill="#73539e" />
+    <text class="t-ent-badge" x="217" y="24" text-anchor="middle">JOIN</text>
+
+    <rect class="sub-head" x="1" y="42" width="250" height="20" />
+    <text class="t-subhead" x="10" y="56">KEY</text>
+    <text class="t-subhead" x="72" y="56">PROPERTY</text>
+    <text class="t-subhead" x="160" y="56">TS TYPE</text>
+    <line class="divider" x1="1" y1="62" x2="251" y2="62" />
+
+    <!-- noteId (center y=76 -> abs 234) -->
+    <rect class="pill-pk" x="10" y="68" width="24" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="22" y="79">PK</text>
+    <rect class="pill-fk" x="37" y="68" width="24" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="49" y="79">FK</text>
+    <text class="t-prop" x="72" y="79">noteId</text>
+    <text class="t-type" x="160" y="79">number</text>
+    <line class="row-line" x1="1" y1="90" x2="251" y2="90" />
+
+    <!-- tagId (center y=104 -> abs 262) -->
+    <rect class="row-alt" x="1" y="90" width="250" height="28" />
+    <rect class="pill-pk" x="10" y="96" width="24" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="22" y="107">PK</text>
+    <rect class="pill-fk" x="37" y="96" width="24" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="49" y="107">FK</text>
+    <text class="t-prop" x="72" y="107">tagId</text>
+    <text class="t-type" x="160" y="107">number</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="118" x2="251" y2="118" />
+    <path class="footer-bg" d="M 1 119 L 251 119 L 251 154 Q 251 161 244 161 L 8 161 Q 1 161 1 154 Z" />
+    <text class="t-footer" x="10" y="136">PK: (note_id, tag_id)</text>
+    <text class="t-footer" x="10" y="150">IDX: (tag_id) · FK onDelete Cascade</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 5: Tag (table: tags)                                           -->
+  <!-- ===================================================================== -->
+  <g id="entity-tag" transform="translate(1568, 110)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="480" height="198" rx="8" />
+    <path class="ent-head" d="M 8 0 L 472 0 Q 480 0 480 8 L 480 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">Tag</text>
+    <text class="t-ent-table" x="14" y="38">table: tags</text>
+    <rect x="336" y="12" width="130" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="401" y="27" text-anchor="middle">REFERENCE DATA</text>
+
+    <rect class="sub-head" x="1" y="46" width="478" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="60" y="61">PROPERTY</text>
+    <text class="t-subhead" x="168" y="61">TS TYPE</text>
+    <text class="t-subhead" x="256" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="479" y2="68" />
+
+    <!-- 1. id (center y=82 -> abs 192) -->
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="60" y="85">id</text>
+    <text class="t-type" x="168" y="85">number</text>
+    <text class="t-meta" x="256" y="85">int, auto-inc</text>
+    <line class="row-line" x1="1" y1="95" x2="479" y2="95" />
+
+    <!-- 2. name -->
+    <rect class="row-alt" x="1" y="95" width="478" height="27" />
+    <rect class="pill-uq" x="12" y="101" width="28" height="15" rx="3" />
+    <text class="t-pill pill-uq-t" x="26" y="112">UQ</text>
+    <text class="t-prop" x="60" y="112">name</text>
+    <text class="t-type" x="168" y="112">string</text>
+    <text class="t-meta" x="256" y="112">len 1..32, /^[a-z0-9-]+$/</text>
+    <line class="row-line" x1="1" y1="122" x2="479" y2="122" />
+
+    <!-- 3. createdAt -->
+    <text class="t-prop" x="60" y="139">createdAt</text>
+    <text class="t-type" x="168" y="139">Date</text>
+    <text class="t-meta" x="256" y="139">default now()</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="149" x2="479" y2="149" />
+    <path class="footer-bg" d="M 1 150 L 479 150 L 479 190 Q 479 197 472 197 L 8 197 Q 1 197 1 190 Z" />
+    <text class="t-footer" x="12" y="167">User-created via note save · trimmed, lowercased, spaces → '-'</text>
+    <text class="t-footer" x="12" y="182">Never soft-deleted; retained even with 0 live notes</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 6 (JOIN): NoteCategory (table: note_categories)                -->
+  <!-- ===================================================================== -->
+  <g id="entity-notecategory" transform="translate(1232, 446)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="252" height="162" rx="8" />
+    <path class="join-head" d="M 8 0 L 244 0 Q 252 0 252 8 L 252 42 L 0 42 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="12" y="20">NoteCategory</text>
+    <text class="t-ent-table" x="12" y="34">table: note_categories</text>
+    <rect x="194" y="10" width="46" height="20" rx="10" fill="#73539e" />
+    <text class="t-ent-badge" x="217" y="24" text-anchor="middle">JOIN</text>
+
+    <rect class="sub-head" x="1" y="42" width="250" height="20" />
+    <text class="t-subhead" x="10" y="56">KEY</text>
+    <text class="t-subhead" x="72" y="56">PROPERTY</text>
+    <text class="t-subhead" x="168" y="56">TS TYPE</text>
+    <line class="divider" x1="1" y1="62" x2="251" y2="62" />
+
+    <!-- noteId (center y=76 -> abs 522) -->
+    <rect class="pill-pk" x="10" y="68" width="24" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="22" y="79">PK</text>
+    <rect class="pill-fk" x="37" y="68" width="24" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="49" y="79">FK</text>
+    <text class="t-prop" x="72" y="79">noteId</text>
+    <text class="t-type" x="168" y="79">number</text>
+    <line class="row-line" x1="1" y1="90" x2="251" y2="90" />
+
+    <!-- categoryId (center y=104 -> abs 550) -->
+    <rect class="row-alt" x="1" y="90" width="250" height="28" />
+    <rect class="pill-pk" x="10" y="96" width="24" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="22" y="107">PK</text>
+    <rect class="pill-fk" x="37" y="96" width="24" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="49" y="107">FK</text>
+    <text class="t-prop" x="72" y="107">categoryId</text>
+    <text class="t-type" x="168" y="107">number</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="118" x2="251" y2="118" />
+    <path class="footer-bg" d="M 1 119 L 251 119 L 251 154 Q 251 161 244 161 L 8 161 Q 1 161 1 154 Z" />
+    <text class="t-footer" x="10" y="136">PK: (note_id, category_id)</text>
+    <text class="t-footer" x="10" y="150">IDX: (category_id) · Cascade</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 7: Category (table: categories)                                -->
+  <!-- ===================================================================== -->
+  <g id="entity-category" transform="translate(1568, 346)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="480" height="362" rx="8" />
+    <path class="ent-head" d="M 8 0 L 472 0 Q 480 0 480 8 L 480 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">Category</text>
+    <text class="t-ent-table" x="14" y="38">table: categories</text>
+    <rect x="276" y="12" width="190" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="371" y="27" text-anchor="middle">ADMIN CURATED · SOFT DEL</text>
+
+    <rect class="sub-head" x="1" y="46" width="478" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="60" y="61">PROPERTY</text>
+    <text class="t-subhead" x="166" y="61">TS TYPE</text>
+    <text class="t-subhead" x="278" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="479" y2="68" />
+
+    <!-- 1. id (center y=82 -> abs 428) -->
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="60" y="85">id</text>
+    <text class="t-type" x="166" y="85">number</text>
+    <text class="t-meta" x="278" y="85">int, auto-inc</text>
+    <line class="row-line" x1="1" y1="95" x2="479" y2="95" />
+
+    <!-- 2. name -->
+    <rect class="row-alt" x="1" y="95" width="478" height="27" />
+    <text class="t-prop" x="60" y="112">name</text>
+    <text class="t-type" x="166" y="112">string</text>
+    <text class="t-meta" x="278" y="112">trimmed, len 1..64</text>
+    <line class="row-line" x1="1" y1="122" x2="479" y2="122" />
+
+    <!-- 3. slug -->
+    <rect class="pill-puq" x="12" y="128" width="32" height="15" rx="3" />
+    <text class="t-pill pill-puq-t" x="28" y="139">PUQ</text>
+    <text class="t-prop" x="60" y="139">slug</text>
+    <text class="t-type" x="166" y="139">string</text>
+    <text class="t-meta" x="278" y="139">1..64 [a-z0-9-], live UQ</text>
+    <line class="row-line" x1="1" y1="149" x2="479" y2="149" />
+
+    <!-- 4. description -->
+    <rect class="row-alt" x="1" y="149" width="478" height="27" />
+    <text class="t-prop" x="60" y="166">description</text>
+    <text class="t-type" x="166" y="166">string | null</text>
+    <text class="t-meta" x="278" y="166">trimmed, max 300, null</text>
+    <line class="row-line" x1="1" y1="176" x2="479" y2="176" />
+
+    <!-- 5. group -->
+    <text class="t-prop" x="60" y="193">group</text>
+    <text class="t-enum-ref" x="166" y="193">CategoryGroup</text>
+    <text class="t-meta" x="278" y="193">default 'SUBJECTS'</text>
+    <line class="row-line" x1="1" y1="203" x2="479" y2="203" />
+
+    <!-- 6. sortOrder -->
+    <rect class="row-alt" x="1" y="203" width="478" height="27" />
+    <text class="t-prop" x="60" y="220">sortOrder</text>
+    <text class="t-type" x="166" y="220">number</text>
+    <text class="t-meta" x="278" y="220">int, default 0 (sort_order)</text>
+    <line class="row-line" x1="1" y1="230" x2="479" y2="230" />
+
+    <!-- 7. deletedAt -->
+    <rect class="pill-idx" x="12" y="236" width="32" height="15" rx="3" />
+    <text class="t-pill pill-idx-t" x="28" y="247">IDX</text>
+    <text class="t-prop" x="60" y="247">deletedAt</text>
+    <text class="t-type" x="166" y="247">Date | null</text>
+    <text class="t-meta" x="278" y="247">nullable, soft delete</text>
+    <line class="row-line" x1="1" y1="257" x2="479" y2="257" />
+
+    <!-- 8. createdAt -->
+    <rect class="row-alt" x="1" y="257" width="478" height="27" />
+    <text class="t-prop" x="60" y="274">createdAt</text>
+    <text class="t-type" x="166" y="274">Date</text>
+    <text class="t-meta" x="278" y="274">default now()</text>
+    <line class="row-line" x1="1" y1="284" x2="479" y2="284" />
+
+    <!-- 9. updatedAt -->
+    <text class="t-prop" x="60" y="301">updatedAt</text>
+    <text class="t-type" x="166" y="301">Date</text>
+    <text class="t-meta" x="278" y="301">@updatedAt</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="311" x2="479" y2="311" />
+    <path class="footer-bg" d="M 1 312 L 479 312 L 479 354 Q 479 361 472 361 L 8 361 Q 1 361 1 354 Z" />
+    <text class="t-footer" x="12" y="329">PUQ: (slug) WHERE deleted_at IS NULL · IDX: (deleted_at)</text>
+    <text class="t-footer" x="12" y="344">slug derived deterministically from name · ADMIN CRUD only</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENUMS ROW (flush with NoteType bottom at y=884)                       -->
+  <!-- ===================================================================== -->
+
+  <!-- Enum 1: Role -->
+  <g id="enum-role" transform="translate(632, 742)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="456" height="142" rx="8" />
+    <path class="enum-head" d="M 8 0 L 448 0 Q 456 0 456 8 L 456 36 L 0 36 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="23">«enum» Role</text>
+    <text class="t-ent-table" x="442" y="22" text-anchor="end">used by User</text>
+
+    <text class="t-enum-ref" x="16" y="60">'USER'</text>
+    <text class="t-meta" x="116" y="60">standard account (default)</text>
+    <line class="row-line" x1="1" y1="70" x2="455" y2="70" />
+
+    <rect class="row-alt" x="1" y="70" width="454" height="28" />
+    <text class="t-enum-ref" x="16" y="88">'ADMIN'</text>
+    <text class="t-meta" x="116" y="88">moderation, users, categories, note types</text>
+
+    <line class="divider" x1="1" y1="98" x2="455" y2="98" />
+    <path class="footer-bg" d="M 1 99 L 455 99 L 455 134 Q 455 141 448 141 L 8 141 Q 1 141 1 134 Z" />
+    <text class="t-footer" x="12" y="116">TS: type Role = 'USER' | 'ADMIN'</text>
+    <text class="t-footer" x="12" y="131">Register always ['USER']; blocked on profile PATCH</text>
+  </g>
+
+  <!-- Enum 2: PublicationState -->
+  <g id="enum-publication-state" transform="translate(1112, 742)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="456" height="142" rx="8" />
+    <path class="enum-head" d="M 8 0 L 448 0 Q 456 0 456 8 L 456 36 L 0 36 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="23">«enum» PublicationState</text>
+    <text class="t-ent-table" x="442" y="22" text-anchor="end">used by Note</text>
+
+    <text class="t-enum-ref" x="16" y="58">'PRIVATE'</text>
+    <text class="t-meta" x="122" y="58">owner-only draft (default)</text>
+    <line class="row-line" x1="1" y1="67" x2="455" y2="67" />
+
+    <rect class="row-alt" x="1" y="67" width="454" height="24" />
+    <text class="t-enum-ref" x="16" y="83">'PENDING'</text>
+    <text class="t-meta" x="122" y="83">queued for admin moderation</text>
+    <line class="row-line" x1="1" y1="91" x2="455" y2="91" />
+
+    <text class="t-enum-ref" x="16" y="107">'PUBLISHED'</text>
+    <text class="t-meta" x="122" y="107">visible on public feed &amp; pages</text>
+
+    <line class="divider" x1="1" y1="115" x2="455" y2="115" />
+    <path class="footer-bg" d="M 1 116 L 455 116 L 455 134 Q 455 141 448 141 L 8 141 Q 1 141 1 134 Z" />
+    <text class="t-footer" x="12" y="132">ADR-0005: editing published note (incl. abstract) → PENDING</text>
+  </g>
+
+  <!-- Enum 3: CategoryGroup -->
+  <g id="enum-category-group" transform="translate(1592, 742)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="456" height="142" rx="8" />
+    <path class="enum-head" d="M 8 0 L 448 0 Q 456 0 456 8 L 456 36 L 0 36 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="23">«enum» CategoryGroup</text>
+    <text class="t-ent-table" x="442" y="22" text-anchor="end">used by Category</text>
+
+    <text class="t-enum-ref" x="16" y="58">'SUBJECTS'</text>
+    <text class="t-meta" x="122" y="58">"Subjects" — branches (default)</text>
+    <line class="row-line" x1="1" y1="67" x2="455" y2="67" />
+
+    <rect class="row-alt" x="1" y="67" width="454" height="24" />
+    <text class="t-enum-ref" x="16" y="83">'REGIONS'</text>
+    <text class="t-meta" x="122" y="83">"Regions" — traditions</text>
+    <line class="row-line" x1="1" y1="91" x2="455" y2="91" />
+
+    <text class="t-enum-ref" x="16" y="107">'PERIODS'</text>
+    <text class="t-meta" x="122" y="107">"Periods" — historical eras</text>
+
+    <line class="divider" x1="1" y1="115" x2="455" y2="115" />
+    <path class="footer-bg" d="M 1 116 L 455 116 L 455 134 Q 455 141 448 141 L 8 141 Q 1 141 1 134 Z" />
+    <text class="t-footer" x="12" y="132">Ordered by group, then sortOrder ASC, then name ASC</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM REFERENCE BAND: Invariants, DTO Rules & Notation Legend        -->
+  <!-- ===================================================================== -->
+
+  <!-- Panel 1: Soft Delete & Partial Unique Indexes (ADR-0004) -->
+  <g id="panel-adr0004" transform="translate(32, 918)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="656" height="224" rx="8" />
+    <path class="panel-head" d="M 8 0 L 648 0 Q 656 0 656 8 L 656 34 L 0 34 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-panel-title" x="14" y="22">Soft Delete &amp; Partial Unique Indexes (ADR-0004)</text>
+    <line class="divider" x1="1" y1="34" x2="655" y2="34" />
+
+    <text class="t-panel-body" x="14" y="56">• <tspan class="t-panel-code">users_email_live_key</tspan>: UNIQUE (email) WHERE deleted_at IS NULL</text>
+    <text class="t-panel-body" x="14" y="76">• <tspan class="t-panel-code">users_user_name_live_key</tspan>: UNIQUE (user_name) WHERE deleted_at IS NULL</text>
+    <text class="t-panel-body" x="14" y="96">• <tspan class="t-panel-code">categories_slug_live_key</tspan>: UNIQUE (slug) WHERE deleted_at IS NULL</text>
+    <text class="t-panel-body" x="14" y="116">• <tspan class="t-panel-code">note_types_slug_live_key</tspan>: UNIQUE (slug) WHERE deleted_at IS NULL</text>
+    <text class="t-panel-body" x="14" y="140">• Every read query explicitly filters <tspan class="t-panel-code">deleted_at IS NULL</tspan> (no hidden ORM middleware).</text>
+    <text class="t-panel-body" x="14" y="160">• Soft-deleted rows free email, userName, category slug, or unused noteType slug for reuse.</text>
+    <text class="t-panel-body" x="14" y="182">• <tspan class="t-panel-code">NoteType</tspan> lock checks ALL referencing Notes (live + soft-deleted) + default <tspan class="t-panel-code">'standard'</tspan>.</text>
+    <text class="t-panel-body" x="14" y="204">• <tspan class="t-panel-code">Tag</tspan> rows are shared reference data and are never soft-deleted.</text>
+  </g>
+
+  <!-- Panel 2: Domain Invariants, API Views & Validation Bounds -->
+  <g id="panel-invariants" transform="translate(712, 918)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="664" height="224" rx="8" />
+    <path class="panel-head" d="M 8 0 L 656 0 Q 664 0 664 8 L 664 34 L 0 34 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-panel-title" x="14" y="22">Domain Invariants, DTO Bounds &amp; Pagination</text>
+    <line class="divider" x1="1" y1="34" x2="663" y2="34" />
+
+    <text class="t-panel-body" x="14" y="56">• <tspan class="t-panel-code">Moderation (ADR-0005)</tspan>: PRIVATE → PENDING (owner) → PUBLISHED (admin).</text>
+    <text class="t-panel-body" x="24" y="74">Reject reason len 1..500 → PRIVATE. Editing a PUBLISHED note (incl. abstract) → PENDING.</text>
+    <text class="t-panel-body" x="14" y="96">• <tspan class="t-panel-code">Note Write DTOs</tspan>: title 1..200, abstract ≤ 140 (md), noteTypeId (create only, def 'std'),</text>
+    <text class="t-panel-body" x="24" y="114">tags?: string[] (max 50), categoryIds?: number[] (max 50).</text>
+    <text class="t-panel-body" x="14" y="136">• <tspan class="t-panel-code">Seeded Note Types (13)</tspan>: standard, person, concept, quote, extract, image, video,</text>
+    <text class="t-panel-body" x="24" y="154">audio, code, web-bookmark, chart, equation, diagram (immutable once used).</text>
+    <text class="t-panel-body" x="14" y="176">• <tspan class="t-panel-code">Security &amp; Rendering (ADR-0006)</tspan>: Markdown sanitized (no raw HTML); raw password 8..200.</text>
+    <text class="t-panel-body" x="14" y="198">• <tspan class="t-panel-code">Pagination &amp; Filters</tspan>: page ≥ 1, limit 1..100 (def 20); <tspan class="t-panel-code">?category=</tspan>, <tspan class="t-panel-code">?noteType=</tspan>, <tspan class="t-panel-code">?tags=a,b</tspan>.</text>
+  </g>
+
+  <!-- Panel 3: Legend & Notation Key -->
+  <g id="panel-legend" transform="translate(1400, 918)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="648" height="224" rx="8" />
+    <path class="panel-head" d="M 8 0 L 640 0 Q 648 0 648 8 L 648 34 L 0 34 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-panel-title" x="14" y="22">Notation &amp; Key Legend</text>
+    <line class="divider" x1="1" y1="34" x2="647" y2="34" />
+
+    <!-- Left column: Key badges -->
+    <rect class="pill-pk" x="16" y="48" width="32" height="16" rx="3" />
+    <text class="t-pill pill-pk-t" x="32" y="60">PK</text>
+    <text class="t-panel-body" x="58" y="60">Primary Key (single or composite)</text>
+
+    <rect class="pill-fk" x="16" y="74" width="32" height="16" rx="3" />
+    <text class="t-pill pill-fk-t" x="32" y="86">FK</text>
+    <text class="t-panel-body" x="58" y="86">Foreign Key reference</text>
+
+    <rect class="pill-uq" x="16" y="100" width="32" height="16" rx="3" />
+    <text class="t-pill pill-uq-t" x="32" y="112">UQ</text>
+    <text class="t-panel-body" x="58" y="112">Global UNIQUE constraint</text>
+
+    <rect class="pill-puq" x="16" y="126" width="32" height="16" rx="3" />
+    <text class="t-pill pill-puq-t" x="32" y="138">PUQ</text>
+    <text class="t-panel-body" x="58" y="138">Partial UNIQUE (deleted_at IS NULL)</text>
+
+    <rect class="pill-idx" x="16" y="152" width="32" height="16" rx="3" />
+    <text class="t-pill pill-idx-t" x="32" y="164">IDX</text>
+    <text class="t-panel-body" x="58" y="164">B-tree database index</text>
+
+    <text class="t-enum-ref" x="16" y="194">EnumType</text>
+    <text class="t-panel-body" x="84" y="194">References a domain «enum» card</text>
+
+    <!-- Right column: Crow's foot & colors -->
+    <line class="divider" x1="334" y1="46" x2="334" y2="206" />
+
+    <!-- Symbol 1: Mandatory One -->
+    <line class="rel-line" x1="354" y1="60" x2="410" y2="60" />
+    <line class="rel-crow" x1="363" y1="52" x2="363" y2="68" />
+    <line class="rel-crow" x1="369" y1="52" x2="369" y2="68" />
+    <text class="t-panel-body" x="424" y="64"><tspan class="t-panel-code">1</tspan> — Exactly one (mandatory)</text>
+
+    <!-- Symbol 2: Zero or Many -->
+    <line class="rel-line" x1="354" y1="96" x2="410" y2="96" />
+    <line class="rel-crow" x1="395" y1="96" x2="410" y2="87" />
+    <line class="rel-crow" x1="395" y1="96" x2="410" y2="96" />
+    <line class="rel-crow" x1="395" y1="96" x2="410" y2="105" />
+    <circle class="rel-zero" cx="389" cy="96" r="5" />
+    <text class="t-panel-body" x="424" y="100"><tspan class="t-panel-code">0..n</tspan> — Zero or many (optional)</text>
+
+    <!-- Header Color Swatches -->
+    <rect class="ent-head" x="354" y="126" width="22" height="14" rx="3" />
+    <text class="t-panel-body" x="386" y="137">Core Domain Entity</text>
+
+    <rect class="join-head" x="354" y="152" width="22" height="14" rx="3" />
+    <text class="t-panel-body" x="386" y="163">Explicit M:N Join Table</text>
+
+    <rect class="enum-head" x="354" y="178" width="22" height="14" rx="3" />
+    <text class="t-panel-body" x="386" y="189">PostgreSQL / TypeScript Enum</text>
+  </g>
+</svg>

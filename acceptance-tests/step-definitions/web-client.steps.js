@@ -890,3 +890,108 @@ Then('the tag index page is shown', async function () {
   await this.page.getByTestId('tags-page').waitFor();
   assert.ok(await this.page.getByTestId('tags-page').isVisible());
 });
+
+// --- note types (browser) ---------------------------------------------------
+
+Then(
+  'he is offered the moderation queue, the account list, all notes, categories and note types',
+  async function () {
+    for (const id of [
+      'nav-admin-moderation',
+      'nav-admin-users',
+      'nav-admin-notes',
+      'nav-admin-categories',
+      'nav-admin-note-types',
+    ]) {
+      await this.page.getByTestId(id).waitFor();
+      assert.ok(await this.page.getByTestId(id).isVisible(), `${id} is not offered`);
+    }
+  },
+);
+
+When('{word} opens the note types administration screen', async function (person) {
+  await signInBrowser(this, person);
+  const { admin } = await browserPages(this);
+  await admin.goto('/admin/note-types');
+  await this.page.getByTestId('admin-note-types').waitFor();
+});
+
+Then('{string} is shown in the note types administration list', async function (name) {
+  const row = this.page.locator(
+    `[data-testid="admin-note-type-row"][data-note-type-name="${name}"]`,
+  );
+  await row.waitFor();
+  assert.ok(await row.isVisible());
+});
+
+Then('{string} is no longer shown in the note types administration list', async function (name) {
+  const row = this.page.locator(
+    `[data-testid="admin-note-type-row"][data-note-type-name="${name}"]`,
+  );
+  assert.equal(await row.count(), 0);
+});
+
+Then('{string} is shown as locked in the note types administration list', async function (name) {
+  const row = this.page.locator(
+    `[data-testid="admin-note-type-row"][data-note-type-name="${name}"]`,
+  );
+  await row.waitFor();
+  assert.equal(await row.getAttribute('data-locked'), 'true');
+  assert.ok(await row.getByTestId('admin-note-type-locked').isVisible());
+  assert.equal(await row.getByTestId('admin-note-type-edit').count(), 0);
+  assert.equal(await row.getByTestId('admin-note-type-delete').count(), 0);
+});
+
+When(
+  '{word} starts a new note titled {string} with note type {string} and saves it',
+  async function (person, title, typeName) {
+    await signInBrowser(this, person);
+    const { editor } = await browserPages(this);
+    await editor.goto('/notes/new');
+    await this.page.getByTestId('note-editor').waitFor();
+    const select = this.page.getByTestId('editor-note-type-select');
+    await select.waitFor();
+    await select.selectOption({ label: typeName });
+    await this.page.getByTestId('editor-title').fill(title);
+    await this.page.getByTestId('editor-save').click();
+    await this.page.getByTestId('editor-note-type-fixed').waitFor();
+  },
+);
+
+Then('the editor shows the note type {string} as fixed', async function (typeName) {
+  const fixed = this.page.getByTestId('editor-note-type-fixed');
+  await fixed.waitFor();
+  assert.equal((await fixed.textContent())?.trim(), typeName);
+  assert.equal(await this.page.getByTestId('editor-note-type-select').count(), 0);
+});
+
+Then('{string} shows the note type badge {string}', async function (title, typeName) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor();
+  const badge = card.getByTestId('feed-item-note-type');
+  assert.equal((await badge.textContent())?.trim(), typeName);
+});
+
+When('the visitor filters the public feed by note type {string}', async function (typeName) {
+  const filter = this.page.getByTestId('feed-note-type-filter');
+  await filter.waitFor();
+  await filter.selectOption({ label: typeName });
+});
+
+When('a visitor opens the public feed', async function () {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await feed.open();
+});
+
+Then('the public feed shows {string}', async function (title) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor();
+  assert.ok(await card.isVisible());
+});
+
+Then('the public feed does not show {string}', async function (title) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor({ state: 'detached' });
+  assert.equal(await card.count(), 0);
+});

@@ -18,10 +18,8 @@ export function NoteListPage(): JSX.Element {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
   });
 
-  async function createDraft(): Promise<void> {
-    const created = await api.createNote({ title: 'Untitled note', text: '' });
-    await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
-    navigate(`/notes/${created.id}/edit`);
+  function startNewNote(): void {
+    navigate('/notes/new');
   }
 
   return (
@@ -29,7 +27,7 @@ export function NoteListPage(): JSX.Element {
       <PageHeader
         title="My notes"
         action={
-          <Button type="button" onClick={createDraft} data-testid="new-note">
+          <Button type="button" onClick={startNewNote} data-testid="new-note">
             New note
           </Button>
         }

@@ -73,7 +73,27 @@ export async function captureAdminPasswordHash() {
 
 export async function truncateAll() {
   await db().query(
-    'TRUNCATE TABLE note_categories, note_tags, notes, categories, tags, users RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE note_categories, note_tags, notes, categories, note_types, tags, users RESTART IDENTITY CASCADE',
+  );
+}
+
+export async function insertSeedNoteTypes() {
+  await db().query(
+    `INSERT INTO note_types (name, slug, description, sort_order, created_at, updated_at)
+     VALUES
+       ('Standard', 'standard', 'General markdown note', 1, now(), now()),
+       ('Person', 'person', 'Thinker, author, or historical figure', 2, now(), now()),
+       ('Concept', 'concept', 'Philosophical or technical concept', 3, now(), now()),
+       ('Quote', 'quote', 'Short attributed quotation', 4, now(), now()),
+       ('Extract', 'extract', 'Longer passage or excerpt from a source', 5, now(), now()),
+       ('Image', 'image', 'Visual illustration or photograph note', 6, now(), now()),
+       ('Video', 'video', 'Video reference or embedded media note', 7, now(), now()),
+       ('Audio', 'audio', 'Audio recording, lecture, or podcast note', 8, now(), now()),
+       ('Code', 'code', 'Code snippet or technical implementation note', 9, now(), now()),
+       ('Web Bookmark', 'web-bookmark', 'Annotated link to a web resource', 10, now(), now()),
+       ('Chart', 'chart', 'Data chart or quantitative visual note', 11, now(), now()),
+       ('Equation', 'equation', 'Mathematical or logical formula note', 12, now(), now()),
+       ('Diagram', 'diagram', 'Structured schematic or conceptual diagram', 13, now(), now())`,
   );
 }
 
@@ -85,10 +105,11 @@ export async function insertSeedAdministrator() {
   );
 }
 
-/** The state every scenario starts from: empty, plus the guaranteed administrator. */
+/** The state every scenario starts from: empty, plus the guaranteed administrator & built-in note types. */
 export async function resetToSeededState() {
   await truncateAll();
   await insertSeedAdministrator();
+  await insertSeedNoteTypes();
 }
 
 export const seedAdminPassword = SEED_ADMIN_PASSWORD;

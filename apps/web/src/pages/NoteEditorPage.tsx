@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryList } from '@/components/CategoryList';
@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
 import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,13 +19,23 @@ import { Textarea } from '@/components/ui/textarea';
 
 export function NoteEditorPage(): JSX.Element {
   const { id } = useParams();
-  const noteId = Number(id);
+  const isNew = id === undefined;
+  const noteId = isNew ? undefined : Number(id);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data } = useQuery({ queryKey: ['note', noteId], queryFn: () => api.note(noteId) });
+  const { data } = useQuery({
+    queryKey: ['note', noteId],
+    queryFn: () => api.note(noteId!),
+    enabled: !isNew && noteId !== undefined,
+  });
   const { data: allCategories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.publicCategories(),
+  });
+  const { data: allNoteTypes } = useQuery({
+    queryKey: ['note-types'],
+    queryFn: () => api.publicNoteTypes(),
   });
   const groupedCategories = useMemo(
     () => groupCategories(allCategories?.items ?? []),
@@ -35,7 +46,18 @@ export function NoteEditorPage(): JSX.Element {
   const [text, setText] = useState('');
   const [tags, setTags] = useState('');
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
+  const [selectedNoteTypeId, setSelectedNoteTypeId] = useState<number | undefined>(undefined);
   const [error, setError] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (isNew && selectedNoteTypeId === undefined && allNoteTypes?.items.length) {
+      const standard =
+        allNoteTypes.items.find((nt) => nt.slug === 'standard') ?? allNoteTypes.items[0];
+      if (standard) {
+        setSelectedNoteTypeId(standard.id);
+      }
+    }
+  }, [isNew, selectedNoteTypeId, allNoteTypes?.items]);
 
   useEffect(() => {
     if (data) {
@@ -46,58 +68,80 @@ export function NoteEditorPage(): JSX.Element {
     }
   }, [data]);
 
-  function toggleCategory(id: number): void {
+  function toggleCategory(categoryId: number): void {
     setSelectedCategoryIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+      prev.includes(categoryId) ? prev.filter((item) => item !== categoryId) : [...prev, categoryId],
     );
   }
 
+  const parsedTags = () =>
+    tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag !== '');
+
   const save = useMutation({
-    mutationFn: () =>
-      api.updateNote(noteId, {
+    mutationFn: async () => {
+      if (isNew) {
+        return api.createNote({
+          title,
+          text,
+          noteTypeId: selectedNoteTypeId,
+          tags: parsedTags(),
+          categoryIds: selectedCategoryIds,
+        });
+      }
+      return api.updateNote(noteId!, {
         title,
         text,
-        tags: tags
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter((tag) => tag !== ''),
+        tags: parsedTags(),
         categoryIds: selectedCategoryIds,
-      }),
-    onSuccess: async () => {
+      });
+    },
+    onSuccess: async (saved) => {
       setError(undefined);
-      await queryClient.invalidateQueries({ queryKey: ['note', noteId] });
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
+      if (isNew) {
+        queryClient.setQueryData(['note', saved.id], saved);
+        navigate(`/notes/${saved.id}/edit`, { replace: true });
+      } else {
+        await queryClient.invalidateQueries({ queryKey: ['note', noteId] });
+      }
     },
     onError: (caught: unknown) =>
       setError(caught instanceof Error ? caught.message : 'Could not save'),
   });
 
   const requestPublication = useMutation({
-    mutationFn: () => api.requestPublication(noteId),
+    mutationFn: () => api.requestPublication(noteId!),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['note', noteId] });
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
     },
   });
 
-  if (!data) {
+  if (!isNew && !data) {
     return <Loading />;
   }
 
   return (
     <section data-testid="note-editor" className="space-y-6">
       <PageHeader
-        title="Edit note"
+        title={isNew ? 'New note' : 'Edit note'}
         description={
-          <>
-            This note is <PublicationBadge state={data.publicationState} data-testid="editor-state" />.
-          </>
+          isNew ? (
+            'Choose a note type and write your note. Once saved, the note type is fixed.'
+          ) : (
+            <>
+              This note is <PublicationBadge state={data!.publicationState} data-testid="editor-state" />.
+            </>
+          )
         }
       />
 
       {/* The design's mitigation for ADR-0005: warn before an edit knocks a
           published note out of the feed. */}
-      {data.publicationState === 'PUBLISHED' ? (
+      {!isNew && data?.publicationState === 'PUBLISHED' ? (
         <Alert role="status" data-testid="republish-warning">
           <AlertDescription>
             Saving a change to a published note takes it off the public feed until an administrator
@@ -106,7 +150,7 @@ export function NoteEditorPage(): JSX.Element {
         </Alert>
       ) : null}
 
-      {data.rejectionReason ? (
+      {!isNew && data?.rejectionReason ? (
         <Alert role="status" data-testid="rejection-reason">
           <AlertDescription>
             An administrator rejected this note: {data.rejectionReason}
@@ -116,14 +160,46 @@ export function NoteEditorPage(): JSX.Element {
 
       <Card>
         <CardContent className="grid gap-4">
-          <FormField label="Title" htmlFor="editor-title">
-            <Input
-              id="editor-title"
-              data-testid="editor-title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </FormField>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <FormField label="Title" htmlFor="editor-title">
+                <Input
+                  id="editor-title"
+                  data-testid="editor-title"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
+              </FormField>
+            </div>
+            <div>
+              {isNew ? (
+                <FormField label="Note type" htmlFor="editor-note-type-select">
+                  <select
+                    id="editor-note-type-select"
+                    data-testid="editor-note-type-select"
+                    value={selectedNoteTypeId ?? ''}
+                    onChange={(event) => setSelectedNoteTypeId(Number(event.target.value))}
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    {allNoteTypes?.items.map((nt) => (
+                      <option key={nt.id} value={nt.id}>
+                        {nt.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium">Note type</p>
+                  <div className="flex h-9 items-center">
+                    <Badge variant="secondary" data-testid="editor-note-type-fixed">
+                      {data!.noteType.name}
+                    </Badge>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
           <FormField label="Body (markdown)" htmlFor="editor-text">
             <Textarea
@@ -144,7 +220,9 @@ export function NoteEditorPage(): JSX.Element {
             />
           </FormField>
 
-          <TagList tags={data.tags} data-testid="editor-tag-list" itemTestId="editor-tag" />
+          {!isNew && data ? (
+            <TagList tags={data.tags} data-testid="editor-tag-list" itemTestId="editor-tag" />
+          ) : null}
 
           {groupedCategories.length > 0 ? (
             <div className="space-y-3" data-testid="editor-categories">
@@ -184,7 +262,7 @@ export function NoteEditorPage(): JSX.Element {
             </div>
           ) : null}
 
-          {data.categories.length > 0 ? (
+          {!isNew && data && data.categories.length > 0 ? (
             <CategoryList
               categories={data.categories}
               data-testid="editor-category-list"
@@ -196,7 +274,7 @@ export function NoteEditorPage(): JSX.Element {
           <Button type="button" data-testid="editor-save" onClick={() => save.mutate()}>
             Save
           </Button>
-          {data.publicationState === 'PRIVATE' ? (
+          {!isNew && data?.publicationState === 'PRIVATE' ? (
             <Button
               type="button"
               variant="outline"

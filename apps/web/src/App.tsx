@@ -17,6 +17,7 @@ import { TagsPage } from './pages/TagsPage';
 import { AdminNotesPage } from './pages/admin/AllNotesPage';
 import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
 import { ModerationPage } from './pages/admin/ModerationPage';
+import { AdminNoteTypesPage } from './pages/admin/NoteTypesPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
 import { useSession } from './session';
 
@@ -67,6 +68,14 @@ export function App(): JSX.Element {
           }
         />
         <Route
+          path="/notes/new"
+          element={
+            <RequireSession>
+              <NoteEditorPage />
+            </RequireSession>
+          }
+        />
+        <Route
           path="/notes/:id/edit"
           element={
             <RequireSession>
@@ -108,6 +117,14 @@ export function App(): JSX.Element {
           element={
             <RequireAdmin>
               <AdminCategoriesPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/note-types"
+          element={
+            <RequireAdmin>
+              <AdminNoteTypesPage />
             </RequireAdmin>
           }
         />

@@ -2,12 +2,14 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsEmpty,
   IsInt,
   IsOptional,
   IsString,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, TITLE_MAX_LENGTH } from '@notes/shared';
 
@@ -17,8 +19,17 @@ export class CreateNoteDto {
   @MaxLength(TITLE_MAX_LENGTH)
   title!: string;
 
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  abstract?: string | null;
+
   @IsString()
   text!: string;
+
+  @IsOptional()
+  @IsInt()
+  noteTypeId?: number;
 
   @IsOptional()
   @IsArray()
@@ -34,11 +45,19 @@ export class CreateNoteDto {
 }
 
 export class UpdateNoteDto {
+  @IsEmpty({ message: 'noteTypeId cannot be changed after creation' })
+  noteTypeId?: never;
+
   @IsOptional()
   @IsString()
   @MinLength(1, { message: 'A title is required' })
   @MaxLength(TITLE_MAX_LENGTH)
   title?: string;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  abstract?: string | null;
 
   @IsOptional()
   @IsString()
@@ -77,6 +96,10 @@ export class ListNotesQuery {
   @IsOptional()
   @IsString()
   category?: string;
+
+  @IsOptional()
+  @IsString()
+  noteType?: string;
 
   static clampLimit(limit: number | undefined): number {
     return Math.min(limit ?? DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT);

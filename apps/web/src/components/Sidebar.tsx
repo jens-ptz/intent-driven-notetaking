@@ -101,7 +101,7 @@ export function Sidebar({
         aria-hidden={!isOpen}
         data-testid="sidebar"
         data-state={isOpen ? 'open' : 'closed'}
-        className={`fixed top-14 bottom-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r bg-background shadow-lg transition-transform duration-300 motion-reduce:transition-none ${
+        className={`fixed top-14 bottom-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r bg-sidebar text-sidebar-foreground shadow-lg transition-transform duration-300 motion-reduce:transition-none lg:shadow-none ${
           isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
         }`}
       >
@@ -132,7 +132,7 @@ export function Sidebar({
                 onKeyDown={(event) => handleTabKeyDown(event, id)}
                 className={`-mb-px flex-1 rounded-t-md border px-3 py-2 text-sm font-medium transition-colors ${
                   selected
-                    ? 'border-border border-b-background bg-background text-foreground'
+                    ? 'border-border border-b-sidebar bg-sidebar text-primary'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
