@@ -19,6 +19,7 @@ import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
 import { ModerationPage } from './pages/admin/ModerationPage';
 import { AdminNoteTypesPage } from './pages/admin/NoteTypesPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
+import { FEATURES } from '@/lib/features';
 import { useSession } from './session';
 
 function RequireSession({ children }: { children: ReactNode }): JSX.Element {
@@ -83,8 +84,14 @@ export function App(): JSX.Element {
             </RequireSession>
           }
         />
-        <Route path="/categories" element={<CategoriesPage />} />
-        <Route path="/categories/:slug" element={<CategoryPage />} />
+        <Route
+          path="/categories"
+          element={FEATURES.categories ? <CategoriesPage /> : <Navigate to="/" replace />}
+        />
+        <Route
+          path="/categories/:slug"
+          element={FEATURES.categories ? <CategoryPage /> : <Navigate to="/" replace />}
+        />
         <Route path="/tags" element={<TagsPage />} />
         <Route path="/tags/:name" element={<TagPage />} />
         <Route path="/users/:userName" element={<OwnerPage />} />
@@ -115,9 +122,13 @@ export function App(): JSX.Element {
         <Route
           path="/admin/categories"
           element={
-            <RequireAdmin>
-              <AdminCategoriesPage />
-            </RequireAdmin>
+            FEATURES.categories ? (
+              <RequireAdmin>
+                <AdminCategoriesPage />
+              </RequireAdmin>
+            ) : (
+              <Navigate to="/" replace />
+            )
           }
         />
         <Route

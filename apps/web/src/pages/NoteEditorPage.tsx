@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
 import { TagTypeaheadInput } from '@/components/TagTypeaheadInput';
 import { groupCategories } from '@/lib/category-groups';
+import { FEATURES } from '@/lib/features';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,7 @@ export function NoteEditorPage(): JSX.Element {
   const { data: allCategories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.publicCategories(),
+    enabled: FEATURES.categories,
   });
   const { data: allNoteTypes } = useQuery({
     queryKey: ['note-types'],
@@ -181,7 +183,7 @@ export function NoteEditorPage(): JSX.Element {
           text,
           noteTypeId: selectedNoteTypeId,
           tags: nextTags,
-          categoryIds: selectedCategoryIds,
+          ...(FEATURES.categories ? { categoryIds: selectedCategoryIds } : {}),
         });
       }
       return api.updateNote(noteId!, {
@@ -189,7 +191,8 @@ export function NoteEditorPage(): JSX.Element {
         abstract: nextAbstract,
         text,
         tags: nextTags,
-        categoryIds: selectedCategoryIds,
+        // Omit categoryIds while Categories are hidden so existing links are preserved.
+        ...(FEATURES.categories ? { categoryIds: selectedCategoryIds } : {}),
       });
     },
     onSuccess: async (saved) => {
@@ -243,7 +246,7 @@ export function NoteEditorPage(): JSX.Element {
               <Badge
                 variant="outline"
                 data-testid="editor-dirty-indicator"
-                className="border-amber-500/60 bg-amber-50 text-amber-800"
+                className="border-amber-500/60 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
               >
                 Unsaved changes
               </Badge>
@@ -325,7 +328,7 @@ export function NoteEditorPage(): JSX.Element {
               <span
                 data-testid="editor-abstract-counter"
                 className={`text-xs tabular-nums ${
-                  charsLeft <= 15 ? 'font-medium text-amber-700' : 'text-muted-foreground'
+                  charsLeft <= 15 ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground'
                 }`}
               >
                 {charsLeft} left
@@ -342,13 +345,15 @@ export function NoteEditorPage(): JSX.Element {
             />
           </div>
 
-          {/* Row 3: Categories dropdown + Tags chip list with type-ahead */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CategoryDropdownPicker
-              groupedCategories={groupedCategories}
-              selectedIds={selectedCategoryIds}
-              onToggle={toggleCategory}
-            />
+          {/* Row 3: Categories dropdown (when enabled) + Tags chip list with type-ahead */}
+          <div className={FEATURES.categories ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4'}>
+            {FEATURES.categories ? (
+              <CategoryDropdownPicker
+                groupedCategories={groupedCategories}
+                selectedIds={selectedCategoryIds}
+                onToggle={toggleCategory}
+              />
+            ) : null}
             <TagTypeaheadInput
               tags={tags}
               onChange={setTags}

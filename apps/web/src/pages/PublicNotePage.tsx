@@ -9,6 +9,7 @@ import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { FEATURES } from '@/lib/features';
 import { formatNoteDate } from '@/lib/note-summary';
 
 export function PublicNotePage(): JSX.Element {
@@ -68,9 +69,9 @@ export function PublicNotePage(): JSX.Element {
           <Markdown>{data.text}</Markdown>
         </CardContent>
 
-        {data.categories.length > 0 || data.tags.length > 0 ? (
+        {(FEATURES.categories && data.categories.length > 0) || data.tags.length > 0 ? (
           <CardFooter className="flex flex-col items-start gap-3 border-t pt-5">
-            {data.categories.length > 0 ? (
+            {FEATURES.categories && data.categories.length > 0 ? (
               <CategoryList
                 categories={data.categories}
                 data-testid="note-categories"

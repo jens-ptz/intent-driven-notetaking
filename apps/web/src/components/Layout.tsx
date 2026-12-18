@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useSession } from '../session';
 import { Button } from '@/components/ui/button';
+import { FEATURES } from '@/lib/features';
 import { Sidebar } from './Sidebar';
+import { ThemeToggle } from './ThemeToggle';
 
 const DESKTOP_MEDIA = '(min-width: 1024px)';
 const SIDEBAR_STORAGE_KEY = 'sidebar-open';
@@ -38,7 +40,7 @@ function NavLink({
       asChild
       variant="ghost"
       size="sm"
-      className={`text-primary-foreground/90 hover:bg-white/15 hover:text-primary-foreground ${className ?? ''}`}
+      className={`text-header-foreground/90 hover:bg-white/15 hover:text-header-foreground ${className ?? ''}`}
     >
       <Link to={to} {...props}>
         {children}
@@ -57,7 +59,7 @@ function AdminNavLink({
       asChild
       variant="ghost"
       size="sm"
-      className="border border-white/20 bg-white/10 text-primary-foreground hover:bg-white/20 hover:text-primary-foreground"
+      className="border border-white/20 bg-white/10 text-header-foreground hover:bg-white/20 hover:text-header-foreground"
     >
       <Link to={to} {...props}>
         {children}
@@ -127,7 +129,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b border-primary/80 bg-primary text-primary-foreground shadow-sm">
+      <header className="sticky top-0 z-50 border-b border-header/80 bg-header text-header-foreground shadow-sm">
         <nav className="flex h-14 items-center gap-1 px-4">
           <button
             type="button"
@@ -137,7 +139,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
             data-testid="sidebar-toggle"
             data-state={isSidebarOpen ? 'open' : 'closed'}
             onClick={toggleSidebar}
-            className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-primary-foreground hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-header-foreground hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <span className="relative flex h-4 w-5 flex-col justify-between" aria-hidden="true">
               <span
@@ -160,13 +162,15 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
               />
             </span>
           </button>
-          <Link to="/" className="mr-3 text-base font-semibold tracking-tight text-primary-foreground">
+          <Link to="/" className="mr-3 text-base font-semibold tracking-tight text-header-foreground">
             Notes
           </Link>
           <NavLink to="/">Public feed</NavLink>
-          <NavLink to="/categories" data-testid="nav-categories">
-            Categories
-          </NavLink>
+          {FEATURES.categories ? (
+            <NavLink to="/categories" data-testid="nav-categories">
+              Categories
+            </NavLink>
+          ) : null}
           <NavLink to="/tags" data-testid="nav-tags">
             Tags
           </NavLink>
@@ -182,7 +186,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                   data-testid="nav-admin"
                   className="ml-2 flex items-center gap-1.5 border-l border-white/25 pl-3"
                 >
-                  <span className="text-[11px] font-semibold tracking-wider text-primary-foreground/70 uppercase">
+                  <span className="text-[11px] font-semibold tracking-wider text-header-foreground/70 uppercase">
                     Admin
                   </span>
                   <AdminNavLink to="/admin/moderation" data-testid="nav-admin-moderation">
@@ -194,34 +198,40 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                   <AdminNavLink to="/admin/notes" data-testid="nav-admin-notes">
                     All notes
                   </AdminNavLink>
-                  <AdminNavLink to="/admin/categories" data-testid="nav-admin-categories">
-                    Manage categories
-                  </AdminNavLink>
+                  {FEATURES.categories ? (
+                    <AdminNavLink to="/admin/categories" data-testid="nav-admin-categories">
+                      Manage categories
+                    </AdminNavLink>
+                  ) : null}
                   <AdminNavLink to="/admin/note-types" data-testid="nav-admin-note-types">
                     Note types
                   </AdminNavLink>
                 </span>
               ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="ml-auto border-white/30 bg-transparent text-primary-foreground hover:bg-white/15 hover:text-primary-foreground"
-                onClick={signOut}
-                data-testid="sign-out"
-              >
-                Sign out
-              </Button>
+              <span className="ml-auto flex items-center gap-2">
+                <ThemeToggle />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-white/30 bg-transparent text-header-foreground hover:bg-white/15 hover:text-header-foreground"
+                  onClick={signOut}
+                  data-testid="sign-out"
+                >
+                  Sign out
+                </Button>
+              </span>
             </>
           ) : (
-            <span className="ml-auto flex items-center gap-1.5">
+            <span className="ml-auto flex items-center gap-2">
+              <ThemeToggle />
               <NavLink to="/login" data-testid="nav-login">
                 Sign in
               </NavLink>
               <Button
                 asChild
                 size="sm"
-                className="bg-white text-primary hover:bg-white/90"
+                className="bg-white text-header hover:bg-white/90"
               >
                 <Link to="/register" data-testid="nav-register">
                   Register

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useMatch } from 'react-router-dom';
 import { api } from '../api/client';
 import { groupCategories } from '@/lib/category-groups';
+import { FEATURES } from '@/lib/features';
 import { SidebarTagPanel } from './SidebarTagPanel';
 
 type SidebarTab = 'categories' | 'tags';
@@ -30,7 +31,10 @@ export function Sidebar({
   const tagMatch = useMatch('/tags/:name');
   const currentCategorySlug = categoryMatch?.params.slug;
 
-  const [tab, setTab] = useState<SidebarTab>(() => (tagMatch ? 'tags' : readStoredTab()));
+  const [tab, setTab] = useState<SidebarTab>(() =>
+    !FEATURES.categories || tagMatch ? 'tags' : readStoredTab(),
+  );
+  const activeTab: SidebarTab = FEATURES.categories ? tab : 'tags';
 
   useEffect(() => {
     if (tagMatch) {
@@ -41,6 +45,7 @@ export function Sidebar({
   const { data: categories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.publicCategories(),
+    enabled: FEATURES.categories,
   });
 
   const groupedCategories = useMemo(
@@ -97,7 +102,7 @@ export function Sidebar({
 
       <aside
         id="sidebar"
-        aria-label="Browse categories and tags"
+        aria-label={FEATURES.categories ? 'Browse categories and tags' : 'Browse tags'}
         aria-hidden={!isOpen}
         data-testid="sidebar"
         data-state={isOpen ? 'open' : 'closed'}
@@ -105,44 +110,50 @@ export function Sidebar({
           isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
         }`}
       >
-        <div
-          role="tablist"
-          aria-label="Sidebar sections"
-          className="flex gap-1 border-b px-3 pt-3"
-          data-testid="sidebar-tabs"
-        >
-          {(
-            [
-              ['categories', 'Categories'],
-              ['tags', 'Tags'],
-            ] as const
-          ).map(([id, label]) => {
-            const selected = tab === id;
-            return (
-              <button
-                key={id}
-                id={`sidebar-tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`sidebar-panel-${id}`}
-                tabIndex={selected ? 0 : -1}
-                data-testid={`sidebar-tab-${id}`}
-                onClick={() => selectTab(id)}
-                onKeyDown={(event) => handleTabKeyDown(event, id)}
-                className={`-mb-px flex-1 rounded-t-md border px-3 py-2 text-sm font-medium transition-colors ${
-                  selected
-                    ? 'border-border border-b-sidebar bg-sidebar text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        {FEATURES.categories ? (
+          <div
+            role="tablist"
+            aria-label="Sidebar sections"
+            className="flex gap-1 border-b px-3 pt-3"
+            data-testid="sidebar-tabs"
+          >
+            {(
+              [
+                ['categories', 'Categories'],
+                ['tags', 'Tags'],
+              ] as const
+            ).map(([id, label]) => {
+              const selected = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  id={`sidebar-tab-${id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`sidebar-panel-${id}`}
+                  tabIndex={selected ? 0 : -1}
+                  data-testid={`sidebar-tab-${id}`}
+                  onClick={() => selectTab(id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, id)}
+                  className={`-mb-px flex-1 rounded-t-md border px-3 py-2 text-sm font-medium transition-colors ${
+                    selected
+                      ? 'border-border border-b-sidebar bg-sidebar text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="border-b px-4 py-3 text-sm font-semibold text-sidebar-foreground">
+            Tags
+          </div>
+        )}
 
-        {tab === 'categories' ? (
+        {activeTab === 'categories' ? (
           <nav
             id="sidebar-panel-categories"
             role="tabpanel"

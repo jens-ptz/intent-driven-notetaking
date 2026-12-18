@@ -126,7 +126,7 @@ export function TagTypeaheadInput({
                   event.stopPropagation();
                   removeTag(index);
                 }}
-                className="ml-0.5 rounded-full px-1 text-xs leading-none text-muted-foreground hover:bg-black/10 hover:text-foreground"
+                className="ml-0.5 rounded-full px-1 text-xs leading-none text-muted-foreground hover:bg-black/10 hover:text-foreground dark:hover:bg-white/15"
               >
                 ×
               </button>
