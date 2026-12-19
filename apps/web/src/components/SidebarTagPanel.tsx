@@ -16,6 +16,7 @@ const PAGE_SIZE = 20;
 export interface SidebarTagPanelProps {
   universe: Universe;
   selectedTags: readonly string[];
+  showSelectedTags?: boolean;
   onAddTag: (tag: string) => void;
   onRemoveTag: (tag: string) => void;
   onClearTags: () => void;
@@ -25,6 +26,7 @@ export interface SidebarTagPanelProps {
 export function SidebarTagPanel({
   universe,
   selectedTags,
+  showSelectedTags = true,
   onAddTag,
   onRemoveTag,
   onClearTags,
@@ -98,7 +100,7 @@ export function SidebarTagPanel({
 
   return (
     <div className="space-y-3 px-3 py-4" data-testid="sidebar-panel-tags">
-      {hasSelection ? (
+      {showSelectedTags && hasSelection ? (
         <section
           className="space-y-2 border-b pb-3"
           data-testid="sidebar-tag-selected"

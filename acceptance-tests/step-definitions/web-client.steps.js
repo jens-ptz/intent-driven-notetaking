@@ -1367,6 +1367,37 @@ When('the visitor opens {string} from the sidebar notes tab', async function (ti
   await sidebar.followNote(title);
 });
 
+When('the visitor opens {string} from the sidebar notes list', async function (title) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followNote(title);
+});
+
+Then(
+  'the desktop sidebar shows the notes list to the right of the tags list in a double-width menu',
+  async function () {
+    const { sidebar } = await browserPages(this);
+    const geom = await sidebar.desktopSplitGeometry();
+    assert.equal(geom.layout, 'split', `expected split layout, got ${geom.layout}`);
+    assert.ok(
+      geom.sidebarWidth >= 500 && geom.sidebarWidth <= 524,
+      `expected ~512px double-width sidebar, got ${geom.sidebarWidth}px`,
+    );
+    assert.ok(
+      geom.paddingLeft >= 500 && geom.paddingLeft <= 524,
+      `expected ~512px push padding, got ${geom.paddingLeft}px`,
+    );
+    assert.ok(geom.tagsBox && geom.notesBox, 'expected both tags and notes panels to be visible');
+    assert.ok(
+      geom.notesBox.x >= geom.tagsBox.x + geom.tagsBox.width - 2,
+      `expected notes panel (${geom.notesBox.x}) to the right of tags panel (${geom.tagsBox.x} + ${geom.tagsBox.width})`,
+    );
+    assert.ok(
+      Math.abs(geom.notesBox.y - geom.tagsBox.y) < 60,
+      `expected notes panel (${geom.notesBox.y}) alongside tags panel (${geom.tagsBox.y})`,
+    );
+  },
+);
+
 Then('{string} is marked as the current note in the sidebar', async function (title) {
   const { sidebar } = await browserPages(this);
   const link = sidebar.currentNoteLink(title);
@@ -1387,6 +1418,11 @@ Then('the sidebar notes list shows {int} notes with a show more control', async 
 });
 
 When('the visitor clicks show more in the sidebar notes tab', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showMoreNotes();
+});
+
+When('the visitor clicks show more in the sidebar notes list', async function () {
   const { sidebar } = await browserPages(this);
   await sidebar.showMoreNotes();
 });
@@ -1478,6 +1514,11 @@ When('{word} switches to the sidebar notes tab', async function (_person) {
 });
 
 When('{word} opens {string} from the private sidebar notes tab', async function (_person, title) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followPrivateNote(title);
+});
+
+When('{word} opens {string} from the private sidebar notes list', async function (_person, title) {
   const { sidebar } = await browserPages(this);
   await sidebar.followPrivateNote(title);
 });

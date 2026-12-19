@@ -344,7 +344,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
       <div
         data-testid="layout-content"
         className={`transition-[padding] duration-300 motion-reduce:transition-none ${
-          isDesktop && isSidebarOpen ? 'pl-64' : 'pl-0'
+          isDesktop && isSidebarOpen ? 'pl-[32rem]' : 'pl-0'
         }`}
       >
         <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8">{children}</main>

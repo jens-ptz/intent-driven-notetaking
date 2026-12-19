@@ -72,9 +72,20 @@ export async function captureAdminPasswordHash() {
 }
 
 export async function truncateAll() {
-  await db().query(
-    'TRUNCATE TABLE refresh_tokens, note_categories, note_tags, notes, categories, note_types, tags, users RESTART IDENTITY CASCADE',
-  );
+  const sql =
+    'TRUNCATE TABLE refresh_tokens, note_categories, note_tags, notes, categories, note_types, tags, users RESTART IDENTITY CASCADE';
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      await db().query(sql);
+      return;
+    } catch (error) {
+      if (error && error.code === '40P01' && attempt < 5) {
+        await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 
 export async function insertSeedNoteTypes() {

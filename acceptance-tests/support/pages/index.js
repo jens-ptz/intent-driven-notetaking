@@ -566,8 +566,34 @@ export class SidebarPage extends BasePage {
     if ((await notesTab.count()) > 0 && (await notesTab.getAttribute('aria-selected')) === 'true') {
       return 'notes';
     }
-    const tagsSelected = await this.testId('sidebar-tab-tags').getAttribute('aria-selected');
+    const tagsTab = this.testId('sidebar-tab-tags');
+    if ((await tagsTab.count()) === 0) {
+      return (await this.testId('sidebar-panel-tags').isVisible()) ? 'tags' : 'categories';
+    }
+    const tagsSelected = await tagsTab.getAttribute('aria-selected');
     return tagsSelected === 'true' ? 'tags' : 'categories';
+  }
+
+  async layout() {
+    return this.sidebar().getAttribute('data-layout');
+  }
+
+  async desktopSplitGeometry() {
+    await this.testId('sidebar-panel-tags').waitFor();
+    await this.testId('sidebar-panel-notes').waitFor();
+    const sidebarBox = await this.sidebar().boundingBox();
+    const tagsBox = await this.testId('sidebar-panel-tags').boundingBox();
+    const notesBox = await this.testId('sidebar-panel-notes').boundingBox();
+    const paddingLeft = await this.testId('layout-content').evaluate((el) =>
+      parseFloat(window.getComputedStyle(el).paddingLeft),
+    );
+    return {
+      layout: await this.layout(),
+      sidebarWidth: sidebarBox ? Math.round(sidebarBox.width) : 0,
+      paddingLeft: Math.round(paddingLeft),
+      tagsBox,
+      notesBox,
+    };
   }
 
   async categoryNames() {

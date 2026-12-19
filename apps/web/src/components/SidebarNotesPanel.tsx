@@ -29,6 +29,7 @@ export interface SidebarNotesPanelProps {
   universe: Universe;
   selectedTags: readonly string[];
   currentNoteId: number | undefined;
+  showSelectedTags?: boolean;
   onRemoveTag: (tag: string) => void;
   onClearTags: () => void;
   onNavigate: () => void;
@@ -38,6 +39,7 @@ export function SidebarNotesPanel({
   universe,
   selectedTags,
   currentNoteId,
+  showSelectedTags = true,
   onRemoveTag,
   onClearTags,
   onNavigate,
@@ -113,7 +115,7 @@ export function SidebarNotesPanel({
 
   return (
     <div className="space-y-3 px-3 py-4" data-testid="sidebar-panel-notes">
-      {hasTags ? (
+      {showSelectedTags && hasTags ? (
         <section
           className="space-y-2 border-b pb-3"
           data-testid="sidebar-notes-selected"
