@@ -49,3 +49,9 @@ Lang` will not match `rust-lang`. Run the value through `normalizeTag`
   result.
 - The archived design's "Migration Plan" names `pnpm --filter api prisma migrate
 deploy`; the real commands are `pnpm migrate` and `pnpm seed`.
+
+## jpe notes
+
+openspec propose. NoteList in side Menu
+there is a tab with notes in the sidemenu
+the notes have a switch for recent, favorit
