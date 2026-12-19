@@ -1,12 +1,21 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { ApiError } from './api/client';
 import { App } from './App';
 import { SessionProvider } from './session';
 import './styles.css';
 
+const clearExpiredSession = (error: unknown): void => {
+  if (error instanceof ApiError && error.status === 401) {
+    queryClient.setQueryData(['session'], null);
+  }
+};
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: clearExpiredSession }),
+  mutationCache: new MutationCache({ onError: clearExpiredSession }),
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 

@@ -103,7 +103,14 @@ export const api = {
     requestAll<PublicNoteView>(`/public/owners/${encodeURIComponent(userName)}/notes`),
   publicNote: (id: number) => request<PublicNoteView>('GET', `/public/notes/${id}`),
 
-  myNotes: () => requestAll<NoteView>('/notes'),
+  myNotes: (filter?: { noteType?: string }) => {
+    const params = new URLSearchParams();
+    if (filter?.noteType) {
+      params.set('noteType', filter.noteType);
+    }
+    const qs = params.toString();
+    return requestAll<NoteView>(`/notes${qs ? `?${qs}` : ''}`);
+  },
   note: (id: number) => request<NoteView>('GET', `/notes/${id}`),
   createNote: (body: {
     title: string;

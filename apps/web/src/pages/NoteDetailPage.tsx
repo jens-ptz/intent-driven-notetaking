@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useParams } from 'react-router-dom';
+import type { NoteView } from '@notes/shared';
+import { ApiError, api } from '../api/client';
+import { CategoryList } from '@/components/CategoryList';
+import { Loading } from '@/components/Loading';
+import { Markdown } from '@/components/Markdown';
+import { NoteActionsMenu } from '@/components/NoteActionsMenu';
+import { PublicationBadge } from '@/components/PublicationBadge';
+import { TagList } from '@/components/TagList';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { FEATURES } from '@/lib/features';
+import { formatDuplicateTitle } from '@/lib/note-actions';
+import { formatNoteDate } from '@/lib/note-summary';
+
+export function NoteDetailPage(): JSX.Element {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const noteId = Number(id);
+  const isValidId = Number.isInteger(noteId) && noteId > 0;
+  const [actionError, setActionError] = useState<string | undefined>();
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ['note', noteId],
+    queryFn: () => api.note(noteId),
+    enabled: isValidId,
+  });
+
+  function handleError(caught: unknown, fallback: string): void {
+    setActionError(caught instanceof Error ? caught.message : fallback);
+  }
+
+  const duplicate = useMutation({
+    mutationFn: (note: NoteView) =>
+      api.createNote({
+        title: formatDuplicateTitle(note.title),
+        abstract: note.abstract,
+        text: note.text,
+        noteTypeId: note.noteType.id,
+        tags: note.tags.map((tag) => tag.name),
+        categoryIds: note.categories.map((category) => category.id),
+      }),
+    onMutate: () => setActionError(undefined),
+    onSuccess: async (created) => {
+      queryClient.setQueryData(['note', created.id], created);
+      await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
+      navigate(`/notes/${created.id}/edit`);
+    },
+    onError: (caught) => handleError(caught, 'Could not duplicate note'),
+  });
+
+  const requestPublication = useMutation({
+    mutationFn: () => api.requestPublication(noteId),
+    onMutate: () => setActionError(undefined),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['note', noteId] }),
+        queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
+      ]);
+    },
+    onError: (caught) => handleError(caught, 'Could not request publication'),
+  });
+
+  const withdraw = useMutation({
+    mutationFn: () => api.withdraw(noteId),
+    onMutate: () => setActionError(undefined),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['note', noteId] }),
+        queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
+      ]);
+    },
+    onError: (caught) => handleError(caught, 'Could not withdraw note'),
+  });
+
+  const remove = useMutation({
+    mutationFn: () => api.deleteNote(noteId),
+    onMutate: () => setActionError(undefined),
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: ['note', noteId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
+      ]);
+      navigate('/notes');
+    },
+    onError: (caught) => handleError(caught, 'Could not delete note'),
+  });
+
+  if (isValidId && isLoading) {
+    return <Loading />;
+  }
+
+  if (!isValidId || (isError && error instanceof ApiError && error.status === 404)) {
+    return (
+      <Alert role="status" data-testid="note-missing">
+        <AlertDescription>That note does not exist.</AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (isError || !data) {
+    if (error instanceof ApiError && error.status === 401) {
+      return <Loading />;
+    }
+    return (
+      <Alert variant="destructive" data-testid="note-detail-error">
+        <AlertDescription>
+          {error instanceof Error ? error.message : 'Could not load that note.'}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  const busy =
+    duplicate.isPending || requestPublication.isPending || withdraw.isPending || remove.isPending;
+
+  return (
+    <article data-testid="owner-note">
+      <Card>
+        <CardHeader className="space-y-1.5 border-b pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
+              {data.title}
+            </h1>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <PublicationBadge state={data.publicationState} data-testid="note-state" />
+              <Badge variant="outline" data-testid="note-type" className="shrink-0">
+                {data.noteType.name}
+              </Badge>
+            </div>
+          </div>
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <span>
+              Updated{' '}
+              <time dateTime={data.updatedAt} data-testid="note-updated">
+                {formatNoteDate(data.updatedAt)}
+              </time>
+            </span>
+          </p>
+        </CardHeader>
+
+        <CardContent className="space-y-6">
+          {actionError ? (
+            <Alert variant="destructive" data-testid="note-detail-error">
+              <AlertDescription>{actionError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          {data.rejectionReason ? (
+            <Alert role="status" data-testid="rejection-reason">
+              <AlertDescription>
+                An administrator rejected this note: {data.rejectionReason}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {data.abstract && data.abstract.trim().length > 0 ? (
+            <div
+              data-testid="note-abstract"
+              className="rounded-r-md border-l-2 border-primary/50 bg-background/70 py-2.5 pr-4 pl-4 text-base text-muted-foreground [&_p]:m-0"
+            >
+              <Markdown>{data.abstract}</Markdown>
+            </div>
+          ) : null}
+
+          <Markdown>{data.text}</Markdown>
+        </CardContent>
+
+        <CardFooter className="flex items-end justify-between gap-3 border-t pt-5">
+          <div className="flex min-w-0 flex-col items-start gap-3">
+            {FEATURES.categories && data.categories.length > 0 ? (
+              <CategoryList
+                categories={data.categories}
+                data-testid="note-categories"
+                itemTestId="note-category"
+                linked
+              />
+            ) : null}
+            {data.tags.length > 0 ? (
+              <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
+            ) : null}
+          </div>
+          <div className="shrink-0">
+            <NoteActionsMenu
+              noteTitle={data.title}
+              publicationState={data.publicationState}
+              triggerTestId="note-detail-actions"
+              busy={busy}
+              onEdit={() => navigate(`/notes/${data.id}/edit`)}
+              onDuplicate={() => duplicate.mutate(data)}
+              onRequestPublication={() => requestPublication.mutate()}
+              onWithdraw={() => withdraw.mutate()}
+              onDelete={() => remove.mutate()}
+            />
+          </div>
+        </CardFooter>
+      </Card>
+    </article>
+  );
+}

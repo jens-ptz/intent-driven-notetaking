@@ -173,12 +173,20 @@ When('{word} opens her note list', async function (person) {
 
 Then('{string} is shown as private', async function (title) {
   const { noteList } = await browserPages(this);
+  await noteList.waitForState(title, 'private');
   assert.match(await noteList.stateOf(title), /private/);
 });
 
 Then('{string} is shown as published', async function (title) {
   const { noteList } = await browserPages(this);
+  await noteList.waitForState(title, 'published');
   assert.match(await noteList.stateOf(title), /published/);
+});
+
+Then('{string} is shown as pending publication', async function (title) {
+  const { noteList } = await browserPages(this);
+  await noteList.waitForState(title, 'pending publication');
+  assert.match(await noteList.stateOf(title), /pending publication/);
 });
 
 When('{word} deletes it from her note list', async function (person) {
@@ -1165,4 +1173,223 @@ Then('the public note page shows the abstract {string}', async function (expecte
   const abstract = this.page.getByTestId('note-abstract');
   await abstract.waitFor();
   assert.equal((await abstract.textContent())?.trim(), expected);
+});
+
+// --- clickable cards, my notes actions, and owner detail view ---------------
+
+Given(
+  '{word} owns a private note titled {string} of type {string}',
+  async function (person, title, slugOrName) {
+    this.lastActor = person;
+    const { response, body } = await this.anonymous('GET', '/public/note-types');
+    assert.equal(response.status, 200, JSON.stringify(body));
+    const needle = slugOrName.toLowerCase();
+    const match = body.items.find(
+      (nt) => nt.slug.toLowerCase() === needle || nt.name.toLowerCase() === needle,
+    );
+    assert.ok(match, `note type "${slugOrName}" not found`);
+    await createNote(this, person, title, { noteTypeId: match.id });
+  },
+);
+
+When('the visitor clicks the card body of {string}', async function (title) {
+  const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
+  await card.waitFor();
+  await card.getByTestId('feed-item-summary').click();
+  await this.page.getByTestId('public-note').waitFor();
+});
+
+Then('the public note page for {string} is shown', async function (title) {
+  const { publicNote } = await browserPages(this);
+  await this.page.getByTestId('public-note').waitFor();
+  assert.equal((await publicNote.title())?.trim(), title);
+});
+
+When('{word} switches her note list view to {string}', async function (_person, mode) {
+  const { noteList } = await browserPages(this);
+  await noteList.switchViewMode(mode);
+});
+
+Then('her note list view is in {string} mode', async function (expectedMode) {
+  const { noteList } = await browserPages(this);
+  assert.equal(await noteList.viewMode(), expectedMode);
+});
+
+When('{word} filters her note list by note type {string}', async function (_person, label) {
+  const { noteList } = await browserPages(this);
+  await noteList.filterByNoteType(label);
+});
+
+Then('her note list shows only {string}', async function (expectedTitle) {
+  await this.page.waitForFunction((title) => {
+    const els = [...document.querySelectorAll('[data-testid="note-row-title"]')];
+    return els.length === 1 && els[0].textContent?.trim() === title;
+  }, expectedTitle);
+  const { noteList } = await browserPages(this);
+  assert.deepEqual(
+    (await noteList.titles()).map((t) => t.trim()),
+    [expectedTitle],
+  );
+});
+
+When('{word} clicks the card of {string}', async function (_person, title) {
+  const { noteList } = await browserPages(this);
+  await noteList.openCard(title);
+});
+
+Then('the owner note detail page for {string} is shown', async function (title) {
+  const { noteDetail } = await browserPages(this);
+  await this.page.getByTestId('owner-note').waitFor();
+  assert.equal((await noteDetail.title())?.trim(), title);
+});
+
+When('{word} chooses {string} from the action menu of {string}', async function (_person, action, title) {
+  const { noteList } = await browserPages(this);
+  await noteList.chooseAction(title, action);
+});
+
+Then('the note editor for {string} is shown', async function (expectedTitle) {
+  await this.page.getByTestId('note-editor').waitFor();
+  await this.page.waitForFunction(
+    (title) => {
+      const input = document.querySelector('[data-testid="editor-title"]');
+      return input instanceof HTMLInputElement && input.value === title;
+    },
+    expectedTitle,
+  );
+  assert.equal(await this.page.getByTestId('editor-title').inputValue(), expectedTitle);
+});
+
+When('{word} opens the owner note detail page for {string}', async function (person, title) {
+  await signInBrowser(this, person);
+  const { noteDetail } = await browserPages(this);
+  await noteDetail.openById(noteId(this, title));
+});
+
+Then('the owner note detail page shows {string} as private', async function (title) {
+  const { noteDetail } = await browserPages(this);
+  await this.page.getByTestId('owner-note').waitFor();
+  assert.equal((await noteDetail.title())?.trim(), title);
+  await noteDetail.state().filter({ hasText: 'private' }).waitFor();
+});
+
+Then('the owner note detail page shows the abstract {string}', async function (expected) {
+  const { noteDetail } = await browserPages(this);
+  await noteDetail.abstract().waitFor();
+  assert.equal((await noteDetail.abstract().textContent())?.trim(), expected);
+});
+
+When('{word} chooses {string} from the detail action menu', async function (_person, action) {
+  const { noteDetail } = await browserPages(this);
+  await noteDetail.chooseAction(action);
+});
+
+Then('the editor shows the abstract {string}', async function (expected) {
+  const input = this.page.getByTestId('editor-abstract');
+  await input.waitFor();
+  assert.equal(await input.inputValue(), expected);
+});
+
+Then('the editor shows the note as private', async function () {
+  const state = this.page.getByTestId('editor-state');
+  await state.filter({ hasText: 'private' }).waitFor();
+});
+
+// --- sidebar notes tab ------------------------------------------------------
+
+Given('{int} published notes exist', async function (total) {
+  for (let i = 1; i <= total; i += 1) {
+    const title = `Published note ${String(i).padStart(2, '0')}`;
+    await createNote(this, 'Priya', title);
+    await publishNote(this, 'Priya', title);
+  }
+});
+
+When('the visitor switches to the sidebar notes tab', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.openNotesTab();
+});
+
+When('the visitor filters sidebar notes by {string}', async function (query) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.filterNotes(query);
+});
+
+Then('the sidebar notes list shows {string} and {string}', async function (first, second) {
+  const { sidebar } = await browserPages(this);
+  await this.page.locator(`[data-testid="sidebar-note-item"][data-title="${first}"]`).waitFor();
+  await this.page.locator(`[data-testid="sidebar-note-item"][data-title="${second}"]`).waitFor();
+  const titles = (await sidebar.noteTitles()).map((t) => t.trim());
+  assert.ok(titles.includes(first), `expected "${first}" in ${JSON.stringify(titles)}`);
+  assert.ok(titles.includes(second), `expected "${second}" in ${JSON.stringify(titles)}`);
+});
+
+Then('the sidebar notes list still shows {string} and {string}', async function (first, second) {
+  const { sidebar } = await browserPages(this);
+  await this.page.locator(`[data-testid="sidebar-note-item"][data-title="${first}"]`).waitFor();
+  await this.page.locator(`[data-testid="sidebar-note-item"][data-title="${second}"]`).waitFor();
+  const titles = (await sidebar.noteTitles()).map((t) => t.trim());
+  assert.ok(titles.includes(first), `expected "${first}" in ${JSON.stringify(titles)}`);
+  assert.ok(titles.includes(second), `expected "${second}" in ${JSON.stringify(titles)}`);
+});
+
+Then('the sidebar notes list shows {string}', async function (title) {
+  const { sidebar } = await browserPages(this);
+  await this.page.locator(`[data-testid="sidebar-note-item"][data-title="${title}"]`).waitFor();
+  const titles = (await sidebar.noteTitles()).map((t) => t.trim());
+  assert.ok(titles.includes(title), `expected "${title}" in ${JSON.stringify(titles)}`);
+});
+
+Then('the sidebar notes list does not show {string}', async function (title) {
+  const { sidebar } = await browserPages(this);
+  await this.page
+    .locator(`[data-testid="sidebar-note-item"][data-title="${title}"]`)
+    .waitFor({ state: 'detached' });
+  const titles = (await sidebar.noteTitles()).map((t) => t.trim());
+  assert.ok(!titles.includes(title), `did not expect "${title}" in ${JSON.stringify(titles)}`);
+});
+
+Then('the sidebar notes list reports no matching notes', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.noNoteMatch().waitFor();
+  assert.ok(await sidebar.noNoteMatch().isVisible());
+});
+
+When('the visitor opens {string} from the sidebar notes tab', async function (title) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followNote(title);
+});
+
+Then('{string} is marked as the current note in the sidebar', async function (title) {
+  const { sidebar } = await browserPages(this);
+  const link = sidebar.currentNoteLink(title);
+  await link.waitFor();
+  assert.ok(await link.isVisible());
+});
+
+When('the visitor clears selected tags in the sidebar notes tab', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.clearNotesTags();
+});
+
+Then('the sidebar notes list shows {int} notes with a show more control', async function (count) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showMoreNotesButton().waitFor();
+  const titles = await sidebar.noteTitles();
+  assert.equal(titles.length, count, `expected ${count} notes, saw ${titles.length}`);
+});
+
+When('the visitor clicks show more in the sidebar notes tab', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showMoreNotes();
+});
+
+Then('the sidebar notes list shows {int} notes', async function (count) {
+  const { sidebar } = await browserPages(this);
+  await this.page.waitForFunction(
+    (expected) => document.querySelectorAll('[data-testid="sidebar-note-item"]').length === expected,
+    count,
+  );
+  const titles = await sidebar.noteTitles();
+  assert.equal(titles.length, count);
 });

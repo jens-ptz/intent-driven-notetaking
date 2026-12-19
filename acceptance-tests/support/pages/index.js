@@ -297,18 +297,80 @@ export class NoteListPage extends BasePage {
     return this.row(title).getByTestId('note-row-state').textContent();
   }
 
+  async waitForState(title, expectedText) {
+    await this.row(title).getByTestId('note-row-state').filter({ hasText: expectedText }).waitFor();
+  }
+
+  async chooseAction(title, label) {
+    const row = this.row(title);
+    await row.waitFor();
+    await row.getByTestId('note-row-actions').click();
+    const menu = row.getByTestId('note-actions-menu');
+    await menu.waitFor();
+    await menu.getByRole('menuitem', { name: label, exact: true }).click();
+  }
+
   async delete(title) {
-    await this.row(title).getByTestId('note-row-delete').click();
+    await this.chooseAction(title, 'Delete');
     await this.row(title).waitFor({ state: 'detached' });
   }
 
   async openEditor(title) {
-    await this.row(title).getByTestId('note-row-title').click();
+    await this.chooseAction(title, 'Edit');
     await this.testId('note-editor').waitFor();
+  }
+
+  async openCard(title) {
+    const row = this.row(title);
+    await row.waitFor();
+    await row.getByTestId('note-row-updated').click();
+    await this.testId('owner-note').waitFor();
+  }
+
+  async switchViewMode(mode) {
+    await this.testId(`view-mode-${mode}`).click();
+  }
+
+  async viewMode() {
+    const list = this.testId('my-notes-list');
+    await list.waitFor();
+    return list.getAttribute('data-view-mode');
+  }
+
+  async filterByNoteType(label) {
+    const select = this.testId('my-notes-type-filter');
+    await select.waitFor();
+    await select.selectOption({ label });
   }
 
   isOffered() {
     return this.testId('nav-my-notes').isVisible();
+  }
+}
+
+export class NoteDetailPage extends BasePage {
+  async openById(id) {
+    await this.goto(`/notes/${id}`);
+    await this.testId('owner-note').waitFor();
+  }
+
+  async title() {
+    return this.testId('note-title').textContent();
+  }
+
+  state() {
+    return this.testId('note-state');
+  }
+
+  abstract() {
+    return this.testId('note-abstract');
+  }
+
+  async chooseAction(label) {
+    await this.testId('note-detail-actions').click();
+    const menu = this.testId('note-actions-menu');
+    await menu.waitFor();
+    await menu.getByRole('menuitem', { name: label, exact: true }).click();
   }
 }
 
@@ -494,7 +556,16 @@ export class SidebarPage extends BasePage {
     await this.testId('sidebar-panel-categories').waitFor();
   }
 
+  async openNotesTab() {
+    await this.testId('sidebar-tab-notes').click();
+    await this.testId('sidebar-panel-notes').waitFor();
+  }
+
   async activeTab() {
+    const notesTab = this.testId('sidebar-tab-notes');
+    if ((await notesTab.count()) > 0 && (await notesTab.getAttribute('aria-selected')) === 'true') {
+      return 'notes';
+    }
     const tagsSelected = await this.testId('sidebar-tab-tags').getAttribute('aria-selected');
     return tagsSelected === 'true' ? 'tags' : 'categories';
   }
@@ -582,6 +653,44 @@ export class SidebarPage extends BasePage {
   async clearAllTags() {
     await this.testId('sidebar-tag-clear').click();
   }
+
+  async noteTitles() {
+    await this.testId('sidebar-panel-notes').waitFor();
+    return this.testId('sidebar-note-title').allTextContents();
+  }
+
+  async filterNotes(text) {
+    await this.testId('sidebar-note-filter').fill(text);
+  }
+
+  async followNote(title) {
+    await this.page
+      .locator(`[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"]`)
+      .click();
+    await this.testId('public-note').waitFor();
+  }
+
+  async showMoreNotes() {
+    await this.testId('sidebar-note-more').click();
+  }
+
+  showMoreNotesButton() {
+    return this.testId('sidebar-note-more');
+  }
+
+  noNoteMatch() {
+    return this.testId('sidebar-note-no-match');
+  }
+
+  async clearNotesTags() {
+    await this.testId('sidebar-notes-clear').click();
+  }
+
+  currentNoteLink(title) {
+    return this.page.locator(
+      `[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"][aria-current="page"]`,
+    );
+  }
 }
 
 export function pagesFor(page) {
@@ -591,6 +700,7 @@ export function pagesFor(page) {
     signIn: new SignInPage(page),
     register: new RegisterPage(page),
     noteList: new NoteListPage(page),
+    noteDetail: new NoteDetailPage(page),
     editor: new NoteEditorPage(page),
     admin: new AdminPage(page),
     owner: new OwnerPage(page),

@@ -1,23 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import { cooccurringTags, parseSelectedTags, tagCombinationPath } from '@/lib/tag-selection';
+import { cooccurringTags, tagCombinationPath } from '@/lib/tag-selection';
 import { Input } from '@/components/ui/input';
 
 const PAGE_SIZE = 20;
 
-export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX.Element {
-  const match = useMatch('/tags/:name');
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+export interface SidebarTagPanelProps {
+  selectedTags: readonly string[];
+  onAddTag: (tag: string) => void;
+  onRemoveTag: (tag: string) => void;
+  onClearTags: () => void;
+  onNavigate: () => void;
+}
 
-  const selectedTags = useMemo(
-    () => parseSelectedTags(match?.params.name, searchParams),
-    [match?.params.name, searchParams],
-  );
+export function SidebarTagPanel({
+  selectedTags,
+  onAddTag,
+  onRemoveTag,
+  onClearTags,
+  onNavigate,
+}: SidebarTagPanelProps): JSX.Element {
   const selectionKey = selectedTags.join(',');
-  const isTagPage = selectedTags.length > 0;
+  const hasSelection = selectedTags.length > 0;
 
   const [query, setQuery] = useState('');
   const [pages, setPages] = useState(1);
@@ -30,23 +36,23 @@ export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX
   const { data: publicTags } = useQuery({
     queryKey: ['tags'],
     queryFn: () => api.publicTags(),
-    enabled: !isTagPage,
+    enabled: !hasSelection,
   });
 
   const { data: matchedNotes } = useQuery({
     queryKey: ['public-feed', 'tags', selectionKey],
-    queryFn: () => api.publicFeed({ tags: selectedTags }),
-    enabled: isTagPage,
+    queryFn: () => api.publicFeed({ tags: [...selectedTags] }),
+    enabled: hasSelection,
   });
 
   const available = useMemo(() => {
-    if (isTagPage) {
+    if (hasSelection) {
       return cooccurringTags(matchedNotes?.items ?? [], selectedTags);
     }
     return [...(publicTags?.items ?? [])]
       .map((tag) => ({ name: tag.name, noteCount: tag.noteCount ?? 0 }))
       .sort((a, b) => b.noteCount - a.noteCount || a.name.localeCompare(b.name));
-  }, [isTagPage, matchedNotes?.items, selectedTags, publicTags?.items]);
+  }, [hasSelection, matchedNotes?.items, selectedTags, publicTags?.items]);
 
   const trimmedQuery = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -59,24 +65,6 @@ export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX
   const visible = trimmedQuery ? filtered : filtered.slice(0, PAGE_SIZE * pages);
   const hasMore = !trimmedQuery && filtered.length > visible.length;
 
-  function selectTag(tagName: string): void {
-    if (isTagPage) {
-      navigate(tagCombinationPath([...selectedTags, tagName]));
-    } else {
-      navigate(tagCombinationPath([tagName]));
-      onNavigate();
-    }
-  }
-
-  function removeChip(tagName: string): void {
-    const remaining = selectedTags.filter((tag) => tag !== tagName);
-    navigate(tagCombinationPath(remaining));
-  }
-
-  function clearAll(): void {
-    navigate('/tags');
-  }
-
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key !== 'Enter') {
       return;
@@ -86,12 +74,12 @@ export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX
     if (!trimmedQuery || !first) {
       return;
     }
-    selectTag(first.name);
+    onAddTag(first.name);
   }
 
   return (
     <div className="space-y-3 px-3 py-4" data-testid="sidebar-panel-tags">
-      {isTagPage ? (
+      {hasSelection ? (
         <section
           className="space-y-2 border-b pb-3"
           data-testid="sidebar-tag-selected"
@@ -109,7 +97,7 @@ export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX
                   aria-label={`Remove tag ${tag}`}
                   data-testid="sidebar-tag-chip"
                   data-tag={tag}
-                  onClick={() => removeChip(tag)}
+                  onClick={() => onRemoveTag(tag)}
                   className="inline-flex items-center gap-1.5 rounded-full border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80"
                 >
                   <span>{tag}</span>
@@ -121,7 +109,7 @@ export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX
           <button
             type="button"
             data-testid="sidebar-tag-clear"
-            onClick={clearAll}
+            onClick={onClearTags}
             className="px-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             Clear all
@@ -158,11 +146,11 @@ export function SidebarTagPanel({ onNavigate }: { onNavigate: () => void }): JSX
       <ul className="space-y-0.5" data-testid="sidebar-tag-list">
         {visible.map((tag) => (
           <li key={tag.name} data-testid="sidebar-tag-item" data-tag={tag.name}>
-            {isTagPage ? (
+            {hasSelection ? (
               <button
                 type="button"
                 data-testid="sidebar-tag-link"
-                onClick={() => selectTag(tag.name)}
+                onClick={() => onAddTag(tag.name)}
                 className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-foreground/85 hover:bg-accent hover:text-accent-foreground"
               >
                 <span className="truncate" data-testid="sidebar-tag-name">

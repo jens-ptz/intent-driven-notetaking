@@ -38,6 +38,14 @@ Given('{word} owns a private note titled {string}', async function (person, titl
   await createNote(this, person, title);
 });
 
+Given(
+  '{word} owns a private note titled {string} with abstract {string}',
+  async function (person, title, abstract) {
+    this.lastActor = person;
+    await createNote(this, person, title, { abstract });
+  },
+);
+
 Given('{word} owns a published note titled {string}', async function (person, title) {
   await createNote(this, person, title);
   await publishNote(this, person, title);

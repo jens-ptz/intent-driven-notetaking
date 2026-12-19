@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { LoginPage } from './pages/LoginPage';
+import { NoteDetailPage } from './pages/NoteDetailPage';
 import { NoteEditorPage } from './pages/NoteEditorPage';
 import { NoteListPage } from './pages/NoteListPage';
 import { PublicFeedPage } from './pages/PublicFeedPage';
@@ -73,6 +74,14 @@ export function App(): JSX.Element {
           element={
             <RequireSession>
               <NoteEditorPage />
+            </RequireSession>
+          }
+        />
+        <Route
+          path="/notes/:id"
+          element={
+            <RequireSession>
+              <NoteDetailPage />
             </RequireSession>
           }
         />
