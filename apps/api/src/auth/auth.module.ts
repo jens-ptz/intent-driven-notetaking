@@ -5,6 +5,7 @@ import { UsersRepository } from '../users/users.repository';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { RefreshTokensRepository } from './refresh-tokens.repository';
 
 @Global()
 @Module({
@@ -24,8 +25,9 @@ import { AuthService } from './auth.service';
     AuthService,
     AuthGuard,
     UsersRepository,
+    RefreshTokensRepository,
     { provide: APP_CONFIG, useFactory: loadConfig },
   ],
-  exports: [AuthService, AuthGuard, UsersRepository, APP_CONFIG, JwtModule],
+  exports: [AuthService, AuthGuard, UsersRepository, RefreshTokensRepository, APP_CONFIG, JwtModule],
 })
 export class AuthModule {}

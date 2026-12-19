@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { Role, User } from '@prisma/client';
 import { ERROR_CODES, type UserProfile } from '@notes/shared';
 import { AuthService } from '../auth/auth.service';
+import { RefreshTokensRepository } from '../auth/refresh-tokens.repository';
 import type { RegisterDto, UpdateProfileDto } from './dto';
 import { UsersRepository } from './users.repository';
 
@@ -10,6 +11,7 @@ export class UsersService {
   constructor(
     private readonly users: UsersRepository,
     private readonly auth: AuthService,
+    private readonly refreshTokens: RefreshTokensRepository,
   ) {}
 
   /** Never returns the password hash; callers get this shape or nothing. */
@@ -78,5 +80,6 @@ export class UsersService {
 
   async deleteOwnAccount(id: number): Promise<void> {
     await this.users.softDeleteWithNotes(id);
+    await this.refreshTokens.revokeAllForUser(id);
   }
 }

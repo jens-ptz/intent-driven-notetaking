@@ -10,6 +10,7 @@ export interface AppConfig {
   webOrigin: string;
   jwtSecret: string;
   jwtExpiresIn: string;
+  refreshTokenTtlDays: number;
   cookieSecure: boolean;
 }
 
@@ -21,13 +22,26 @@ function required(name: string): string {
   return value;
 }
 
+function positiveInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`Environment variable ${name} must be a positive integer`);
+  }
+  return parsed;
+}
+
 export function loadConfig(): AppConfig {
   return {
     port: Number(process.env.API_PORT ?? 3000),
     databaseUrl: required('DATABASE_URL'),
     webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:5273',
     jwtSecret: required('JWT_SECRET'),
-    jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '2h',
+    refreshTokenTtlDays: positiveInt('REFRESH_TOKEN_TTL_DAYS', 30),
     cookieSecure: process.env.COOKIE_SECURE === '1',
   };
 }

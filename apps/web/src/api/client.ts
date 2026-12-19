@@ -29,15 +29,47 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+const SKIP_REFRESH_PATHS = new Set(['/auth/login', '/auth/logout', '/auth/refresh']);
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+function tryRefresh(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  refreshInFlight = fetch(`${BASE}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'same-origin',
+  })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  allowRefresh = true,
+): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
     method,
-    // The session lives in an httpOnly cookie, so it travels here and nowhere
-    // else - no token is ever handed to page scripts (ADR-0002).
+    // Session cookies are httpOnly, so they travel automatically and never
+    // reach page scripts (ADR-0009).
     credentials: 'same-origin',
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+
+  if (response.status === 401 && allowRefresh && !SKIP_REFRESH_PATHS.has(path)) {
+    const refreshed = await tryRefresh();
+    if (refreshed) {
+      return request<T>(method, path, body, false);
+    }
+  }
 
   if (response.status === 204) {
     return undefined as T;

@@ -3,7 +3,7 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import { ADMIN, ensureSignedIn, registerAndSignIn } from '../support/actors.js';
 import { API_BASE_URL } from '../support/config.js';
 import { browserPages } from '../support/browser-session.js';
-import { startDatabase, stopDatabase } from '../support/database.js';
+import { db, startDatabase, stopDatabase } from '../support/database.js';
 
 Given('no one is signed in', function () {
   this.jars.clear();
@@ -135,6 +135,49 @@ Then('the request is refused as unauthenticated', function () {
 Then('the request is refused because the account is banned', function () {
   assert.equal(this.lastResponse.status, 403, JSON.stringify(this.lastBody));
   assert.equal(this.lastBody.code, 'ACCOUNT_BANNED', JSON.stringify(this.lastBody));
+});
+
+// --- refresh tokens ---------------------------------------------------------
+
+When('{word} saves her refresh token cookie', function (person) {
+  const token = this.jarFor(person).get('refresh_token');
+  assert.ok(token, `expected refresh_token cookie for ${person}`);
+  this.savedRefreshToken = token;
+});
+
+When('{word} saves her refresh token cookie and signs out', async function (person) {
+  const token = this.jarFor(person).get('refresh_token');
+  assert.ok(token, `expected refresh_token cookie for ${person}`);
+  this.savedRefreshToken = token;
+  await this.post(person, '/auth/logout');
+});
+
+When('{word} drops her access token cookie', function (person) {
+  this.jarFor(person).delete('access_token');
+});
+
+Given("{word}'s refresh token has expired", async function (person) {
+  const account = this.people.get(person);
+  assert.ok(account, `unknown person ${person}`);
+  await db().query(
+    `UPDATE refresh_tokens SET expires_at = now() - interval '1 minute' WHERE user_id = $1`,
+    [account.id],
+  );
+});
+
+When('{word} refreshes her session', async function (person) {
+  await this.post(person, '/auth/refresh');
+});
+
+When('{word} refreshes her session with the saved refresh token', async function (person) {
+  assert.ok(this.savedRefreshToken, 'no saved refresh token');
+  const jar = this.jarFor(person);
+  jar.set('refresh_token', this.savedRefreshToken);
+  await this.post(person, '/auth/refresh');
+});
+
+When('someone refreshes the session', async function () {
+  await this.anonymous('POST', '/auth/refresh');
 });
 
 // --- health -----------------------------------------------------------------

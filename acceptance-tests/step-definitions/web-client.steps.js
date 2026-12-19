@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { ADMIN, createNote, ensureSignedIn, noteId, publishNote } from '../support/actors.js';
-import { browserPages, signInBrowser, signOutBrowser } from '../support/browser-session.js';
+import {
+  browserPages,
+  signInBrowser,
+  signInBrowserWithRefresh,
+  signOutBrowser,
+} from '../support/browser-session.js';
 
 const SCRIPT_PAYLOAD =
   'Innocent opening.\n\n<script>window.__pwned = true;</script>\n\n<img src=x onerror="window.__pwned = true">';
@@ -166,7 +171,9 @@ Then('no note list is offered', async function () {
 // --- the note list ----------------------------------------------------------
 
 When('{word} opens her note list', async function (person) {
-  await signInBrowser(this, person);
+  if (!this.browserManualCookies) {
+    await signInBrowser(this, person);
+  }
   const { noteList } = await browserPages(this);
   await noteList.open();
 });
@@ -1392,4 +1399,35 @@ Then('the sidebar notes list shows {int} notes', async function (count) {
   );
   const titles = await sidebar.noteTitles();
   assert.equal(titles.length, count);
+});
+
+// --- silent refresh token session maintenance (browser) ---------------------
+
+Given('{word} is signed in with a refresh token in the browser', async function (person) {
+  await createNote(this, person, 'Session note');
+  await signInBrowserWithRefresh(this, person);
+});
+
+Given("{word}'s access token cookie is removed from the browser", async function (_person) {
+  const cookies = await this.context.cookies();
+  const remaining = cookies.filter((cookie) => cookie.name !== 'access_token');
+  await this.context.clearCookies();
+  if (remaining.length > 0) {
+    await this.context.addCookies(remaining);
+  }
+});
+
+When('both session cookies are removed from the browser', async function () {
+  await this.context.clearCookies();
+});
+
+When('{word} opens a note from her list', async function (_person) {
+  const link = this.page.getByTestId('note-row-title').first();
+  await link.waitFor();
+  await link.click();
+});
+
+Then('she is redirected to the sign-in page', async function () {
+  await this.page.getByTestId('login-form').waitFor();
+  assert.match(this.page.url(), /\/login$/);
 });

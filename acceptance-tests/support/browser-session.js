@@ -39,8 +39,38 @@ export async function signInBrowser(world, person) {
   world.browserSignedInAs = person;
 }
 
+/**
+ * Signs `person` into the browser carrying both the access_token cookie and
+ * the refresh_token cookie (scoped to /api/v1/auth), marking cookies as
+ * scenario-managed so subsequent navigation steps do not re-inject them.
+ */
+export async function signInBrowserWithRefresh(world, person) {
+  await ensureSignedIn(world, person);
+  const jar = world.jarFor(person);
+  const accessToken = jar.get('access_token');
+  const refreshToken = jar.get('refresh_token');
+  if (!accessToken || !refreshToken) {
+    throw new Error(`Missing access_token or refresh_token cookie for ${person}`);
+  }
+
+  await browserPages(world);
+  await world.context.clearCookies();
+  await world.context.addCookies([
+    { name: 'access_token', value: accessToken, url: WEB_BASE_URL, httpOnly: true },
+    {
+      name: 'refresh_token',
+      value: refreshToken,
+      url: `${WEB_BASE_URL}/api/v1/auth`,
+      httpOnly: true,
+    },
+  ]);
+  world.browserSignedInAs = person;
+  world.browserManualCookies = true;
+}
+
 export async function signOutBrowser(world) {
   await browserPages(world);
   await world.context.clearCookies();
   world.browserSignedInAs = undefined;
+  world.browserManualCookies = false;
 }

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ERROR_CODES, type AdminUserSummary, type NoteView, type Page } from '@notes/shared';
+import { RefreshTokensRepository } from '../auth/refresh-tokens.repository';
 import { toNoteView } from '../notes/note.view';
 import { NotesRepository } from '../notes/notes.repository';
 import { UsersRepository } from '../users/users.repository';
@@ -10,6 +11,7 @@ export class AdminService {
   constructor(
     private readonly notes: NotesRepository,
     private readonly users: UsersRepository,
+    private readonly refreshTokens: RefreshTokensRepository,
   ) {}
 
   async listNotes(options: {
@@ -56,6 +58,7 @@ export class AdminService {
     }
     await this.requireLiveUser(targetId);
     await this.users.update(targetId, { bannedAt: new Date() });
+    await this.refreshTokens.revokeAllForUser(targetId);
   }
 
   async unban(targetId: number): Promise<void> {
@@ -71,6 +74,7 @@ export class AdminService {
     }
     await this.requireLiveUser(targetId);
     await this.users.softDeleteWithNotes(targetId);
+    await this.refreshTokens.revokeAllForUser(targetId);
   }
 
   async deleteNote(id: number): Promise<void> {
