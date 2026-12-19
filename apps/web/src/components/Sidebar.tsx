@@ -4,30 +4,37 @@ import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { groupCategories } from '@/lib/category-groups';
 import { FEATURES } from '@/lib/features';
-import { parseSelectedTags, tagCombinationPath } from '@/lib/tag-selection';
+import {
+  parsePrivateSelectedTags,
+  parseSelectedTags,
+  privateNotesPath,
+  tagCombinationPath,
+} from '@/lib/tag-selection';
+import type { Universe } from './Layout';
 import { SidebarNotesPanel } from './SidebarNotesPanel';
 import { SidebarTagPanel } from './SidebarTagPanel';
 
 type SidebarTab = 'categories' | 'tags' | 'notes';
 
 const TAB_STORAGE_KEY = 'sidebar-tab';
-const SELECTED_TAGS_STORAGE_KEY = 'sidebar-selected-tags';
+const PUBLIC_TAGS_STORAGE_KEY = 'sidebar-selected-tags';
+const PRIVATE_TAGS_STORAGE_KEY = 'sidebar-private-selected-tags';
 
-function readStoredTab(): SidebarTab {
+function readStoredTab(allowCategories: boolean): SidebarTab {
   try {
     const raw = sessionStorage.getItem(TAB_STORAGE_KEY);
     if (raw === 'notes') return 'notes';
     if (raw === 'tags') return 'tags';
-    if (raw === 'categories' && FEATURES.categories) return 'categories';
+    if (raw === 'categories' && allowCategories) return 'categories';
   } catch {
     // Storage blocked: fall back to default.
   }
-  return FEATURES.categories ? 'categories' : 'tags';
+  return allowCategories ? 'categories' : 'tags';
 }
 
-function readStoredSelectedTags(): string[] {
+function readStoredTags(storageKey: string): string[] {
   try {
-    const raw = sessionStorage.getItem(SELECTED_TAGS_STORAGE_KEY);
+    const raw = sessionStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed)) {
@@ -39,12 +46,12 @@ function readStoredSelectedTags(): string[] {
   return [];
 }
 
-function writeStoredSelectedTags(tags: readonly string[]): void {
+function writeStoredTags(storageKey: string, tags: readonly string[]): void {
   try {
     if (tags.length === 0) {
-      sessionStorage.removeItem(SELECTED_TAGS_STORAGE_KEY);
+      sessionStorage.removeItem(storageKey);
     } else {
-      sessionStorage.setItem(SELECTED_TAGS_STORAGE_KEY, JSON.stringify(tags));
+      sessionStorage.setItem(storageKey, JSON.stringify(tags));
     }
   } catch {
     // Storage blocked: selection still applies for this render.
@@ -54,62 +61,120 @@ function writeStoredSelectedTags(tags: readonly string[]): void {
 export function Sidebar({
   isOpen,
   isDesktop,
+  universe,
   onClose,
 }: {
   isOpen: boolean;
   isDesktop: boolean;
+  universe: Universe;
   onClose: () => void;
 }): JSX.Element {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const categoryMatch = useMatch('/categories/:slug');
   const tagMatch = useMatch('/tags/:name');
   const publicNoteMatch = useMatch('/public/notes/:id');
+  const notesListMatch = useMatch('/notes');
+  const ownerNoteViewMatch = useMatch('/notes/:id');
+  const ownerNoteEditMatch = useMatch('/notes/:id/edit');
 
   const currentCategorySlug = categoryMatch?.params.slug;
   const currentPublicNoteId = publicNoteMatch?.params.id
     ? Number(publicNoteMatch.params.id)
     : undefined;
 
-  const urlTags = useMemo(
+  const rawOwnerNoteId = ownerNoteViewMatch?.params.id ?? ownerNoteEditMatch?.params.id;
+  const currentOwnerNoteId =
+    rawOwnerNoteId && /^\d+$/.test(rawOwnerNoteId) ? Number(rawOwnerNoteId) : undefined;
+  const isOwnerNoteRoute = currentOwnerNoteId !== undefined;
+
+  // --- Public tag selection -------------------------------------------------
+  const publicUrlTags = useMemo(
     () => parseSelectedTags(tagMatch?.params.name, searchParams),
     [tagMatch?.params.name, searchParams],
   );
-  const urlTagsKey = urlTags.join(',');
-  const isTagRoute = Boolean(tagMatch && urlTags.length > 0);
+  const publicUrlTagsKey = publicUrlTags.join(',');
+  const isPublicTagRoute = Boolean(tagMatch && publicUrlTags.length > 0);
   const isPublicNoteRoute = Boolean(publicNoteMatch);
 
-  const [preservedTags, setPreservedTags] = useState<string[]>(() =>
-    isTagRoute ? urlTags : isPublicNoteRoute ? readStoredSelectedTags() : [],
+  const [preservedPublicTags, setPreservedPublicTags] = useState<string[]>(() =>
+    isPublicTagRoute ? publicUrlTags : isPublicNoteRoute ? readStoredTags(PUBLIC_TAGS_STORAGE_KEY) : [],
   );
 
   useEffect(() => {
-    if (isTagRoute) {
-      setPreservedTags((prev) => (prev.join(',') === urlTagsKey ? prev : urlTags));
-      writeStoredSelectedTags(urlTags);
+    if (isPublicTagRoute) {
+      setPreservedPublicTags((prev) =>
+        prev.join(',') === publicUrlTagsKey ? prev : publicUrlTags,
+      );
+      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, publicUrlTags);
     } else if (!isPublicNoteRoute) {
-      setPreservedTags((prev) => (prev.length === 0 ? prev : []));
-      writeStoredSelectedTags([]);
+      setPreservedPublicTags((prev) => (prev.length === 0 ? prev : []));
+      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, []);
     }
-  }, [isTagRoute, isPublicNoteRoute, urlTags, urlTagsKey]);
+  }, [isPublicTagRoute, isPublicNoteRoute, publicUrlTags, publicUrlTagsKey]);
 
-  const selectedTags = isTagRoute ? urlTags : isPublicNoteRoute ? preservedTags : [];
+  const selectedPublicTags = isPublicTagRoute
+    ? publicUrlTags
+    : isPublicNoteRoute
+      ? preservedPublicTags
+      : [];
 
-  const [tab, setTab] = useState<SidebarTab>(() => (isTagRoute ? 'tags' : readStoredTab()));
-  const activeTab: SidebarTab = !FEATURES.categories && tab === 'categories' ? 'tags' : tab;
+  // --- Private tag selection ------------------------------------------------
+  const privateUrlTags = useMemo(
+    () => (notesListMatch ? parsePrivateSelectedTags(searchParams) : []),
+    [notesListMatch, searchParams],
+  );
+  const privateUrlTagsKey = privateUrlTags.join(',');
+  const isPrivateListRoute = Boolean(notesListMatch);
 
-  const wasOnTagRouteRef = useRef(isTagRoute);
+  const [preservedPrivateTags, setPreservedPrivateTags] = useState<string[]>(() =>
+    isPrivateListRoute
+      ? privateUrlTags
+      : isOwnerNoteRoute
+        ? readStoredTags(PRIVATE_TAGS_STORAGE_KEY)
+        : [],
+  );
+
   useEffect(() => {
-    if (isTagRoute && !wasOnTagRouteRef.current) {
+    if (isPrivateListRoute) {
+      setPreservedPrivateTags((prev) =>
+        prev.join(',') === privateUrlTagsKey ? prev : privateUrlTags,
+      );
+      writeStoredTags(PRIVATE_TAGS_STORAGE_KEY, privateUrlTags);
+    } else if (!isOwnerNoteRoute && universe === 'private') {
+      // e.g. /notes/new: preserve existing selection until user clears or returns to /notes.
+    }
+  }, [isPrivateListRoute, isOwnerNoteRoute, universe, privateUrlTags, privateUrlTagsKey]);
+
+  const selectedPrivateTags = isPrivateListRoute
+    ? privateUrlTags
+    : isOwnerNoteRoute
+      ? preservedPrivateTags
+      : preservedPrivateTags;
+
+  const isPrivate = universe === 'private';
+  const selectedTags = isPrivate ? selectedPrivateTags : selectedPublicTags;
+  const currentNoteId = isPrivate ? currentOwnerNoteId : currentPublicNoteId;
+
+  const showCategoriesTab = FEATURES.categories && !isPrivate;
+  const [tab, setTab] = useState<SidebarTab>(() =>
+    isPublicTagRoute ? 'tags' : readStoredTab(showCategoriesTab),
+  );
+  const activeTab: SidebarTab = !showCategoriesTab && tab === 'categories' ? 'tags' : tab;
+
+  const wasOnPublicTagRouteRef = useRef(isPublicTagRoute);
+  useEffect(() => {
+    if (isPublicTagRoute && !wasOnPublicTagRouteRef.current) {
       setTab('tags');
     }
-    wasOnTagRouteRef.current = isTagRoute;
-  }, [isTagRoute]);
+    wasOnPublicTagRouteRef.current = isPublicTagRoute;
+  }, [isPublicTagRoute]);
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.publicCategories(),
-    enabled: FEATURES.categories,
+    enabled: showCategoriesTab,
   });
 
   const groupedCategories = useMemo(
@@ -117,7 +182,7 @@ export function Sidebar({
     [categories?.items],
   );
 
-  const visibleTabs: readonly [SidebarTab, string][] = FEATURES.categories
+  const visibleTabs: readonly [SidebarTab, string][] = showCategoriesTab
     ? [
         ['categories', 'Categories'],
         ['tags', 'Tags'],
@@ -166,28 +231,54 @@ export function Sidebar({
 
   function handleAddTag(tagName: string): void {
     const next = [...selectedTags, tagName];
+    if (isPrivate) {
+      const noteType = isPrivateListRoute ? (searchParams.get('noteType') ?? undefined) : undefined;
+      navigate(privateNotesPath(next, noteType));
+      if (!isPrivateListRoute) {
+        handleNavigate();
+      }
+      return;
+    }
     navigate(tagCombinationPath(next));
-    if (!isTagRoute) {
+    if (!isPublicTagRoute) {
       handleNavigate();
     }
   }
 
   function handleRemoveTag(tagName: string): void {
     const remaining = selectedTags.filter((tag) => tag !== tagName);
-    if (isTagRoute) {
+    if (isPrivate) {
+      if (isPrivateListRoute) {
+        navigate(privateNotesPath(remaining, searchParams.get('noteType') ?? undefined));
+      } else {
+        setPreservedPrivateTags(remaining);
+        writeStoredTags(PRIVATE_TAGS_STORAGE_KEY, remaining);
+      }
+      return;
+    }
+    if (isPublicTagRoute) {
       navigate(tagCombinationPath(remaining));
     } else {
-      setPreservedTags(remaining);
-      writeStoredSelectedTags(remaining);
+      setPreservedPublicTags(remaining);
+      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, remaining);
     }
   }
 
   function handleClearTags(): void {
-    if (isTagRoute) {
+    if (isPrivate) {
+      if (isPrivateListRoute) {
+        navigate(privateNotesPath([], searchParams.get('noteType') ?? undefined));
+      } else {
+        setPreservedPrivateTags([]);
+        writeStoredTags(PRIVATE_TAGS_STORAGE_KEY, []);
+      }
+      return;
+    }
+    if (isPublicTagRoute) {
       navigate('/tags');
     } else {
-      setPreservedTags([]);
-      writeStoredSelectedTags([]);
+      setPreservedPublicTags([]);
+      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, []);
     }
   }
 
@@ -204,10 +295,13 @@ export function Sidebar({
 
       <aside
         id="sidebar"
-        aria-label={FEATURES.categories ? 'Browse categories, tags, and notes' : 'Browse tags and notes'}
+        aria-label={
+          showCategoriesTab ? 'Browse categories, tags, and notes' : 'Browse tags and notes'
+        }
         aria-hidden={!isOpen}
         data-testid="sidebar"
         data-state={isOpen ? 'open' : 'closed'}
+        data-universe={universe}
         className={`fixed top-14 bottom-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r bg-sidebar text-sidebar-foreground shadow-lg transition-transform duration-300 motion-reduce:transition-none lg:shadow-none ${
           isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
         }`}
@@ -307,26 +401,20 @@ export function Sidebar({
             </div>
           </nav>
         ) : activeTab === 'notes' ? (
-          <div
-            id="sidebar-panel-notes"
-            role="tabpanel"
-            aria-labelledby="sidebar-tab-notes"
-          >
+          <div id="sidebar-panel-notes" role="tabpanel" aria-labelledby="sidebar-tab-notes">
             <SidebarNotesPanel
+              universe={universe}
               selectedTags={selectedTags}
-              currentNoteId={currentPublicNoteId}
+              currentNoteId={currentNoteId}
               onRemoveTag={handleRemoveTag}
               onClearTags={handleClearTags}
               onNavigate={handleNavigate}
             />
           </div>
         ) : (
-          <div
-            id="sidebar-panel-tags"
-            role="tabpanel"
-            aria-labelledby="sidebar-tab-tags"
-          >
+          <div id="sidebar-panel-tags" role="tabpanel" aria-labelledby="sidebar-tab-tags">
             <SidebarTagPanel
+              universe={universe}
               selectedTags={selectedTags}
               onAddTag={handleAddTag}
               onRemoveTag={handleRemoveTag}

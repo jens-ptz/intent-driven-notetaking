@@ -9,11 +9,13 @@ export function TagList({
   tags,
   itemTestId,
   linked = false,
+  getTagHref,
   ...props
 }: {
   tags: { id: number; name: string }[];
   itemTestId: string;
   linked?: boolean;
+  getTagHref?: (name: string) => string;
 } & React.ComponentProps<'ul'>): JSX.Element {
   return (
     <ul className="flex flex-wrap gap-2" {...props}>
@@ -21,7 +23,10 @@ export function TagList({
         <li key={tag.id}>
           {linked ? (
             <Badge asChild variant="secondary">
-              <Link to={`/tags/${encodeURIComponent(tag.name)}`} data-testid={itemTestId}>
+              <Link
+                to={getTagHref ? getTagHref(tag.name) : `/tags/${encodeURIComponent(tag.name)}`}
+                data-testid={itemTestId}
+              >
                 {tag.name}
               </Link>
             </Badge>

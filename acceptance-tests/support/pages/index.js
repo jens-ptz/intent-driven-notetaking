@@ -50,7 +50,7 @@ export class PublicFeedPage extends BasePage {
   }
 
   async openTagIndexFromNavigation() {
-    await this.testId('nav-tags').click();
+    await this.goto('/tags');
   }
 
   async openCategoryIndexFromNavigation() {
@@ -344,7 +344,7 @@ export class NoteListPage extends BasePage {
   }
 
   isOffered() {
-    return this.testId('nav-my-notes').isVisible();
+    return this.testId('universe-private').isVisible();
   }
 }
 
@@ -668,6 +668,13 @@ export class SidebarPage extends BasePage {
       .locator(`[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"]`)
       .click();
     await this.testId('public-note').waitFor();
+  }
+
+  async followPrivateNote(title) {
+    await this.page
+      .locator(`[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"]`)
+      .click();
+    await this.testId('owner-note').waitFor();
   }
 
   async showMoreNotes() {

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useSession } from '../session';
 import { Button } from '@/components/ui/button';
@@ -7,8 +7,12 @@ import { FEATURES } from '@/lib/features';
 import { Sidebar } from './Sidebar';
 import { ThemeToggle } from './ThemeToggle';
 
+export type Universe = 'public' | 'private';
+
 const DESKTOP_MEDIA = '(min-width: 1024px)';
 const SIDEBAR_STORAGE_KEY = 'sidebar-open';
+const UNIVERSE_STORAGE_KEY = 'active-universe';
+const PRIVATE_SELECTED_TAGS_STORAGE_KEY = 'sidebar-private-selected-tags';
 
 function readDesktopOpen(): boolean {
   try {
@@ -23,6 +27,22 @@ function readIsDesktop(): boolean {
     return true;
   }
   return window.matchMedia(DESKTOP_MEDIA).matches;
+}
+
+function readStoredUniverse(): Universe {
+  try {
+    return sessionStorage.getItem(UNIVERSE_STORAGE_KEY) === 'private' ? 'private' : 'public';
+  } catch {
+    return 'public';
+  }
+}
+
+function writeStoredUniverse(next: Universe): void {
+  try {
+    sessionStorage.setItem(UNIVERSE_STORAGE_KEY, next);
+  } catch {
+    // Storage blocked: active universe still applies for this render.
+  }
 }
 
 function NavLink({
@@ -71,10 +91,32 @@ function AdminNavLink({
 export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const { user, isAdmin, refresh } = useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const [isDesktop, setIsDesktop] = useState<boolean>(readIsDesktop);
   const [desktopOpen, setDesktopOpen] = useState<boolean>(readDesktopOpen);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [lastUniverse, setLastUniverse] = useState<Universe>(readStoredUniverse);
+
+  const isPrivateRoute = pathname === '/notes' || pathname.startsWith('/notes/');
+  const isAdminRoute = pathname.startsWith('/admin/');
+  const universe: Universe = !user
+    ? 'public'
+    : isPrivateRoute
+      ? 'private'
+      : isAdminRoute
+        ? lastUniverse
+        : 'public';
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    if (!isAdminRoute) {
+      setLastUniverse(universe);
+      writeStoredUniverse(universe);
+    }
+  }, [user, isAdminRoute, universe]);
 
   useEffect(() => {
     const media = window.matchMedia(DESKTOP_MEDIA);
@@ -119,17 +161,41 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
     }
   }
 
+  function switchUniverse(next: Universe): void {
+    setLastUniverse(next);
+    writeStoredUniverse(next);
+    navigate(next === 'private' ? '/notes' : '/');
+  }
+
   async function signOut(): Promise<void> {
     await api.logout();
+    setLastUniverse('public');
+    try {
+      sessionStorage.removeItem(UNIVERSE_STORAGE_KEY);
+      sessionStorage.removeItem(PRIVATE_SELECTED_TAGS_STORAGE_KEY);
+    } catch {
+      // Storage blocked.
+    }
     // Leave the protected page before the session clears; otherwise the route
     // guard redirects to /login in the same tick and wins over the feed.
     navigate('/');
     await refresh();
   }
 
+  const headerColorClass =
+    universe === 'private'
+      ? 'border-header-private/80 bg-header-private'
+      : 'border-header/80 bg-header';
+
+  const activePillTextClass = universe === 'private' ? 'text-header-private' : 'text-header';
+
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b border-header/80 bg-header text-header-foreground shadow-sm">
+      <header
+        data-testid="app-header"
+        data-universe={universe}
+        className={`sticky top-0 z-50 border-b text-header-foreground shadow-sm transition-colors duration-200 motion-reduce:transition-none ${headerColorClass}`}
+      >
         <nav className="flex h-14 items-center gap-1 px-4">
           <button
             type="button"
@@ -162,26 +228,54 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
               />
             </span>
           </button>
-          <Link to="/" className="mr-3 text-base font-semibold tracking-tight text-header-foreground">
+          <Link
+            to={universe === 'private' ? '/notes' : '/'}
+            data-testid="nav-brand"
+            className="mr-3 text-base font-semibold tracking-tight text-header-foreground"
+          >
             Notes
           </Link>
-          <NavLink to="/">Public feed</NavLink>
-          {FEATURES.categories ? (
+          {FEATURES.categories && universe === 'public' ? (
             <NavLink to="/categories" data-testid="nav-categories">
               Categories
             </NavLink>
           ) : null}
-          <NavLink to="/tags" data-testid="nav-tags">
-            Tags
-          </NavLink>
           {user ? (
             <>
-              <NavLink to="/notes" data-testid="nav-my-notes">
-                My notes
-              </NavLink>
+              <div
+                role="group"
+                aria-label="Universe"
+                data-testid="universe-switch"
+                className="inline-flex items-center rounded-md border border-white/25 bg-black/15 p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={universe === 'public'}
+                  data-testid="universe-public"
+                  onClick={() => switchUniverse('public')}
+                  className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    universe === 'public'
+                      ? `bg-white shadow-xs ${activePillTextClass}`
+                      : 'text-header-foreground/85 hover:bg-white/15 hover:text-header-foreground'
+                  }`}
+                >
+                  Public
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={universe === 'private'}
+                  data-testid="universe-private"
+                  onClick={() => switchUniverse('private')}
+                  className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    universe === 'private'
+                      ? `bg-white shadow-xs ${activePillTextClass}`
+                      : 'text-header-foreground/85 hover:bg-white/15 hover:text-header-foreground'
+                  }`}
+                >
+                  Private
+                </button>
+              </div>
               {isAdmin ? (
-                // Every administrator screen is one click away; visually separated
-                // from visitor links so admin Categories never looks like public Categories.
                 <span
                   data-testid="nav-admin"
                   className="ml-2 flex items-center gap-1.5 border-l border-white/25 pl-3"
@@ -244,6 +338,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
       <Sidebar
         isOpen={isSidebarOpen}
         isDesktop={isDesktop}
+        universe={universe}
         onClose={() => setMobileOpen(false)}
       />
       <div

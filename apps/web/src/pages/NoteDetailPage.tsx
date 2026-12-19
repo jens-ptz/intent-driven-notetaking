@@ -15,6 +15,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { FEATURES } from '@/lib/features';
 import { formatDuplicateTitle } from '@/lib/note-actions';
 import { formatNoteDate } from '@/lib/note-summary';
+import { privateNotesPath } from '@/lib/tag-selection';
 
 export function NoteDetailPage(): JSX.Element {
   const { id } = useParams();
@@ -184,7 +185,13 @@ export function NoteDetailPage(): JSX.Element {
               />
             ) : null}
             {data.tags.length > 0 ? (
-              <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
+              <TagList
+                tags={data.tags}
+                data-testid="note-tags"
+                itemTestId="note-tag"
+                getTagHref={(tagName) => privateNotesPath([tagName])}
+                linked
+              />
             ) : null}
           </div>
           <div className="shrink-0">

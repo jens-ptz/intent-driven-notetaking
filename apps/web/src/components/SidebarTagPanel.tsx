@@ -2,12 +2,19 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import { cooccurringTags, tagCombinationPath } from '@/lib/tag-selection';
+import {
+  cooccurringTags,
+  filterNotesByTags,
+  privateNotesPath,
+  tagCombinationPath,
+} from '@/lib/tag-selection';
 import { Input } from '@/components/ui/input';
+import type { Universe } from './Layout';
 
 const PAGE_SIZE = 20;
 
 export interface SidebarTagPanelProps {
+  universe: Universe;
   selectedTags: readonly string[];
   onAddTag: (tag: string) => void;
   onRemoveTag: (tag: string) => void;
@@ -16,12 +23,14 @@ export interface SidebarTagPanelProps {
 }
 
 export function SidebarTagPanel({
+  universe,
   selectedTags,
   onAddTag,
   onRemoveTag,
   onClearTags,
   onNavigate,
 }: SidebarTagPanelProps): JSX.Element {
+  const isPrivate = universe === 'private';
   const selectionKey = selectedTags.join(',');
   const hasSelection = selectedTags.length > 0;
 
@@ -31,28 +40,38 @@ export function SidebarTagPanel({
   useEffect(() => {
     setQuery('');
     setPages(1);
-  }, [selectionKey]);
+  }, [selectionKey, universe]);
 
   const { data: publicTags } = useQuery({
     queryKey: ['tags'],
     queryFn: () => api.publicTags(),
-    enabled: !hasSelection,
+    enabled: !isPrivate && !hasSelection,
   });
 
-  const { data: matchedNotes } = useQuery({
+  const { data: matchedPublicNotes } = useQuery({
     queryKey: ['public-feed', 'tags', selectionKey],
     queryFn: () => api.publicFeed({ tags: [...selectedTags] }),
-    enabled: hasSelection,
+    enabled: !isPrivate && hasSelection,
+  });
+
+  const { data: myNotes } = useQuery({
+    queryKey: ['my-notes', ''],
+    queryFn: () => api.myNotes(),
+    enabled: isPrivate,
   });
 
   const available = useMemo(() => {
+    if (isPrivate) {
+      const matched = filterNotesByTags(myNotes?.items ?? [], selectedTags);
+      return cooccurringTags(matched, selectedTags);
+    }
     if (hasSelection) {
-      return cooccurringTags(matchedNotes?.items ?? [], selectedTags);
+      return cooccurringTags(matchedPublicNotes?.items ?? [], selectedTags);
     }
     return [...(publicTags?.items ?? [])]
       .map((tag) => ({ name: tag.name, noteCount: tag.noteCount ?? 0 }))
       .sort((a, b) => b.noteCount - a.noteCount || a.name.localeCompare(b.name));
-  }, [hasSelection, matchedNotes?.items, selectedTags, publicTags?.items]);
+  }, [isPrivate, myNotes?.items, hasSelection, matchedPublicNotes?.items, selectedTags, publicTags?.items]);
 
   const trimmedQuery = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -162,7 +181,7 @@ export function SidebarTagPanel({
               </button>
             ) : (
               <Link
-                to={tagCombinationPath([tag.name])}
+                to={isPrivate ? privateNotesPath([tag.name]) : tagCombinationPath([tag.name])}
                 data-testid="sidebar-tag-link"
                 onClick={onNavigate}
                 className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-foreground/85 hover:bg-accent hover:text-accent-foreground"

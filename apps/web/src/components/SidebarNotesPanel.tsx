@@ -1,13 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { NoteTypeView, PublicationState } from '@notes/shared';
 import { api } from '../api/client';
 import { Input } from '@/components/ui/input';
 import { formatNoteDate } from '@/lib/note-summary';
+import { filterNotesByTags } from '@/lib/tag-selection';
+import type { Universe } from './Layout';
 
 const PAGE_SIZE = 20;
 
+const STATE_LABEL: Record<PublicationState, string> = {
+  PRIVATE: 'private',
+  PENDING: 'pending',
+  PUBLISHED: 'published',
+};
+
+interface SidebarNoteRow {
+  id: number;
+  title: string;
+  noteType: NoteTypeView;
+  updatedAt: string;
+  publishedAt?: string;
+  publicationState?: PublicationState;
+}
+
 export interface SidebarNotesPanelProps {
+  universe: Universe;
   selectedTags: readonly string[];
   currentNoteId: number | undefined;
   onRemoveTag: (tag: string) => void;
@@ -16,6 +35,7 @@ export interface SidebarNotesPanelProps {
 }
 
 export function SidebarNotesPanel({
+  universe,
   selectedTags,
   currentNoteId,
   onRemoveTag,
@@ -23,6 +43,7 @@ export function SidebarNotesPanel({
   onNavigate,
 }: SidebarNotesPanelProps): JSX.Element {
   const navigate = useNavigate();
+  const isPrivate = universe === 'private';
   const hasTags = selectedTags.length > 0;
   const selectionKey = selectedTags.join(',');
 
@@ -32,23 +53,35 @@ export function SidebarNotesPanel({
   useEffect(() => {
     setQuery('');
     setPages(1);
-  }, [selectionKey]);
+  }, [selectionKey, universe]);
 
-  const { data, isLoading } = useQuery({
+  const publicQuery = useQuery({
     queryKey: hasTags ? ['public-feed', 'tags', selectionKey] : ['public-feed', ''],
     queryFn: () => (hasTags ? api.publicFeed({ tags: [...selectedTags] }) : api.publicFeed()),
+    enabled: !isPrivate,
   });
 
-  const sorted = useMemo(() => {
-    return [...(data?.items ?? [])].sort((a, b) => {
-      const timeA = Date.parse(a.updatedAt ?? a.publishedAt);
-      const timeB = Date.parse(b.updatedAt ?? b.publishedAt);
+  const privateQuery = useQuery({
+    queryKey: ['my-notes', ''],
+    queryFn: () => api.myNotes(),
+    enabled: isPrivate,
+  });
+
+  const isLoading = isPrivate ? privateQuery.isLoading : publicQuery.isLoading;
+
+  const sorted = useMemo<SidebarNoteRow[]>(() => {
+    const items: SidebarNoteRow[] = isPrivate
+      ? filterNotesByTags(privateQuery.data?.items ?? [], selectedTags)
+      : [...(publicQuery.data?.items ?? [])];
+    return [...items].sort((a, b) => {
+      const timeA = Date.parse(a.updatedAt ?? a.publishedAt ?? '');
+      const timeB = Date.parse(b.updatedAt ?? b.publishedAt ?? '');
       if (!Number.isNaN(timeA) && !Number.isNaN(timeB) && timeB !== timeA) {
         return timeB - timeA;
       }
       return b.id - a.id;
     });
-  }, [data?.items]);
+  }, [isPrivate, privateQuery.data?.items, publicQuery.data?.items, selectedTags]);
 
   const trimmedQuery = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -61,6 +94,10 @@ export function SidebarNotesPanel({
   const visible = trimmedQuery ? filtered : filtered.slice(0, PAGE_SIZE * pages);
   const hasMore = !trimmedQuery && filtered.length > visible.length;
 
+  function noteHref(id: number): string {
+    return isPrivate ? `/notes/${id}` : `/public/notes/${id}`;
+  }
+
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key !== 'Enter') {
       return;
@@ -70,7 +107,7 @@ export function SidebarNotesPanel({
     if (!trimmedQuery || !first) {
       return;
     }
-    navigate(`/public/notes/${first.id}`);
+    navigate(noteHref(first.id));
     onNavigate();
   }
 
@@ -146,14 +183,20 @@ export function SidebarNotesPanel({
 
       {!isLoading && !trimmedQuery && sorted.length === 0 ? (
         <p role="status" data-testid="sidebar-note-empty" className="px-2 py-1 text-sm text-muted-foreground">
-          {hasTags ? 'No matching notes.' : 'No published notes yet.'}
+          {hasTags
+            ? 'No matching notes.'
+            : isPrivate
+              ? 'You have no notes yet.'
+              : 'No published notes yet.'}
         </p>
       ) : null}
 
       <ul className="space-y-0.5" data-testid="sidebar-note-list">
         {visible.map((note) => {
           const isCurrent = currentNoteId === note.id;
-          const updatedAt = note.updatedAt ?? note.publishedAt;
+          const updatedAt = note.updatedAt ?? note.publishedAt ?? '';
+          const statePrefix =
+            isPrivate && note.publicationState ? `${STATE_LABEL[note.publicationState]} · ` : '';
           return (
             <li
               key={note.id}
@@ -162,7 +205,7 @@ export function SidebarNotesPanel({
               data-title={note.title}
             >
               <Link
-                to={`/public/notes/${note.id}`}
+                to={noteHref(note.id)}
                 aria-current={isCurrent ? 'page' : undefined}
                 data-testid="sidebar-note-link"
                 onClick={onNavigate}
@@ -176,6 +219,7 @@ export function SidebarNotesPanel({
                   {note.title}
                 </span>
                 <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
+                  {statePrefix}
                   {note.noteType.name} · {formatNoteDate(updatedAt)}
                 </span>
               </Link>

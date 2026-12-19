@@ -163,7 +163,7 @@ Then('no note list is offered', async function () {
   // Signing out refetches the session; wait for the navigation to settle on
   // visible state rather than reading it mid-transition.
   await this.page.getByTestId('nav-login').waitFor();
-  await this.page.getByTestId('nav-my-notes').waitFor({ state: 'detached' });
+  await this.page.getByTestId('universe-private').waitFor({ state: 'detached' });
   const { noteList } = await browserPages(this);
   assert.equal(await noteList.isOffered(), false);
 });
@@ -1430,4 +1430,54 @@ When('{word} opens a note from her list', async function (_person) {
 Then('she is redirected to the sign-in page', async function () {
   await this.page.getByTestId('login-form').waitFor();
   assert.match(this.page.url(), /\/login$/);
+});
+
+// --- public / private universes ---------------------------------------------
+
+Then('the header does not show a public feed link or a tags link', async function () {
+  const header = this.page.getByTestId('app-header');
+  await header.waitFor();
+  assert.equal(await header.getByRole('link', { name: 'Public feed' }).count(), 0);
+  assert.equal(await header.getByRole('link', { name: 'Tags' }).count(), 0);
+  assert.equal(await this.page.getByTestId('nav-tags').count(), 0);
+});
+
+Then('the header does not show the universe switch', async function () {
+  assert.equal(await this.page.getByTestId('universe-switch').count(), 0);
+});
+
+Then('the header is in the {string} universe', async function (expected) {
+  const header = this.page.getByTestId('app-header');
+  await header.waitFor();
+  await this.page.waitForFunction(
+    (universe) => document.querySelector('[data-testid="app-header"]')?.getAttribute('data-universe') === universe,
+    expected,
+  );
+  assert.equal(await header.getAttribute('data-universe'), expected);
+});
+
+When('{word} switches to the {string} universe', async function (_person, target) {
+  await this.page.getByTestId(`universe-${target}`).click();
+});
+
+When('{word} opens her note list on a desktop viewport', async function (person) {
+  await signInBrowser(this, person);
+  await this.page.setViewportSize(DESKTOP_VIEWPORT);
+  const { noteList } = await browserPages(this);
+  await noteList.open();
+});
+
+When('{word} selects the tag {string} in the sidebar', async function (_person, tag) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.selectTag(tag);
+});
+
+When('{word} switches to the sidebar notes tab', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.openNotesTab();
+});
+
+When('{word} opens {string} from the private sidebar notes tab', async function (_person, title) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followPrivateNote(title);
 });

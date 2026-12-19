@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
@@ -10,6 +10,11 @@ import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import {
+  filterNotesByTags,
+  parsePrivateSelectedTags,
+  privateNotesPath,
+} from '@/lib/tag-selection';
 
 const MY_NOTES_TEST_IDS: NoteCardListTestIds = {
   switcher: 'my-notes-view-switcher',
@@ -28,6 +33,7 @@ export function NoteListPage(): JSX.Element {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const noteType = searchParams.get('noteType') ?? '';
+  const selectedTags = useMemo(() => parsePrivateSelectedTags(searchParams), [searchParams]);
   const [actionError, setActionError] = useState<string | undefined>();
 
   const { data: noteTypes } = useQuery({
@@ -39,6 +45,11 @@ export function NoteListPage(): JSX.Element {
     queryKey: ['my-notes', noteType],
     queryFn: () => api.myNotes(noteType ? { noteType } : undefined),
   });
+
+  const visibleNotes = useMemo(
+    () => filterNotesByTags(data?.items ?? [], selectedTags),
+    [data?.items, selectedTags],
+  );
 
   function refreshAfterMutation(id: number, removeDetail = false): Promise<unknown> {
     if (removeDetail) {
@@ -84,6 +95,15 @@ export function NoteListPage(): JSX.Element {
       next.delete('noteType');
     }
     setSearchParams(next);
+  }
+
+  function removeTagFilter(tagName: string): void {
+    const remaining = selectedTags.filter((tag) => tag !== tagName);
+    navigate(privateNotesPath(remaining, noteType || undefined));
+  }
+
+  function clearTagFilters(): void {
+    navigate(privateNotesPath([], noteType || undefined));
   }
 
   function isNoteBusy(id: number): boolean {
@@ -132,18 +152,52 @@ export function NoteListPage(): JSX.Element {
         </Alert>
       ) : null}
 
+      {selectedTags.length > 0 ? (
+        <div
+          data-testid="my-notes-active-tags"
+          className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+        >
+          <span>Filtered by tags:</span>
+          {selectedTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              aria-label={`Remove tag ${tag}`}
+              data-testid="my-notes-tag-chip"
+              data-tag={tag}
+              onClick={() => removeTagFilter(tag)}
+              className="inline-flex items-center gap-1.5 rounded-full border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80"
+            >
+              <span>{tag}</span>
+              <span aria-hidden="true">✕</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            data-testid="my-notes-tag-clear"
+            onClick={clearTagFilters}
+            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
+
       {isLoading ? <Loading /> : null}
 
-      {data && data.items.length === 0 ? (
+      {data && visibleNotes.length === 0 ? (
         <p data-testid="note-list-empty" className="text-sm text-muted-foreground">
-          {noteType ? 'No notes match this type.' : 'You have no notes yet.'}
+          {noteType || selectedTags.length > 0
+            ? 'No notes match the current filters.'
+            : 'You have no notes yet.'}
         </p>
       ) : null}
 
       {data ? (
         <NoteCardList
-          notes={data.items}
+          notes={visibleNotes}
           getHref={(note) => `/notes/${note.id}`}
+          getTagHref={(tagName) => privateNotesPath([tagName], noteType || undefined)}
           testIds={MY_NOTES_TEST_IDS}
           renderHeaderBadges={(note) => (
             <PublicationBadge state={note.publicationState} data-testid="note-row-state" />

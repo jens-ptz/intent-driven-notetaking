@@ -67,7 +67,7 @@ When('someone signs in as {string} with any password', async function (identifie
 Then('she is signed in', async function () {
   if (this.isWeb) {
     const { noteList } = await browserPages(this);
-    await this.page.getByTestId('nav-my-notes').waitFor();
+    await this.page.getByTestId('universe-private').waitFor();
     assert.ok(await noteList.isOffered(), 'the signed-in navigation is not showing');
     return;
   }

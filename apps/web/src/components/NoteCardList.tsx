@@ -55,6 +55,7 @@ export interface NoteCardListTestIds {
 export interface NoteCardListProps<T extends NoteCardItem> {
   notes: T[];
   getHref: (note: T) => string;
+  getTagHref?: (tagName: string) => string;
   testIds: NoteCardListTestIds;
   renderHeaderBadges?: (note: T) => ReactNode;
   renderMetaPrefix?: (note: T) => ReactNode;
@@ -69,6 +70,7 @@ export interface NoteCardListProps<T extends NoteCardItem> {
 export function NoteCardList<T extends NoteCardItem>({
   notes,
   getHref,
+  getTagHref,
   testIds,
   renderHeaderBadges,
   renderMetaPrefix,
@@ -229,6 +231,7 @@ export function NoteCardList<T extends NoteCardItem>({
                           tags={note.tags}
                           data-testid={testIds.tags}
                           itemTestId={testIds.tag}
+                          getTagHref={getTagHref}
                           linked
                         />
                       ) : null}
