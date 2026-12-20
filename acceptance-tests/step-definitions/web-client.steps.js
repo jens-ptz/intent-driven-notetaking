@@ -1522,3 +1522,83 @@ When('{word} opens {string} from the private sidebar notes list', async function
   const { sidebar } = await browserPages(this);
   await sidebar.followPrivateNote(title);
 });
+
+// --- page transitions -------------------------------------------------------
+
+Given('the browser prefers reduced motion', async function () {
+  await browserPages(this);
+  await this.page.emulateMedia({ reducedMotion: 'reduce' });
+});
+
+Then(
+  'the page transition completes for the combined tag view {string} and {string}',
+  async function (first, second) {
+    const expectedTagKey = `${first},${second}`;
+    await this.page.waitForFunction(
+      (tagKey) => {
+        const container = document.querySelector('[data-testid="page-transition"]');
+        const tagPage = document.querySelector('[data-testid="tag-page"]');
+        return (
+          container?.getAttribute('data-transition-stage') === 'idle' &&
+          tagPage?.getAttribute('data-tag') === tagKey &&
+          parseFloat(window.getComputedStyle(container).opacity) === 1
+        );
+      },
+      expectedTagKey,
+    );
+    const key = await this.page.getByTestId('page-transition').getAttribute('data-transition-key');
+    assert.ok(key?.includes(`/tags/${first}`) && key?.includes(`with=${second}`), `unexpected key: ${key}`);
+  },
+);
+
+Then('the page transition completes for the tag view {string}', async function (tag) {
+  await this.page.waitForFunction(
+    (expectedTag) => {
+      const container = document.querySelector('[data-testid="page-transition"]');
+      const tagPage = document.querySelector('[data-testid="tag-page"]');
+      return (
+        container?.getAttribute('data-transition-stage') === 'idle' &&
+        tagPage?.getAttribute('data-tag') === expectedTag &&
+        parseFloat(window.getComputedStyle(container).opacity) === 1
+      );
+    },
+    tag,
+  );
+  const key = await this.page.getByTestId('page-transition').getAttribute('data-transition-key');
+  assert.equal(key, `/tags/${tag}`);
+});
+
+Then('the page transition completes on the public note page for {string}', async function (title) {
+  await this.page.waitForFunction(
+    (expectedTitle) => {
+      const container = document.querySelector('[data-testid="page-transition"]');
+      const heading = document.querySelector('[data-testid="note-title"]');
+      return (
+        container?.getAttribute('data-transition-stage') === 'idle' &&
+        heading?.textContent?.trim() === expectedTitle &&
+        parseFloat(window.getComputedStyle(container).opacity) === 1
+      );
+    },
+    title,
+  );
+  const key = await this.page.getByTestId('page-transition').getAttribute('data-transition-key');
+  assert.match(key ?? '', /^\/public\/notes\/\d+$/);
+});
+
+Then(
+  'the public note page for {string} is shown with reduced-motion instant swap',
+  async function (title) {
+    await this.page.waitForFunction(
+      (expectedTitle) => {
+        const container = document.querySelector('[data-testid="page-transition"]');
+        const heading = document.querySelector('[data-testid="note-title"]');
+        return (
+          container?.getAttribute('data-reduced-motion') === 'true' &&
+          container?.getAttribute('data-transition-stage') === 'idle' &&
+          heading?.textContent?.trim() === expectedTitle
+        );
+      },
+      title,
+    );
+  },
+);

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { Layout } from './components/Layout';
 import { Loading } from './components/Loading';
+import { PageTransition } from './components/PageTransition';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { CategoryPage } from './pages/CategoryPage';
@@ -23,25 +24,40 @@ import { AdminUsersPage } from './pages/admin/UsersPage';
 import { FEATURES } from '@/lib/features';
 import { useSession } from './session';
 
-function RequireSession({ children }: { children: ReactNode }): JSX.Element {
+function RequireSession({
+  children,
+  isExiting = false,
+}: {
+  children: ReactNode;
+  isExiting?: boolean;
+}): JSX.Element | null {
   const { user, isLoading } = useSession();
   if (isLoading) {
     return <Loading />;
   }
-  return user ? <>{children}</> : <Navigate to="/login" replace />;
+  if (!user) {
+    return isExiting ? null : <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
 }
 
 /**
  * The admin area is refused outright rather than shown empty or broken, so a
  * regular user who guesses the URL gets a clear answer.
  */
-function RequireAdmin({ children }: { children: ReactNode }): JSX.Element {
+function RequireAdmin({
+  children,
+  isExiting = false,
+}: {
+  children: ReactNode;
+  isExiting?: boolean;
+}): JSX.Element | null {
   const { user, isAdmin, isLoading } = useSession();
   if (isLoading) {
     return <Loading />;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return isExiting ? null : <Navigate to="/login" replace />;
   }
   if (!isAdmin) {
     return (
@@ -56,15 +72,19 @@ function RequireAdmin({ children }: { children: ReactNode }): JSX.Element {
 export function App(): JSX.Element {
   return (
     <Layout>
-      <Routes>
-        <Route path="/" element={<PublicFeedPage />} />
+      <PageTransition>
+        {(displayLocation, stage) => {
+          const isExiting = stage === 'exiting';
+          return (
+          <Routes location={displayLocation}>
+            <Route path="/" element={<PublicFeedPage />} />
         <Route path="/public/notes/:id" element={<PublicNotePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
           path="/notes"
           element={
-            <RequireSession>
+            <RequireSession isExiting={isExiting}>
               <NoteListPage />
             </RequireSession>
           }
@@ -72,7 +92,7 @@ export function App(): JSX.Element {
         <Route
           path="/notes/new"
           element={
-            <RequireSession>
+            <RequireSession isExiting={isExiting}>
               <NoteEditorPage />
             </RequireSession>
           }
@@ -80,7 +100,7 @@ export function App(): JSX.Element {
         <Route
           path="/notes/:id"
           element={
-            <RequireSession>
+            <RequireSession isExiting={isExiting}>
               <NoteDetailPage />
             </RequireSession>
           }
@@ -88,7 +108,7 @@ export function App(): JSX.Element {
         <Route
           path="/notes/:id/edit"
           element={
-            <RequireSession>
+            <RequireSession isExiting={isExiting}>
               <NoteEditorPage />
             </RequireSession>
           }
@@ -107,7 +127,7 @@ export function App(): JSX.Element {
         <Route
           path="/admin/moderation"
           element={
-            <RequireAdmin>
+            <RequireAdmin isExiting={isExiting}>
               <ModerationPage />
             </RequireAdmin>
           }
@@ -115,7 +135,7 @@ export function App(): JSX.Element {
         <Route
           path="/admin/users"
           element={
-            <RequireAdmin>
+            <RequireAdmin isExiting={isExiting}>
               <AdminUsersPage />
             </RequireAdmin>
           }
@@ -123,7 +143,7 @@ export function App(): JSX.Element {
         <Route
           path="/admin/notes"
           element={
-            <RequireAdmin>
+            <RequireAdmin isExiting={isExiting}>
               <AdminNotesPage />
             </RequireAdmin>
           }
@@ -132,7 +152,7 @@ export function App(): JSX.Element {
           path="/admin/categories"
           element={
             FEATURES.categories ? (
-              <RequireAdmin>
+              <RequireAdmin isExiting={isExiting}>
                 <AdminCategoriesPage />
               </RequireAdmin>
             ) : (
@@ -143,12 +163,15 @@ export function App(): JSX.Element {
         <Route
           path="/admin/note-types"
           element={
-            <RequireAdmin>
+            <RequireAdmin isExiting={isExiting}>
               <AdminNoteTypesPage />
             </RequireAdmin>
           }
         />
-      </Routes>
+          </Routes>
+          );
+        }}
+      </PageTransition>
     </Layout>
   );
 }

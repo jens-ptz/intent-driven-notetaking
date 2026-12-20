@@ -193,7 +193,11 @@ export function SidebarNotesPanel({
         </p>
       ) : null}
 
-      <ul className="space-y-0.5" data-testid="sidebar-note-list">
+      <ul
+        key={`${universe}:${selectionKey}`}
+        className="sidebar-list-fade space-y-0.5"
+        data-testid="sidebar-note-list"
+      >
         {visible.map((note) => {
           const isCurrent = currentNoteId === note.id;
           const updatedAt = note.updatedAt ?? note.publishedAt ?? '';

@@ -164,7 +164,11 @@ export function SidebarTagPanel({
         </p>
       ) : null}
 
-      <ul className="space-y-0.5" data-testid="sidebar-tag-list">
+      <ul
+        key={`${universe}:${selectionKey}`}
+        className="sidebar-list-fade space-y-0.5"
+        data-testid="sidebar-tag-list"
+      >
         {visible.map((tag) => (
           <li key={tag.name} data-testid="sidebar-tag-item" data-tag={tag.name}>
             {hasSelection ? (

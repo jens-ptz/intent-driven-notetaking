@@ -72,6 +72,15 @@ class PublicNoteListPage extends BasePage {
   }
 
   async titles() {
+    await this.page.waitForFunction(() => {
+      const container = document.querySelector('[data-testid="page-transition"]');
+      if (!container) return true;
+      const expectedKey = `${window.location.pathname}${window.location.search}`;
+      return (
+        container.getAttribute('data-transition-key') === expectedKey &&
+        container.getAttribute('data-transition-stage') !== 'exiting'
+      );
+    });
     await this.container().waitFor();
     await this.container()
       .locator(`[data-testid="feed-item"], [data-testid="${this.emptyId}"]`)
