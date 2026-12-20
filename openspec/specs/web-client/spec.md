@@ -773,11 +773,11 @@ Then the tag index page is shown
 
 ### Requirement: Browse Sidebar Notes - A visitor browses matching Notes in the sidebar
 
-On desktop viewports, the double-width **Sidebar Menu** SHALL display matching **Notes** directly to the
-right of the **Tags** list (both visible simultaneously, with a shared selected-tags bar when narrowed).
-On mobile viewports, it SHALL keep a single-column **Notes** tab beside **Tags**. Matching **Notes** MUST
-sort by most recently updated first, page 20 at a time with a live title filter, open `/public/notes/:id`
-while preserving the active **Tag** selection, and mark the current **Note**.
+On desktop viewports, the double-width **Sidebar Menu** SHALL display matching **Notes** beside **Tags**;
+on mobile, it SHALL keep a **Notes** tab. Items MUST sort by most recently updated first, page 20 at a time
+with a live title filter, open `/public/notes/:id` while preserving **Tag** selection, use up to two lines
+for the title, and reveal **Note Type** and date only on hover/focus (second-line overlay) or while
+selected.
 
 #### Scenario: Desktop shows the notes list to the right of the tags list in a double-width sidebar
 
@@ -848,6 +848,20 @@ When a visitor opens the landing page on a mobile viewport
 And the visitor toggles the sidebar menu button
 And the visitor switches to the sidebar notes tab
 Then the sidebar notes list shows "Stoic Ethics"
+```
+
+#### Scenario: Sidebar note items show two-line titles and reveal type and date only on hover or selection
+
+```gherkin
+Given Priya owns a published note titled "Epistemological break and the philosophy of science" with note type "Concept"
+And Marek owns a published note titled "Kant Notes" with note type "Quote"
+When a visitor opens the landing page on a desktop viewport
+Then the sidebar note "Kant Notes" hides its metadata until hovered
+When the visitor hovers over the sidebar note "Kant Notes"
+Then the sidebar note "Kant Notes" overlays its type "Quote" and date on the second line
+When the visitor opens "Kant Notes" from the sidebar notes list
+Then the sidebar note "Kant Notes" shows its type "Quote" and date while selected
+And the sidebar note "Epistemological break and the philosophy of science" hides its metadata until hovered
 ```
 
 ### Requirement: Switch Universe - A Registered User switches between Public and Private universes
