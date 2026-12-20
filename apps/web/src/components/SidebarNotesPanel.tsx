@@ -215,16 +215,27 @@ export function SidebarNotesPanel({
                 aria-current={isCurrent ? 'page' : undefined}
                 data-testid="sidebar-note-link"
                 onClick={onNavigate}
-                className={`block rounded-md px-2.5 py-1.5 transition-colors ${
+                className={`group relative block min-h-[3.125rem] rounded-md px-2.5 py-1.5 transition-colors ${
                   isCurrent
                     ? 'bg-accent font-medium text-accent-foreground'
                     : 'text-foreground/85 hover:bg-accent hover:text-accent-foreground'
                 }`}
               >
-                <span className="block truncate text-sm" data-testid="sidebar-note-title">
+                <span
+                  className="block line-clamp-2 text-sm leading-snug"
+                  data-testid="sidebar-note-title"
+                >
                   {note.title}
                 </span>
-                <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
+                <span
+                  data-testid="sidebar-note-meta"
+                  data-visibility={isCurrent ? 'selected' : 'hover-overlay'}
+                  className={
+                    isCurrent
+                      ? 'mt-0.5 block truncate text-xs font-normal text-muted-foreground opacity-100'
+                      : 'pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-md bg-accent px-2.5 pt-0.5 pb-1.5 text-xs font-normal text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none'
+                  }
+                >
                   {statePrefix}
                   {note.noteType.name} · {formatNoteDate(updatedAt)}
                 </span>

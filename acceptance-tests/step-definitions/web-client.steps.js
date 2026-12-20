@@ -1602,3 +1602,62 @@ Then(
     );
   },
 );
+
+// --- sidebar note hover/selected metadata -----------------------------------
+
+Then('the sidebar note {string} hides its metadata until hovered', async function (title) {
+  const { sidebar } = await browserPages(this);
+  const meta = sidebar.noteMeta(title);
+  await meta.waitFor();
+  assert.equal(await meta.getAttribute('data-visibility'), 'hover-overlay');
+  await this.page.waitForFunction((noteTitle) => {
+    const el = document.querySelector(
+      `[data-testid="sidebar-note-item"][data-title="${noteTitle}"] [data-testid="sidebar-note-meta"]`,
+    );
+    return el !== null && parseFloat(window.getComputedStyle(el).opacity) === 0;
+  }, title);
+});
+
+When('the visitor hovers over the sidebar note {string}', async function (title) {
+  const { sidebar } = await browserPages(this);
+  this.lastHoveredNoteHeight = await sidebar.hoverNote(title);
+});
+
+Then(
+  'the sidebar note {string} overlays its type {string} and date on the second line',
+  async function (title, noteType) {
+    const { sidebar } = await browserPages(this);
+    const meta = sidebar.noteMeta(title);
+    await meta.waitFor();
+    await this.page.waitForFunction((noteTitle) => {
+      const el = document.querySelector(
+        `[data-testid="sidebar-note-item"][data-title="${noteTitle}"] [data-testid="sidebar-note-meta"]`,
+      );
+      return el !== null && parseFloat(window.getComputedStyle(el).opacity) === 1;
+    }, title);
+    const position = await meta.evaluate((el) => window.getComputedStyle(el).position);
+    assert.equal(position, 'absolute', `expected overlay position absolute, got ${position}`);
+    const text = ((await meta.textContent()) ?? '').trim();
+    assert.ok(text.includes(`${noteType} · `), `expected "${noteType} · " in "${text}"`);
+    const afterBox = await sidebar.noteLink(title).boundingBox();
+    assert.ok(
+      afterBox && Math.abs(Math.round(afterBox.height) - this.lastHoveredNoteHeight) <= 1,
+      `expected zero height shift on hover: before=${this.lastHoveredNoteHeight}, after=${afterBox?.height}`,
+    );
+  },
+);
+
+Then(
+  'the sidebar note {string} shows its type {string} and date while selected',
+  async function (title, noteType) {
+    const { sidebar } = await browserPages(this);
+    await sidebar.currentNoteLink(title).waitFor();
+    const meta = sidebar.noteMeta(title);
+    await meta.waitFor();
+    assert.equal(await meta.getAttribute('data-visibility'), 'selected');
+    const opacity = await meta.evaluate((el) => parseFloat(window.getComputedStyle(el).opacity));
+    assert.equal(opacity, 1);
+    const text = ((await meta.textContent()) ?? '').trim();
+    assert.ok(text.includes(`${noteType} · `), `expected "${noteType} · " in "${text}"`);
+  },
+);

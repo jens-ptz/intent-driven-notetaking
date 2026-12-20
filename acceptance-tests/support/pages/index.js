@@ -733,6 +733,26 @@ export class SidebarPage extends BasePage {
       `[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"][aria-current="page"]`,
     );
   }
+
+  noteLink(title) {
+    return this.page.locator(
+      `[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"]`,
+    );
+  }
+
+  noteMeta(title) {
+    return this.page.locator(
+      `[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-meta"]`,
+    );
+  }
+
+  async hoverNote(title) {
+    const link = this.noteLink(title);
+    await link.waitFor();
+    const beforeBox = await link.boundingBox();
+    await link.hover();
+    return beforeBox ? Math.round(beforeBox.height) : 0;
+  }
 }
 
 export function pagesFor(page) {
