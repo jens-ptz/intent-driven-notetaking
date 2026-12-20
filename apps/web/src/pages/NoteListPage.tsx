@@ -4,9 +4,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Loading } from '@/components/Loading';
 import { NoteActionsMenu } from '@/components/NoteActionsMenu';
-import { NoteCardList } from '@/components/NoteCardList';
+import { NoteCardList, NotesViewModeSwitcher, useNotesViewMode } from '@/components/NoteCardList';
 import type { NoteCardListTestIds } from '@/components/NoteCardList';
-import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -34,6 +33,7 @@ export function NoteListPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const noteType = searchParams.get('noteType') ?? '';
   const selectedTags = useMemo(() => parsePrivateSelectedTags(searchParams), [searchParams]);
+  const [viewMode, selectViewMode] = useNotesViewMode();
   const [actionError, setActionError] = useState<string | undefined>();
 
   const { data: noteTypes } = useQuery({
@@ -115,72 +115,78 @@ export function NoteListPage(): JSX.Element {
   }
 
   return (
-    <section data-testid="note-list" className="space-y-6">
-      <PageHeader
-        title="My notes"
-        action={
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {noteTypes && noteTypes.items.length > 0 ? (
-              <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span>Type</span>
-                <select
-                  aria-label="Filter by note type"
-                  data-testid="my-notes-type-filter"
-                  value={noteType}
-                  onChange={(event) => handleNoteTypeChange(event.target.value)}
-                  className="h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    <section data-testid="note-list" className="space-y-4">
+      <div
+        data-testid="my-notes-toolbar"
+        className="flex flex-wrap items-center justify-between gap-3"
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {selectedTags.length > 0 ? (
+            <div data-testid="my-notes-active-tags" className="flex flex-wrap items-center gap-2">
+              <span>Filtered by tags:</span>
+              {selectedTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-label={`Remove tag ${tag}`}
+                  data-testid="my-notes-tag-chip"
+                  data-tag={tag}
+                  onClick={() => removeTagFilter(tag)}
+                  className="inline-flex items-center gap-1.5 rounded-full border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80"
                 >
-                  <option value="">All types</option>
-                  {noteTypes.items.map((nt) => (
-                    <option key={nt.id} value={nt.slug}>
-                      {nt.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <Button type="button" onClick={() => navigate('/notes/new')} data-testid="new-note">
-              New note
-            </Button>
-          </div>
-        }
-      />
+                  <span>{tag}</span>
+                  <span aria-hidden="true">✕</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                data-testid="my-notes-tag-clear"
+                onClick={clearTagFilters}
+                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Clear
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+          {noteTypes && noteTypes.items.length > 0 ? (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>Type</span>
+              <select
+                aria-label="Filter by note type"
+                data-testid="my-notes-type-filter"
+                value={noteType}
+                onChange={(event) => handleNoteTypeChange(event.target.value)}
+                className="h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="">All types</option>
+                {noteTypes.items.map((nt) => (
+                  <option key={nt.id} value={nt.slug}>
+                    {nt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          <Button type="button" onClick={() => navigate('/notes/new')} data-testid="new-note">
+            New note
+          </Button>
+
+          <NotesViewModeSwitcher
+            viewMode={viewMode}
+            onChange={selectViewMode}
+            testId={MY_NOTES_TEST_IDS.switcher}
+          />
+        </div>
+      </div>
 
       {actionError ? (
         <Alert variant="destructive" data-testid="note-list-error">
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
-      ) : null}
-
-      {selectedTags.length > 0 ? (
-        <div
-          data-testid="my-notes-active-tags"
-          className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
-        >
-          <span>Filtered by tags:</span>
-          {selectedTags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              aria-label={`Remove tag ${tag}`}
-              data-testid="my-notes-tag-chip"
-              data-tag={tag}
-              onClick={() => removeTagFilter(tag)}
-              className="inline-flex items-center gap-1.5 rounded-full border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80"
-            >
-              <span>{tag}</span>
-              <span aria-hidden="true">✕</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            data-testid="my-notes-tag-clear"
-            onClick={clearTagFilters}
-            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Clear
-          </button>
-        </div>
       ) : null}
 
       {isLoading ? <Loading /> : null}
@@ -199,6 +205,8 @@ export function NoteListPage(): JSX.Element {
           getHref={(note) => `/notes/${note.id}`}
           getTagHref={(tagName) => privateNotesPath([tagName], noteType || undefined)}
           testIds={MY_NOTES_TEST_IDS}
+          viewMode={viewMode}
+          hideSwitcher
           renderHeaderBadges={(note) => (
             <PublicationBadge state={note.publicationState} data-testid="note-row-state" />
           )}

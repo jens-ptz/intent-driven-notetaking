@@ -29,6 +29,82 @@ function readStoredViewMode(): NotesViewMode {
   }
 }
 
+export function useNotesViewMode(): [NotesViewMode, (next: NotesViewMode) => void] {
+  const [viewMode, setViewMode] = useState<NotesViewMode>(readStoredViewMode);
+
+  function selectViewMode(next: NotesViewMode): void {
+    setViewMode(next);
+    try {
+      localStorage.setItem(VIEW_MODE_STORAGE_KEY, next);
+    } catch {
+      // Storage blocked: preference still applies for this render.
+    }
+  }
+
+  return [viewMode, selectViewMode];
+}
+
+export function NotesViewModeSwitcher({
+  viewMode,
+  onChange,
+  testId,
+}: {
+  viewMode: NotesViewMode;
+  onChange: (next: NotesViewMode) => void;
+  testId: string;
+}): JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Notes layout"
+      data-testid={testId}
+      className="inline-flex h-9 items-center rounded-md border bg-card p-0.5 shadow-xs"
+    >
+      <Button
+        type="button"
+        size="sm"
+        variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+        aria-pressed={viewMode === 'list'}
+        data-testid="view-mode-list"
+        onClick={() => onChange('list')}
+        className="h-7 gap-1.5 px-2.5 text-xs"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
+        >
+          <line x1="2.5" y1="4" x2="13.5" y2="4" strokeLinecap="round" />
+          <line x1="2.5" y1="8" x2="13.5" y2="8" strokeLinecap="round" />
+          <line x1="2.5" y1="12" x2="13.5" y2="12" strokeLinecap="round" />
+        </svg>
+        List
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+        aria-pressed={viewMode === 'cards'}
+        data-testid="view-mode-cards"
+        onClick={() => onChange('cards')}
+        className="h-7 gap-1.5 px-2.5 text-xs"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
+        >
+          <rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1" />
+          <rect x="9" y="2.2" width="4.8" height="4.8" rx="1" />
+          <rect x="2.2" y="9" width="4.8" height="4.8" rx="1" />
+          <rect x="9" y="9" width="4.8" height="4.8" rx="1" />
+        </svg>
+        Cards
+      </Button>
+    </div>
+  );
+}
+
 export interface NoteCardItem {
   id: number;
   title: string;
@@ -57,6 +133,8 @@ export interface NoteCardListProps<T extends NoteCardItem> {
   getHref: (note: T) => string;
   getTagHref?: (tagName: string) => string;
   testIds: NoteCardListTestIds;
+  viewMode?: NotesViewMode;
+  hideSwitcher?: boolean;
   renderHeaderBadges?: (note: T) => ReactNode;
   renderMetaPrefix?: (note: T) => ReactNode;
   renderActions?: (note: T) => ReactNode;
@@ -72,74 +150,25 @@ export function NoteCardList<T extends NoteCardItem>({
   getHref,
   getTagHref,
   testIds,
+  viewMode: controlledViewMode,
+  hideSwitcher = false,
   renderHeaderBadges,
   renderMetaPrefix,
   renderActions,
 }: NoteCardListProps<T>): JSX.Element {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<NotesViewMode>(readStoredViewMode);
-
-  function selectViewMode(next: NotesViewMode): void {
-    setViewMode(next);
-    try {
-      localStorage.setItem(VIEW_MODE_STORAGE_KEY, next);
-    } catch {
-      // Storage blocked: preference still applies for this render.
-    }
-  }
+  const [internalViewMode, selectViewMode] = useNotesViewMode();
+  const viewMode = controlledViewMode ?? internalViewMode;
 
   return (
     <div className="space-y-3">
-      {notes.length > 0 ? (
+      {!hideSwitcher && notes.length > 0 ? (
         <div className="flex justify-end">
-          <div
-            role="group"
-            aria-label="Notes layout"
-            data-testid={testIds.switcher}
-            className="inline-flex rounded-md border bg-card p-0.5 shadow-xs"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-              aria-pressed={viewMode === 'list'}
-              data-testid="view-mode-list"
-              onClick={() => selectViewMode('list')}
-              className="h-7 gap-1.5 px-2.5 text-xs"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
-              >
-                <line x1="2.5" y1="4" x2="13.5" y2="4" strokeLinecap="round" />
-                <line x1="2.5" y1="8" x2="13.5" y2="8" strokeLinecap="round" />
-                <line x1="2.5" y1="12" x2="13.5" y2="12" strokeLinecap="round" />
-              </svg>
-              List
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-              aria-pressed={viewMode === 'cards'}
-              data-testid="view-mode-cards"
-              onClick={() => selectViewMode('cards')}
-              className="h-7 gap-1.5 px-2.5 text-xs"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
-              >
-                <rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1" />
-                <rect x="9" y="2.2" width="4.8" height="4.8" rx="1" />
-                <rect x="2.2" y="9" width="4.8" height="4.8" rx="1" />
-                <rect x="9" y="9" width="4.8" height="4.8" rx="1" />
-              </svg>
-              Cards
-            </Button>
-          </div>
+          <NotesViewModeSwitcher
+            viewMode={viewMode}
+            onChange={selectViewMode}
+            testId={testIds.switcher}
+          />
         </div>
       ) : null}
 
