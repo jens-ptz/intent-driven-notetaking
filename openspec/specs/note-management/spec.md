@@ -10,10 +10,10 @@ What an **Owner** may do with their own **Notes**, and the ownership boundary th
 ### Requirement: Create Note - A Registered User creates Notes
 
 A signed-in **Registered User** SHALL create a **Note** with a title, body text, optional markdown abstract
-(trimmed; blank → `null`; max 140 chars), and optional `noteTypeId` (defaulting to `standard`). Unknown or
-soft-deleted `noteTypeId` values MUST be refused. The creator MUST become its immutable **Owner**, and the
-**Note** MUST start private. Creation MUST be refused when the title is empty or over 200 chars, or when the
-abstract exceeds 140 chars.
+(trimmed; blank -> `null`; max 140 chars), and optional `noteTypeId` (defaulting to `standard`). Unknown or
+soft-deleted `noteTypeId` values MUST be refused. The creator MUST become its initial **Owner** with all
+five rights (`READ`, `EDIT`, `DELETE`, `SHARE`, `TRANSFER_OWNERSHIP`), and the **Note** MUST start private.
+Creation MUST be refused when the title is empty or over 200 chars, or when the abstract exceeds 140 chars.
 
 #### Scenario: A user creates a note
 
@@ -68,9 +68,10 @@ Then creation is refused because the note type is invalid
 
 ### Requirement: List Notes - A Registered User lists and reads only their own Notes
 
-Listing **Notes** SHALL return only the **Notes** owned by the requesting **Registered User**, excluding
-soft-deleted ones. Reading a **Note** owned by someone else MUST be refused as if the **Note** did not
-exist, so that note identifiers cannot be probed to learn what other people have written.
+Listing **Notes** SHALL return live **Notes** for which the requesting **Registered User** holds `READ`
+access (owned and shared by default, filterable via `access=owned|shared|all`), exposing `isOwner` and
+`myRights` alongside `ownerId` and `ownerUserName`. Reading a **Note** with no access MUST be refused as if
+the **Note** did not exist, preventing identifier probing.
 
 #### Scenario: The note list holds only the requester's notes
 
@@ -90,12 +91,30 @@ When Priya tries to read that note
 Then she is told the note does not exist
 ```
 
+#### Scenario: A shared note appears in the recipient's note list and can be filtered by access scope
+
+```gherkin
+Given Priya owns a note titled "Rust notes"
+And Marek owns a private note titled "Shared research"
+And Marek grants Priya reader access to "Shared research"
+When Priya lists her notes
+Then she sees "Rust notes"
+And she sees "Shared research"
+When Priya lists her notes with access filter "owned"
+Then she sees "Rust notes"
+And she does not see "Shared research"
+When Priya lists her notes with access filter "shared"
+Then she sees "Shared research"
+And she does not see "Rust notes"
+```
+
 ### Requirement: Update Note - An Owner updates their own Note
 
-An **Owner** SHALL change the title, body text, optional markdown abstract (max 140 chars; omit preserves,
-`null`/blank clears), **Tags** and **Categories** of a **Note** they own. A **Note**'s **Note Type** is
-fixed at creation and MUST NOT be changed on update. Updates over 140-char abstracts or by non-**Owners**
-MUST be refused; **Administrator** updates are governed by `platform-administration`.
+A **Registered User** holding `EDIT` on a **Note** (its **Owner** or a permitted collaborator) SHALL change
+the title, body text, optional markdown abstract (max 140 chars; omit preserves, `null`/blank clears),
+**Tags** and **Categories**. A **Note**'s **Note Type** is fixed at creation and MUST NOT change on update.
+Updates over 140-char abstracts or without `EDIT` MUST be refused; **Administrator** updates are governed
+by `platform-administration`.
 
 #### Scenario: An owner edits their note
 
@@ -141,11 +160,25 @@ When Priya tries to change its abstract to 141 characters
 Then the change is refused because the abstract exceeds 140 characters
 ```
 
+#### Scenario: A collaborator with edit right updates a shared note while a reader is refused
+
+```gherkin
+Given Marek owns a private note titled "Team notes"
+And Marek grants Priya collaborator access to "Team notes"
+When Priya changes the text of "Team notes" to "updated by collaborator"
+Then reading "Team notes" as Marek shows the text "updated by collaborator"
+When Marek grants Priya reader access to "Team notes"
+And Priya tries to change the text of "Team notes" to "should fail"
+Then the change is refused
+And reading "Team notes" as Marek shows the text "updated by collaborator"
+```
+
 ### Requirement: Delete Note - An Owner deletes their own Note
 
-An **Owner** SHALL delete a **Note** they own, which MUST apply a **Soft Delete**. A deleted **Note**
-MUST disappear from the **Owner**'s list, MUST be unreadable, and if it was published MUST leave the
-**Public Feed**. Deletion by anyone other than the **Owner** or an **Administrator** MUST be refused.
+A **Registered User** holding `DELETE` on a **Note** (its **Owner** or a permitted collaborator) SHALL
+delete it via **Soft Delete**. A deleted **Note** MUST disappear from every accessible note list, MUST be
+unreadable, and if published MUST leave the **Public Feed**. Deletion without `DELETE` (outside
+**Administrator** powers) MUST be refused.
 
 #### Scenario: An owner deletes their note
 
@@ -171,4 +204,91 @@ Given Marek owns a note titled "Marek's plan"
 When Priya tries to delete that note
 Then the deletion is refused
 And the note is still in Marek's note list
+```
+
+#### Scenario: A collaborator with delete right deletes a shared note while a read-edit user is refused
+
+```gherkin
+Given Marek owns a private note titled "Draft plan"
+And Marek grants Priya rights "READ,EDIT" on "Draft plan"
+When Priya tries to delete "Draft plan"
+Then the deletion is refused
+And "Draft plan" is still in Marek's note list
+When Marek grants Priya collaborator access to "Draft plan"
+And Priya deletes "Draft plan"
+Then "Draft plan" is absent from Marek's note list
+```
+
+### Requirement: Manage Note Access - An Owner or permitted collaborator shares a Note and manages rights
+
+Any **Registered User** holding `READ` SHALL list a **Note**'s access entries. A user holding `SHARE` SHALL
+grant or update rights for another live, non-banned user via presets (`reader`, `collaborator`) or a rights
+subset (`EDIT`/`DELETE`/`SHARE` imply `READ`). Callers MUST NOT grant rights they lack, grant
+`TRANSFER_OWNERSHIP`, or alter/revoke the **Owner**. Non-owners SHALL revoke their own access to leave.
+
+#### Scenario: An owner grants collaborator access and a collaborator shares a subset of rights
+
+```gherkin
+Given Priya owns a private note titled "Philosophy outline"
+And Marek holds an account
+And Hans holds an account
+When Priya grants Marek collaborator access to "Philosophy outline"
+And Marek grants Hans reader access to "Philosophy outline"
+Then listing access for "Philosophy outline" as Hans includes Priya as owner, Marek as collaborator, and Hans as reader
+```
+
+#### Scenario: A non-owner cannot modify or revoke the owner and cannot escalate rights
+
+```gherkin
+Given Priya owns a private note titled "Philosophy outline"
+And Marek holds an account
+And Priya grants Marek rights "READ,SHARE" on "Philosophy outline"
+When Marek tries to grant Hans collaborator access to "Philosophy outline"
+Then the access change is refused
+When Marek tries to revoke Priya's access on "Philosophy outline"
+Then the access change is refused
+```
+
+#### Scenario: An owner revokes access and a collaborator leaves a shared note
+
+```gherkin
+Given Priya owns a private note titled "Philosophy outline"
+And Marek holds an account
+And Priya grants Marek collaborator access to "Philosophy outline"
+When Marek removes his own access from "Philosophy outline"
+Then "Philosophy outline" is absent from Marek's note list
+When Priya grants Marek reader access to "Philosophy outline"
+And Priya revokes Marek's access from "Philosophy outline"
+Then "Philosophy outline" is absent from Marek's note list
+```
+
+### Requirement: Transfer Ownership - An Owner transfers Note ownership to another Registered User
+
+An **Owner** (holding `TRANSFER_OWNERSHIP`) SHALL transfer ownership of a live **Note** to another live,
+non-banned **Registered User**. The transfer MUST atomically promote the target user to **Owner** with all
+five rights and demote the former **Owner** to collaborator (`READ`, `EDIT`, `DELETE`, `SHARE`, not owner).
+Non-owners and transfers to deleted or banned **Accounts** MUST be refused.
+
+#### Scenario: An owner transfers ownership and becomes a collaborator
+
+```gherkin
+Given Priya owns a private note titled "Stoic Ethics"
+And Marek holds an account
+When Priya transfers ownership of "Stoic Ethics" to Marek
+Then listing access for "Stoic Ethics" as Marek shows Marek as owner and Priya as collaborator
+When Priya tries to transfer ownership of "Stoic Ethics" back to Priya
+Then the ownership transfer is refused
+```
+
+#### Scenario: A collaborator cannot transfer ownership and transferring to a banned user is refused
+
+```gherkin
+Given Priya owns a private note titled "Stoic Ethics"
+And Marek holds an account
+And Priya grants Marek collaborator access to "Stoic Ethics"
+When Marek tries to transfer ownership of "Stoic Ethics" to Marek
+Then the ownership transfer is refused
+When Hans bans Marek's account
+And Priya tries to transfer ownership of "Stoic Ethics" to Marek
+Then the ownership transfer is refused
 ```

@@ -11,8 +11,8 @@ How a private **Note** reaches the **Public Feed**: the **Owner**'s **Publicatio
 
 An **Owner** SHALL request publication of a **Note** they own, moving its **Publication State** from
 private to pending. A pending **Note** MUST NOT appear on the **Public Feed**. Requesting publication of
-a **Note** owned by someone else MUST be refused, and requesting publication of a **Note** that is
-already pending or published MUST be refused as redundant rather than silently accepted.
+a **Note** owned by someone else — including by a collaborator without ownership — MUST be refused, and
+requesting publication of a **Note** already pending or published MUST be refused as redundant.
 
 #### Scenario: An owner submits a private note for publication
 
@@ -45,6 +45,16 @@ And the note is still private
 Given Priya's note "Rust notes" is pending publication
 When Priya requests publication of that note again
 Then the request is refused as redundant
+```
+
+#### Scenario: A collaborator cannot request publication of a shared note
+
+```gherkin
+Given Marek owns a private note titled "Shared essay"
+And Marek grants Priya collaborator access to "Shared essay"
+When Priya tries to request publication of that note
+Then the request is refused
+And the note is still private
 ```
 
 ### Requirement: Decide Publication - An Administrator approves or rejects a Publication Request
@@ -83,10 +93,10 @@ And the note is still pending publication
 
 ### Requirement: Re-moderate Note - Editing a published Note returns it to moderation
 
-Changing the title, abstract, body text, **Tags** or **Categories** of a published **Note** SHALL return it
-to the pending **Publication State** and remove it from the **Public Feed** until an **Administrator**
-approves it again, so moderation always applies to what is public. An **Administrator** renaming or
-soft-deleting a **Category** itself MUST NOT change any **Note**'s **Publication State**.
+Changing the title, abstract, body text, **Tags** or **Categories** of a published **Note** — whether by
+its **Owner**, a collaborator holding `EDIT`, or an **Administrator** — SHALL return it to the pending
+**Publication State** and remove it from the **Public Feed** until approved again. An **Administrator**
+renaming or soft-deleting a **Category** MUST NOT change any **Note**'s **Publication State**.
 
 #### Scenario: An owner edits a published note
 
@@ -132,6 +142,17 @@ And Priya owns a published note titled "Virtue" categorized as "Moral Philosophy
 And Hans is signed in as an administrator
 When Hans renames the category "Moral Philosophy" to "Ethics" with description "Normative ethics"
 Then "Virtue" is still listed on the public feed
+```
+
+#### Scenario: A collaborator editing a published note returns it to moderation
+
+```gherkin
+Given Priya owns a published note titled "Stoic Ethics"
+And Marek holds an account
+And Priya grants Marek collaborator access to "Stoic Ethics"
+When Marek changes the text of "Stoic Ethics" to "collaborator revision"
+Then "Stoic Ethics" is pending publication
+And "Stoic Ethics" is absent from the public feed
 ```
 
 ### Requirement: Withdraw Note - A published Note can be withdrawn
@@ -252,16 +273,11 @@ Then the visitor is told the note does not exist
 
 ### Requirement: Read Owner Page - An Owner's published Notes are listed without an Account
 
-The platform SHALL list, to a visitor holding no **Account** and no session, the **Notes** of one
-**Owner** identified by user name. The listing MUST contain exactly that **Owner**'s **Notes** that are
-on the **Public Feed** - published, not soft-deleted, and owned by an **Owner** who is neither banned
-nor deleted - and MUST identify the **Owner** by user name only, revealing no first name, last name,
-email or **Role**.
-
-A user name that has no **Note** on the **Public Feed** MUST be answered as not found, and that answer
-MUST be the same whether the user name belongs to an **Owner** with only private or pending **Notes**,
-to a banned **Account**, to a deleted **Account**, or to nobody. Without this rule the listing would
-tell an anonymous visitor which user names are registered and which **Accounts** are banned.
+The platform SHALL list anonymously the published **Notes** currently owned by one **Owner** (identified by
+user name only, excluding banned or deleted **Owners**). When ownership of a published **Note** transfers,
+it MUST appear on the new **Owner**'s **Owner Page** instead of the former **Owner**'s. Any user name with
+no published **Note** MUST return not found identically across private-only, banned, deleted, or unknown
+names.
 
 #### Scenario: A visitor lists one owner's published notes
 
@@ -312,5 +328,17 @@ Then the visitor is told no such owner exists
 ```gherkin
 Given no account uses the user name "nobody"
 When a visitor with no account tries to list the published notes of the user name "nobody"
+Then the visitor is told no such owner exists
+```
+
+#### Scenario: Transferring ownership moves a published note to the new owner's owner page
+
+```gherkin
+Given Priya owns a published note titled "Stoic Ethics"
+And Marek holds an account
+When Priya transfers ownership of "Stoic Ethics" to Marek
+And a visitor with no account lists the published notes of Marek
+Then "Stoic Ethics" is listed
+When a visitor with no account tries to list the published notes of Priya
 Then the visitor is told no such owner exists
 ```
