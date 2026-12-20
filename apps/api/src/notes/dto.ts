@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsEmpty,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -11,7 +12,17 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, TITLE_MAX_LENGTH } from '@notes/shared';
+import {
+  DEFAULT_PAGE_LIMIT,
+  MAX_PAGE_LIMIT,
+  NOTE_ACCESS_PRESETS,
+  NOTE_ACCESS_SCOPES,
+  NOTE_RIGHTS,
+  TITLE_MAX_LENGTH,
+  type NoteAccessPreset,
+  type NoteAccessScope,
+  type NoteRight,
+} from '@notes/shared';
 
 export class CreateNoteDto {
   @IsString()
@@ -101,7 +112,28 @@ export class ListNotesQuery {
   @IsString()
   noteType?: string;
 
+  @IsOptional()
+  @IsIn(NOTE_ACCESS_SCOPES)
+  access?: NoteAccessScope;
+
   static clampLimit(limit: number | undefined): number {
     return Math.min(limit ?? DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT);
   }
+}
+
+export class GrantNoteAccessDto {
+  @IsOptional()
+  @IsIn(NOTE_ACCESS_PRESETS)
+  preset?: NoteAccessPreset;
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(NOTE_RIGHTS, { each: true })
+  rights?: NoteRight[];
+}
+
+export class TransferOwnershipDto {
+  @IsString()
+  @MinLength(1, { message: 'targetUserName is required' })
+  targetUserName!: string;
 }

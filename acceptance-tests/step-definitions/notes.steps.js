@@ -345,3 +345,250 @@ Then('reading it as {word} shows the original text', async function (person) {
   const { body } = await this.get(person, `/notes/${noteId(this, title)}`);
   assert.equal(body.text, `${title} body`, 'the note should be untouched');
 });
+
+// --- note access, collaboration, and ownership transfer ---------------------
+
+const OWNER_RIGHTS = ['READ', 'EDIT', 'DELETE', 'SHARE', 'TRANSFER_OWNERSHIP'];
+const COLLABORATOR_RIGHTS = ['READ', 'EDIT', 'DELETE', 'SHARE'];
+const READER_RIGHTS = ['READ'];
+
+function userNameOf(world, person) {
+  const record = world.people.get(person);
+  assert.ok(record?.userName, `no account known for ${person}`);
+  return record.userName;
+}
+
+function assertRoleEntry(entries, userName, role) {
+  const entry = entries.find((item) => item.userName === userName);
+  assert.ok(entry, `expected ${userName} in access list ${JSON.stringify(entries)}`);
+  if (role === 'owner') {
+    assert.equal(entry.isOwner, true, `expected ${userName} to be owner`);
+    assert.deepEqual([...entry.rights].sort(), [...OWNER_RIGHTS].sort());
+  } else if (role === 'collaborator') {
+    assert.equal(entry.isOwner, false, `expected ${userName} not to be owner`);
+    assert.deepEqual([...entry.rights].sort(), [...COLLABORATOR_RIGHTS].sort());
+  } else if (role === 'reader') {
+    assert.equal(entry.isOwner, false, `expected ${userName} not to be owner`);
+    assert.deepEqual([...entry.rights].sort(), [...READER_RIGHTS].sort());
+  } else {
+    throw new Error(`unknown role ${role}`);
+  }
+}
+
+When(
+  '{word} grants {word} {word} access to {string}',
+  async function (grantor, grantee, preset, title) {
+    await ensureSignedIn(this, grantor);
+    await ensureSignedIn(this, grantee);
+    const { response, body } = await this.put(
+      grantor,
+      `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, grantee))}`,
+      { preset },
+    );
+    assert.equal(
+      response.status,
+      200,
+      `granting ${preset} to ${grantee} on "${title}" failed: ${JSON.stringify(body)}`,
+    );
+  },
+);
+
+When(
+  '{word} tries to grant {word} {word} access to {string}',
+  async function (grantor, grantee, preset, title) {
+    await ensureSignedIn(this, grantor);
+    await ensureSignedIn(this, grantee);
+    await this.put(
+      grantor,
+      `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, grantee))}`,
+      { preset },
+    );
+  },
+);
+
+Given(
+  '{word} grants {word} rights {string} on {string}',
+  async function (grantor, grantee, csvRights, title) {
+    await ensureSignedIn(this, grantor);
+    await ensureSignedIn(this, grantee);
+    const rights = csvRights
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    const { response, body } = await this.put(
+      grantor,
+      `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, grantee))}`,
+      { rights },
+    );
+    assert.equal(
+      response.status,
+      200,
+      `granting rights [${rights.join(',')}] failed: ${JSON.stringify(body)}`,
+    );
+  },
+);
+
+When('{word} lists her notes with access filter {string}', async function (person, access) {
+  await ensureSignedIn(this, person);
+  this.listed = await listOwnNotes(this, person, `?access=${encodeURIComponent(access)}`);
+});
+
+When('{word} changes the text of {string} to {string}', async function (person, title, text) {
+  await ensureSignedIn(this, person);
+  this.lastActor = person;
+  const { response, body } = await this.patch(person, `/notes/${noteId(this, title)}`, { text });
+  assert.equal(response.status, 200, `updating "${title}" failed: ${JSON.stringify(body)}`);
+});
+
+When(
+  '{word} tries to change the text of {string} to {string}',
+  async function (person, title, text) {
+    await ensureSignedIn(this, person);
+    await this.patch(person, `/notes/${noteId(this, title)}`, { text });
+  },
+);
+
+Then('reading {string} as {word} shows the text {string}', async function (title, person, text) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.text, text);
+});
+
+When('{word} deletes {string}', async function (person, title) {
+  await ensureSignedIn(this, person);
+  this.lastActor = person;
+  const { response, body } = await this.delete(person, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 204, `deleting "${title}" failed: ${JSON.stringify(body)}`);
+});
+
+When('{word} tries to delete {string}', async function (person, title) {
+  await ensureSignedIn(this, person);
+  await this.delete(person, `/notes/${noteId(this, title)}`);
+});
+
+Then("{string} is still in {word}'s note list", async function (title, person) {
+  await ensureSignedIn(this, person);
+  const titles = (await listOwnNotes(this, person)).map((note) => note.title);
+  assert.ok(titles.includes(title), `expected "${title}" in ${JSON.stringify(titles)}`);
+});
+
+Then("{string} is absent from {word}'s note list", async function (title, person) {
+  await ensureSignedIn(this, person);
+  const titles = (await listOwnNotes(this, person)).map((note) => note.title);
+  assert.ok(!titles.includes(title), `did not expect "${title}" in ${JSON.stringify(titles)}`);
+});
+
+Then(
+  'listing access for {string} as {word} includes {word} as {word}, {word} as {word}, and {word} as {word}',
+  async function (title, viewer, p1, r1, p2, r2, p3, r3) {
+    await ensureSignedIn(this, viewer);
+    const { response, body } = await this.get(viewer, `/notes/${noteId(this, title)}/access`);
+    assert.equal(response.status, 200, JSON.stringify(body));
+    const items = body?.items ?? [];
+    assertRoleEntry(items, userNameOf(this, p1), r1);
+    assertRoleEntry(items, userNameOf(this, p2), r2);
+    assertRoleEntry(items, userNameOf(this, p3), r3);
+  },
+);
+
+Then(
+  'listing access for {string} as {word} shows {word} as {word} and {word} as {word}',
+  async function (title, viewer, p1, r1, p2, r2) {
+    await ensureSignedIn(this, viewer);
+    const { response, body } = await this.get(viewer, `/notes/${noteId(this, title)}/access`);
+    assert.equal(response.status, 200, JSON.stringify(body));
+    const items = body?.items ?? [];
+    assertRoleEntry(items, userNameOf(this, p1), r1);
+    assertRoleEntry(items, userNameOf(this, p2), r2);
+  },
+);
+
+Then(
+  'listing access for {string} as {word} does not include {word}',
+  async function (title, viewer, target) {
+    await ensureSignedIn(this, viewer);
+    const { response, body } = await this.get(viewer, `/notes/${noteId(this, title)}/access`);
+    assert.equal(response.status, 200, JSON.stringify(body));
+    const targetUserName = userNameOf(this, target);
+    const items = body?.items ?? [];
+    assert.ok(
+      !items.some((item) => item.userName === targetUserName),
+      `did not expect ${targetUserName} in ${JSON.stringify(items)}`,
+    );
+  },
+);
+
+When("{word} tries to revoke {word}'s access on {string}", async function (actor, target, title) {
+  await ensureSignedIn(this, actor);
+  await this.delete(
+    actor,
+    `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, target))}`,
+  );
+});
+
+When("{word} revokes {word}'s access from {string}", async function (actor, target, title) {
+  await ensureSignedIn(this, actor);
+  const { response, body } = await this.delete(
+    actor,
+    `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, target))}`,
+  );
+  assert.equal(response.status, 204, `revoking access failed: ${JSON.stringify(body)}`);
+});
+
+When('{word} removes his own access from {string}', async function (actor, title) {
+  await ensureSignedIn(this, actor);
+  const { response, body } = await this.delete(
+    actor,
+    `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, actor))}`,
+  );
+  assert.equal(response.status, 204, `leaving note failed: ${JSON.stringify(body)}`);
+});
+
+Then('the access change is refused', function () {
+  assert.ok(
+    [400, 403, 404, 409].includes(this.lastResponse.status),
+    `expected access change refusal, got ${this.lastResponse.status}: ${JSON.stringify(this.lastBody)}`,
+  );
+});
+
+When('{word} transfers ownership of {string} to {word}', async function (owner, title, target) {
+  await ensureSignedIn(this, owner);
+  await ensureSignedIn(this, target);
+  const { response, body } = await this.post(
+    owner,
+    `/notes/${noteId(this, title)}/transfer-ownership`,
+    { targetUserName: userNameOf(this, target) },
+  );
+  assert.equal(response.status, 200, `transferring ownership failed: ${JSON.stringify(body)}`);
+});
+
+When('{word} tries to transfer ownership of {string} to {word}', async function (actor, title, target) {
+  await ensureSignedIn(this, actor);
+  await this.post(actor, `/notes/${noteId(this, title)}/transfer-ownership`, {
+    targetUserName: userNameOf(this, target),
+  });
+});
+
+When(
+  '{word} tries to transfer ownership of {string} back to {word}',
+  async function (actor, title, target) {
+    await ensureSignedIn(this, actor);
+    await this.post(actor, `/notes/${noteId(this, title)}/transfer-ownership`, {
+      targetUserName: userNameOf(this, target),
+    });
+  },
+);
+
+Then('the ownership transfer is refused', function () {
+  assert.ok(
+    [400, 403, 404, 409].includes(this.lastResponse.status),
+    `expected ownership transfer refusal, got ${this.lastResponse.status}: ${JSON.stringify(this.lastBody)}`,
+  );
+});
+
+Then('{string} is pending publication', async function (title) {
+  await ensureSignedIn(this, ADMIN);
+  const { body } = await this.get(ADMIN, `/admin/notes/${noteId(this, title)}`);
+  assert.equal(body.publicationState, 'PENDING', JSON.stringify(body));
+});

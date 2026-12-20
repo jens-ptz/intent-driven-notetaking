@@ -32,6 +32,14 @@ enum CategoryGroup {
   PERIODS
 }
 
+enum NoteRight {
+  READ
+  EDIT
+  DELETE
+  SHARE
+  TRANSFER_OWNERSHIP
+}
+
 model User {
   id           Int       @id @default(autoincrement())
   firstName    String    @map("first_name")
@@ -45,7 +53,7 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  notes         Note[]
+  noteAccess    NoteAccess[]
   refreshTokens RefreshToken[]
 
   @@index([deletedAt])
@@ -75,21 +83,38 @@ model Note {
   publicationState PublicationState @default(PRIVATE) @map("publication_state")
   rejectionReason  String?          @map("rejection_reason")
   publishedAt      DateTime?        @map("published_at")
-  ownerId          Int              @map("owner_id")
   noteTypeId       Int              @map("note_type_id")
   deletedAt        DateTime?        @map("deleted_at")
   createdAt        DateTime         @default(now()) @map("created_at")
   updatedAt        DateTime         @updatedAt @map("updated_at")
 
-  owner      User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   noteType   NoteType       @relation(fields: [noteTypeId], references: [id], onDelete: Restrict)
+  access     NoteAccess[]
   tags       NoteTag[]
   categories NoteCategory[]
 
-  @@index([ownerId, deletedAt])
   @@index([publicationState, deletedAt])
   @@index([noteTypeId, deletedAt])
   @@map("notes")
+}
+
+// Mediates user-note ownership and granular permissions (ADR-0010).
+// Partial unique index `note_access_one_owner_per_note` (in migration SQL)
+// guarantees at most one owner per note at the database level.
+model NoteAccess {
+  noteId    Int         @map("note_id")
+  userId    Int         @map("user_id")
+  isOwner   Boolean     @default(false) @map("is_owner")
+  rights    NoteRight[]
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, userId])
+  @@index([userId, isOwner])
+  @@map("note_access")
 }
 
 // Admin-curated content kinds for Notes. Soft-deleted per ADR-0004 only while

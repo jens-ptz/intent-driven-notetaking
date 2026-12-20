@@ -1,4 +1,11 @@
-import type { CategoryGroup, CategoryView, NoteView, PublicNoteView } from '@notes/shared';
+import type {
+  CategoryGroup,
+  CategoryView,
+  NoteAccessView,
+  NoteRight,
+  NoteView,
+  PublicNoteView,
+} from '@notes/shared';
 import { toNoteTypeView } from '../note-types/note-types.service';
 import type { NoteWithRelations } from './notes.repository';
 
@@ -15,7 +22,20 @@ function mapCategories(note: NoteWithRelations): CategoryView[] {
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
 }
 
-export function toNoteView(note: NoteWithRelations): NoteView {
+function ownerAccessOf(note: NoteWithRelations) {
+  const owner = note.access.find((entry) => entry.isOwner);
+  if (!owner) {
+    throw new Error(`Note ${note.id} is missing its owner NoteAccess row`);
+  }
+  return owner;
+}
+
+export function toNoteView(note: NoteWithRelations, viewerUserId?: number): NoteView {
+  const owner = ownerAccessOf(note);
+  const viewer =
+    viewerUserId === undefined
+      ? undefined
+      : note.access.find((entry) => entry.userId === viewerUserId);
   return {
     id: note.id,
     title: note.title,
@@ -26,8 +46,10 @@ export function toNoteView(note: NoteWithRelations): NoteView {
     categories: mapCategories(note),
     publicationState: note.publicationState,
     rejectionReason: note.rejectionReason,
-    ownerId: note.ownerId,
-    ownerUserName: note.owner.userName,
+    ownerId: owner.userId,
+    ownerUserName: owner.user.userName,
+    isOwner: viewer?.isOwner ?? false,
+    myRights: (viewer?.rights ?? []) as NoteRight[],
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
   };
@@ -35,6 +57,7 @@ export function toNoteView(note: NoteWithRelations): NoteView {
 
 /** What an anonymous visitor sees: no owner id, no moderation detail. */
 export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
+  const owner = ownerAccessOf(note);
   return {
     id: note.id,
     title: note.title,
@@ -43,8 +66,20 @@ export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
     noteType: toNoteTypeView(note.noteType),
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
     categories: mapCategories(note),
-    ownerUserName: note.owner.userName,
+    ownerUserName: owner.user.userName,
     publishedAt: (note.publishedAt ?? note.updatedAt).toISOString(),
     updatedAt: note.updatedAt.toISOString(),
   };
+}
+
+export function toNoteAccessViews(note: NoteWithRelations): NoteAccessView[] {
+  return note.access
+    .filter((entry) => entry.user.deletedAt === null)
+    .map((entry) => ({
+      userId: entry.userId,
+      userName: entry.user.userName,
+      isOwner: entry.isOwner,
+      rights: [...entry.rights] as NoteRight[],
+    }))
+    .sort((a, b) => Number(b.isOwner) - Number(a.isOwner) || a.userName.localeCompare(b.userName));
 }

@@ -197,6 +197,11 @@ When('{word} deletes her account', async function (person) {
   assert.equal(response.status, 204, JSON.stringify(this.lastBody));
 });
 
+When('{word} deletes his account', async function (person) {
+  const { response } = await this.delete(person, '/users/me');
+  assert.equal(response.status, 204, JSON.stringify(this.lastBody));
+});
+
 Given('{word} has deleted her account', async function (person) {
   const account = await registerAndSignIn(this, person);
   const { response } = await this.delete(person, '/users/me');

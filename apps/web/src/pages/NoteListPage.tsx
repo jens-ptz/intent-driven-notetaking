@@ -202,6 +202,11 @@ export function NoteListPage(): JSX.Element {
           renderHeaderBadges={(note) => (
             <PublicationBadge state={note.publicationState} data-testid="note-row-state" />
           )}
+          renderMetaPrefix={(note) => (
+            <span data-testid="note-row-owner">
+              by <span className="font-medium text-foreground">{note.ownerUserName}</span>
+            </span>
+          )}
           renderActions={(note) => (
             <NoteActionsMenu
               noteTitle={note.title}

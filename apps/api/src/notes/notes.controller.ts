@@ -9,13 +9,19 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
-import type { NoteView, Page } from '@notes/shared';
+import type { NoteAccessList, NoteAccessView, NoteView, Page } from '@notes/shared';
 import type { AccountContext } from '../auth/account-context';
 import { CurrentUser } from '../common/current-user.decorator';
-import { CreateNoteDto, ListNotesQuery, UpdateNoteDto } from './dto';
-import { toNoteView } from './note.view';
+import {
+  CreateNoteDto,
+  GrantNoteAccessDto,
+  ListNotesQuery,
+  TransferOwnershipDto,
+  UpdateNoteDto,
+} from './dto';
 import { NotesService } from './notes.service';
 
 @Controller('notes')
@@ -32,21 +38,22 @@ export class NotesController {
     @CurrentUser() account: AccountContext,
     @Query() query: ListNotesQuery,
   ): Promise<Page<NoteView>> {
-    return this.notes.listOwn(account.id, {
+    return this.notes.listAccessible(account.id, {
       page: query.page ?? 1,
       limit: ListNotesQuery.clampLimit(query.limit),
       tag: query.tag,
       category: query.category,
       noteType: query.noteType,
+      access: query.access,
     });
   }
 
   @Get(':id')
-  async read(
+  read(
     @CurrentUser() account: AccountContext,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<NoteView> {
-    return toNoteView(await this.notes.requireOwned(id, account.id));
+    return this.notes.read(id, account.id);
   }
 
   @Patch(':id')
@@ -64,6 +71,44 @@ export class NotesController {
     @CurrentUser() account: AccountContext,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
-    return this.notes.deleteOwn(id, account.id);
+    return this.notes.deleteAccessible(id, account.id);
+  }
+
+  @Get(':id/access')
+  listAccess(
+    @CurrentUser() account: AccountContext,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<NoteAccessList> {
+    return this.notes.listAccess(id, account.id);
+  }
+
+  @Put(':id/access/:userName')
+  grantAccess(
+    @CurrentUser() account: AccountContext,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('userName') userName: string,
+    @Body() dto: GrantNoteAccessDto,
+  ): Promise<NoteAccessView> {
+    return this.notes.grantAccess(id, account.id, userName, dto);
+  }
+
+  @Delete(':id/access/:userName')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeAccess(
+    @CurrentUser() account: AccountContext,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('userName') userName: string,
+  ): Promise<void> {
+    return this.notes.revokeAccess(id, account.id, userName);
+  }
+
+  @Post(':id/transfer-ownership')
+  @HttpCode(HttpStatus.OK)
+  transferOwnership(
+    @CurrentUser() account: AccountContext,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: TransferOwnershipDto,
+  ): Promise<NoteView> {
+    return this.notes.transferOwnership(id, account.id, dto.targetUserName);
   }
 }

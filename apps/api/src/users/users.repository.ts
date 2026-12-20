@@ -55,14 +55,21 @@ export class UsersRepository {
   /**
    * Soft-deletes an account and, in the same transaction, every note it owns -
    * published ones included, so they leave the public feed at the same instant
-   * the account does.
+   * the account does - while removing its non-owner collaborator/reader rows
+   * without deleting notes owned by other accounts (ADR-0010).
    */
   async softDeleteWithNotes(id: number): Promise<void> {
     const deletedAt = new Date();
     await this.prisma.$transaction([
       this.prisma.note.updateMany({
-        where: { ownerId: id, deletedAt: null },
+        where: {
+          deletedAt: null,
+          access: { some: { userId: id, isOwner: true } },
+        },
         data: { deletedAt },
+      }),
+      this.prisma.noteAccess.deleteMany({
+        where: { userId: id, isOwner: false },
       }),
       this.prisma.user.update({ where: { id }, data: { deletedAt } }),
     ]);

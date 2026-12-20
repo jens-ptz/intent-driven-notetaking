@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Note, Prisma, PublicationState } from '@prisma/client';
+import { Note, NoteRight, Prisma, PublicationState } from '@prisma/client';
+import { COLLABORATOR_RIGHTS, OWNER_RIGHTS, type NoteAccessScope } from '@notes/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type NoteWithRelations = Prisma.NoteGetPayload<{
@@ -7,7 +8,7 @@ export type NoteWithRelations = Prisma.NoteGetPayload<{
     tags: { include: { tag: true } };
     categories: { where: { category: { deletedAt: null } }; include: { category: true } };
     noteType: true;
-    owner: true;
+    access: { include: { user: true } };
   };
 }>;
 
@@ -15,21 +16,26 @@ const withRelations = {
   tags: { include: { tag: true } },
   categories: { where: { category: { deletedAt: null } }, include: { category: true } },
   noteType: true,
-  owner: true,
+  access: { include: { user: true } },
 } satisfies Prisma.NoteInclude;
 
 /**
  * The one definition of "on the Public Feed": published, not deleted, and the
- * owner neither banned nor deleted. Every anonymous read builds on it - the
- * feed, a single public note, an owner's published notes and the tag index -
- * so a ban or a state change hides a note from all of them at once, with
- * nothing to undo on unban (design D8 of add-notetaking-platform).
+ * current owner (the single `isOwner = true` NoteAccess row, ADR-0010) neither
+ * banned nor deleted. Every anonymous read builds on it - the feed, a single
+ * public note, an owner's published notes and the tag index - so a ban,
+ * ownership transfer, or state change updates all of them at once.
  */
 export function publicNoteWhere(): Prisma.NoteWhereInput {
   return {
     deletedAt: null,
     publicationState: PublicationState.PUBLISHED,
-    owner: { bannedAt: null, deletedAt: null },
+    access: {
+      some: {
+        isOwner: true,
+        user: { bannedAt: null, deletedAt: null },
+      },
+    },
   };
 }
 
@@ -51,18 +57,47 @@ export class NotesRepository {
 
   findLiveOwnedBy(id: number, ownerId: number): Promise<NoteWithRelations | null> {
     return this.prisma.note.findFirst({
-      where: { id, ownerId, deletedAt: null },
+      where: {
+        id,
+        deletedAt: null,
+        access: { some: { userId: ownerId, isOwner: true } },
+      },
       include: withRelations,
     });
   }
 
-  listOwnedBy(
-    ownerId: number,
-    options: { skip: number; take: number; tag?: string; category?: string; noteType?: string },
+  findLiveAccessibleBy(id: number, userId: number): Promise<NoteWithRelations | null> {
+    return this.prisma.note.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        access: { some: { userId, rights: { has: NoteRight.READ } } },
+      },
+      include: withRelations,
+    });
+  }
+
+  listAccessibleBy(
+    userId: number,
+    options: {
+      skip: number;
+      take: number;
+      tag?: string;
+      category?: string;
+      noteType?: string;
+      access?: NoteAccessScope;
+    },
   ): Promise<[NoteWithRelations[], number]> {
+    const accessCondition: Prisma.NoteAccessWhereInput =
+      options.access === 'owned'
+        ? { userId, isOwner: true, rights: { has: NoteRight.READ } }
+        : options.access === 'shared'
+          ? { userId, isOwner: false, rights: { has: NoteRight.READ } }
+          : { userId, rights: { has: NoteRight.READ } };
+
     const where: Prisma.NoteWhereInput = {
-      ownerId,
       deletedAt: null,
+      access: { some: accessCondition },
       ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
       ...(options.category
         ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
@@ -117,8 +152,8 @@ export class NotesRepository {
   /**
    * The public feed, optionally narrowed to one tag, one live category slug, or
    * one owner's user name. The owner is matched on the note's own owner
-   * relation, never looked up on its own, so an owner with nothing public and a
-   * user name nobody holds give the same empty result.
+   * access relation, never looked up on its own, so an owner with nothing
+   * public and a user name nobody holds give the same empty result.
    */
   listPublic(options: {
     skip: number;
@@ -137,7 +172,14 @@ export class NotesRepository {
     const where: Prisma.NoteWhereInput = {
       ...base,
       ...(options.ownerUserName
-        ? { owner: { ...(base.owner as Prisma.UserWhereInput), userName: options.ownerUserName } }
+        ? {
+            access: {
+              some: {
+                isOwner: true,
+                user: { bannedAt: null, deletedAt: null, userName: options.ownerUserName },
+              },
+            },
+          }
         : {}),
       ...(tagList.length > 0
         ? { AND: tagList.map((name) => ({ tags: { some: { tag: { name } } } })) }
@@ -200,8 +242,14 @@ export class NotesRepository {
         title: data.title,
         abstract: data.abstract,
         text: data.text,
-        ownerId: data.ownerId,
         noteTypeId: data.noteTypeId,
+        access: {
+          create: {
+            userId: data.ownerId,
+            isOwner: true,
+            rights: [...OWNER_RIGHTS] as NoteRight[],
+          },
+        },
         tags: { create: data.tagIds.map((tagId) => ({ tagId })) },
         categories: { create: data.categoryIds.map((categoryId) => ({ categoryId })) },
       },
@@ -229,6 +277,62 @@ export class NotesRepository {
       });
     }
     return this.prisma.note.update({ where: { id }, data, include: withRelations });
+  }
+
+  upsertNonOwnerAccess(noteId: number, userId: number, rights: NoteRight[]): Promise<void> {
+    return this.prisma.noteAccess
+      .upsert({
+        where: { noteId_userId: { noteId, userId } },
+        create: { noteId, userId, isOwner: false, rights },
+        update: { rights },
+      })
+      .then(() => undefined);
+  }
+
+  async deleteNonOwnerAccess(noteId: number, userId: number): Promise<number> {
+    const result = await this.prisma.noteAccess.deleteMany({
+      where: { noteId, userId, isOwner: false },
+    });
+    return result.count;
+  }
+
+  /**
+   * Atomically demotes the current owner to collaborator and promotes the
+   * target user to owner (ADR-0010). Demotion runs first inside the same
+   * transaction so the partial unique index `note_access_one_owner_per_note`
+   * is satisfied throughout.
+   */
+  transferOwnership(
+    noteId: number,
+    currentOwnerId: number,
+    targetUserId: number,
+  ): Promise<NoteWithRelations> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.noteAccess.update({
+        where: { noteId_userId: { noteId, userId: currentOwnerId } },
+        data: {
+          isOwner: false,
+          rights: [...COLLABORATOR_RIGHTS] as NoteRight[],
+        },
+      });
+      await tx.noteAccess.upsert({
+        where: { noteId_userId: { noteId, userId: targetUserId } },
+        create: {
+          noteId,
+          userId: targetUserId,
+          isOwner: true,
+          rights: [...OWNER_RIGHTS] as NoteRight[],
+        },
+        update: {
+          isOwner: true,
+          rights: [...OWNER_RIGHTS] as NoteRight[],
+        },
+      });
+      return tx.note.findFirstOrThrow({
+        where: { id: noteId },
+        include: withRelations,
+      });
+    });
   }
 
   async softDelete(id: number): Promise<void> {

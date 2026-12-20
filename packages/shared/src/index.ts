@@ -6,6 +6,46 @@ export type Role = (typeof ROLES)[number];
 export const PUBLICATION_STATES = ['PRIVATE', 'PENDING', 'PUBLISHED'] as const;
 export type PublicationState = (typeof PUBLICATION_STATES)[number];
 
+/** Granular permissions held on a Note via NoteAccess (ADR-0010). */
+export const NOTE_RIGHTS = ['READ', 'EDIT', 'DELETE', 'SHARE', 'TRANSFER_OWNERSHIP'] as const;
+export type NoteRight = (typeof NOTE_RIGHTS)[number];
+
+export const OWNER_RIGHTS: readonly NoteRight[] = [
+  'READ',
+  'EDIT',
+  'DELETE',
+  'SHARE',
+  'TRANSFER_OWNERSHIP',
+];
+export const COLLABORATOR_RIGHTS: readonly NoteRight[] = ['READ', 'EDIT', 'DELETE', 'SHARE'];
+export const READER_RIGHTS: readonly NoteRight[] = ['READ'];
+
+export const NOTE_ACCESS_PRESETS = ['reader', 'collaborator'] as const;
+export type NoteAccessPreset = (typeof NOTE_ACCESS_PRESETS)[number];
+
+export const NOTE_ACCESS_SCOPES = ['all', 'owned', 'shared'] as const;
+export type NoteAccessScope = (typeof NOTE_ACCESS_SCOPES)[number];
+
+export interface NoteAccessView {
+  userId: number;
+  userName: string;
+  isOwner: boolean;
+  rights: NoteRight[];
+}
+
+export interface NoteAccessList {
+  items: NoteAccessView[];
+}
+
+export interface GrantNoteAccessRequest {
+  preset?: NoteAccessPreset;
+  rights?: NoteRight[];
+}
+
+export interface TransferOwnershipRequest {
+  targetUserName: string;
+}
+
 export interface UserProfile {
   id: number;
   firstName: string;
@@ -108,6 +148,8 @@ export interface NoteView {
   rejectionReason: string | null;
   ownerId: number;
   ownerUserName: string;
+  isOwner: boolean;
+  myRights: NoteRight[];
   createdAt: string;
   updatedAt: string;
 }
@@ -185,5 +227,7 @@ export const ERROR_CODES = {
   NOTE_TYPE_TAKEN: 'NOTE_TYPE_TAKEN',
   NOTE_TYPE_IN_USE: 'NOTE_TYPE_IN_USE',
   ALREADY_REQUESTED: 'ALREADY_REQUESTED',
+  TARGET_ACCOUNT_BANNED: 'TARGET_ACCOUNT_BANNED',
+  ALREADY_OWNER: 'ALREADY_OWNER',
 } as const;
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

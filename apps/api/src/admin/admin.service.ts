@@ -26,7 +26,12 @@ export class AdminService {
       tag: options.tag,
       category: options.category,
     });
-    return { items: items.map(toNoteView), page: options.page, limit: options.limit, total };
+    return {
+      items: items.map((note) => toNoteView(note)),
+      page: options.page,
+      limit: options.limit,
+      total,
+    };
   }
 
   async listUsers(options: { page: number; limit: number }): Promise<Page<AdminUserSummary>> {

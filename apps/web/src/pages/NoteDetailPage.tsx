@@ -138,6 +138,10 @@ export function NoteDetailPage(): JSX.Element {
             </div>
           </div>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <span data-testid="note-owner">
+              by <span className="font-medium text-foreground">{data.ownerUserName}</span>
+            </span>
+            <span aria-hidden="true">·</span>
             <span>
               Updated{' '}
               <time dateTime={data.updatedAt} data-testid="note-updated">

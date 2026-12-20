@@ -106,6 +106,10 @@ export class NotesWorld extends World {
     return this.request(person, 'PATCH', path, body);
   }
 
+  put(person, path, body) {
+    return this.request(person, 'PUT', path, body);
+  }
+
   delete(person, path) {
     return this.request(person, 'DELETE', path);
   }

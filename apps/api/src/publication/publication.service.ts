@@ -28,10 +28,17 @@ export class PublicationService {
   ) {}
 
   /** An owner asks for one of their own notes to be published. */
-  async request(noteId: number, ownerId: number): Promise<NoteView> {
-    const note = await this.notes.findLiveOwnedBy(noteId, ownerId);
+  async request(noteId: number, actorId: number): Promise<NoteView> {
+    const note = await this.notes.findLiveById(noteId);
     if (!note) {
       throw new NotFoundException('That note does not exist');
+    }
+    const access = note.access.find((entry) => entry.userId === actorId);
+    if (!access) {
+      throw new NotFoundException('That note does not exist');
+    }
+    if (!access.isOwner) {
+      throw new ForbiddenException('Only the owner can request publication');
     }
 
     if (note.publicationState !== PublicationState.PRIVATE) {
@@ -52,6 +59,7 @@ export class PublicationService {
         publicationState: PublicationState.PENDING,
         rejectionReason: null,
       }),
+      actorId,
     );
   }
 
@@ -86,7 +94,11 @@ export class PublicationService {
     if (!note) {
       throw new NotFoundException('That note does not exist');
     }
-    if (!actor.isAdmin && note.ownerId !== actor.id) {
+    const actorAccess = note.access.find((entry) => entry.userId === actor.id);
+    if (!actor.isAdmin && !actorAccess?.isOwner) {
+      if (actorAccess) {
+        throw new ForbiddenException('Only the owner or an administrator can withdraw a note');
+      }
       throw new NotFoundException('That note does not exist');
     }
     if (note.publicationState !== PublicationState.PUBLISHED) {
@@ -98,6 +110,7 @@ export class PublicationService {
         publicationState: PublicationState.PRIVATE,
         publishedAt: null,
       }),
+      actor.id,
     );
   }
 
@@ -187,7 +200,12 @@ export class PublicationService {
       skip: (options.page - 1) * options.limit,
       take: options.limit,
     });
-    return { items: items.map(toNoteView), page: options.page, limit: options.limit, total };
+    return {
+      items: items.map((note) => toNoteView(note)),
+      page: options.page,
+      limit: options.limit,
+      total,
+    };
   }
 
   private async requirePending(noteId: number) {
