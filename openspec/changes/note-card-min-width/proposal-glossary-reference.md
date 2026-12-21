@@ -7,4 +7,4 @@
 | Public Feed | `glossary/business.md` | One of the listings whose Cards view gains the minimum card width. |
 | Owner Page | `glossary/business.md` | Public listing sharing the same note card layout. |
 | Category Page | `glossary/business.md` | Public listing sharing the same note card layout. |
-| Acceptance Suite | `glossary/technical.md` | Verifies card width, cards per row, and absence of horizontal scrolling in a real browser. |
+| Acceptance Suite | `glossary/technical.md` | Verifies card width, cards per row, and that no card extends past the page in a real browser. |

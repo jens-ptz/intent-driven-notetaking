@@ -47,7 +47,7 @@ Web client (React SPA, apps/web)
 
 - No note card narrower than `300px` whenever at least `300px` is available.
 - At most 3 cards per row.
-- Single full-width card and no horizontal scrolling below `300px` available.
+- Below `300px` available: a single card that fits the page. (The top navigation bar and notes toolbar overflow a `320px` viewport on their own today; fixing them is out of scope.)
 - Column count follows available width, so toggling the **Sidebar Menu** reflows the grid without JavaScript.
 
 **Non-Goals:**
