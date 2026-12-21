@@ -22,4 +22,4 @@ Implementation that turns the steps green (code zone, `apps/web`):
 - [x] 3.1 Type-check and build `apps/web`
 - [x] 3.2 Run the full **Acceptance Suite**: every scenario passes, zero pending/undefined steps, HTML report generated
 - [x] 3.3 Visually check the Cards view at 320, 1024, and 1280 pixel viewports with the **Sidebar Menu** open and closed
-- [ ] 3.4 Run `openspec validate note-card-min-width --type change --strict` before archive
+- [x] 3.4 Run `openspec validate note-card-min-width --type change` and `extract-gherkin` + `gherkin-lint` before archive — both pass. With `--strict` the only findings are the five "missing WHEN/THEN" warnings that every fenced-Gherkin scenario in this repository produces (the main `web-client` spec reports the same), so `--strict` cannot exit clean here
