@@ -124,6 +124,25 @@
     --sidebar-ring: oklch(0.68 0.14 302);
 }
 
+/*
+ * Columns of the note Cards view, derived from the width the grid actually has
+ * (the sidebar can take 32rem of the viewport), not from viewport breakpoints.
+ *
+ * - max(300px, a third of the row): a card is never squeezed below 300px to
+ *   share a row, and once a third of the row exceeds 300px the floor grows
+ *   with it, so a fourth column never fits (at most 3 per row).
+ * - min(100%, ...): below 300px of room the single column shrinks to fit
+ *   instead of overflowing.
+ * - 2rem is the two gap-4 gaps between three columns; the 0.5px slack keeps
+ *   sub-pixel rounding from dropping a third column that fits exactly.
+ */
+@utility note-card-grid {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(300px, calc((100% - 2rem) / 3 - 0.5px))), 1fr)
+  );
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

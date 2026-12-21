@@ -1773,3 +1773,54 @@ Then(
     );
   },
 );
+
+// --- note card minimum width ------------------------------------------------
+
+function assertCardsAtLeast(grid, minWidth) {
+  assert.ok(grid.widths.length > 0, 'no note cards are shown');
+  const narrowest = Math.min(...grid.widths);
+  assert.ok(
+    narrowest >= minWidth,
+    `narrowest note card is ${narrowest}px wide, expected at least ${minWidth}px`,
+  );
+}
+
+When('a visitor opens the landing page on a {int} pixel wide viewport', async function (width) {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await this.page.setViewportSize({ width, height: 800 });
+  await feed.open();
+});
+
+Then('the public notes view shows {int} cards per row', async function (expected) {
+  const { feed } = await browserPages(this);
+  const grid = await feed.cardGrid(expected);
+  assert.equal(grid.perRow, expected);
+});
+
+Then('every public note card is at least {int} pixels wide', async function (minWidth) {
+  const { feed } = await browserPages(this);
+  assertCardsAtLeast(await feed.cardGrid(), minWidth);
+});
+
+Then('no public note card extends past the page', async function () {
+  const { feed } = await browserPages(this);
+  const grid = await feed.cardGrid();
+  assert.ok(grid.widths.length > 0, 'no note cards are shown');
+  assert.ok(grid.minLeft >= 0, `a note card starts at ${grid.minLeft}px, left of the page`);
+  assert.ok(
+    grid.maxRight <= grid.viewportWidth,
+    `a note card ends at ${grid.maxRight}px, past the ${grid.viewportWidth}px viewport`,
+  );
+});
+
+Then('her note list shows {int} cards per row', async function (expected) {
+  const { noteList } = await browserPages(this);
+  const grid = await noteList.cardGrid(expected);
+  assert.equal(grid.perRow, expected);
+});
+
+Then('every note card in her note list is at least {int} pixels wide', async function (minWidth) {
+  const { noteList } = await browserPages(this);
+  assertCardsAtLeast(await noteList.cardGrid(), minWidth);
+});

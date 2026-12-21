@@ -20,6 +20,55 @@ class BasePage {
   }
 }
 
+/**
+ * Geometry of a note card grid, read from the rendered boxes: each card's
+ * width, how many cards share the first row, and where the cards start and end
+ * relative to the page.
+ */
+function measureCardGrid(page, itemTestId) {
+  return page.evaluate((id) => {
+    const cards = [...document.querySelectorAll(`[data-testid="${id}"]`)];
+    const boxes = cards.map((card) => card.getBoundingClientRect());
+    const firstTop = boxes.length > 0 ? Math.round(boxes[0].top) : 0;
+    const root = document.documentElement;
+    return {
+      widths: boxes.map((box) => box.width),
+      perRow: boxes.filter((box) => Math.round(box.top) === firstTop).length,
+      minLeft: Math.min(...boxes.map((box) => box.left + window.scrollX)),
+      maxRight: Math.max(0, ...boxes.map((box) => box.right + window.scrollX)),
+      viewportWidth: root.clientWidth,
+    };
+  }, itemTestId);
+}
+
+/**
+ * Waits for the grid to reach the expected number of cards per row (the
+ * sidebar slides, so the layout settles over a few frames), then returns the
+ * settled geometry. If it never gets there, returns what is on screen so the
+ * assertion can report it.
+ */
+async function settledCardGrid(page, itemTestId, expectedPerRow) {
+  await page.locator(`[data-testid="${itemTestId}"]`).first().waitFor();
+  if (expectedPerRow !== undefined) {
+    await page
+      .waitForFunction(
+        ({ id, expected }) => {
+          const cards = [...document.querySelectorAll(`[data-testid="${id}"]`)];
+          if (cards.length === 0) return false;
+          const firstTop = Math.round(cards[0].getBoundingClientRect().top);
+          const perRow = cards.filter(
+            (card) => Math.round(card.getBoundingClientRect().top) === firstTop,
+          ).length;
+          return perRow === expected;
+        },
+        { id: itemTestId, expected: expectedPerRow },
+        { timeout: 3000 },
+      )
+      .catch(() => {});
+  }
+  return measureCardGrid(page, itemTestId);
+}
+
 export class PublicFeedPage extends BasePage {
   async open() {
     await this.goto('/');
@@ -43,6 +92,10 @@ export class PublicFeedPage extends BasePage {
       .first()
       .waitFor();
     return this.testId('feed-item-title').allTextContents();
+  }
+
+  cardGrid(expectedPerRow) {
+    return settledCardGrid(this.page, 'feed-item', expectedPerRow);
   }
 
   async openNote(title) {
@@ -360,6 +413,10 @@ export class NoteListPage extends BasePage {
     const list = this.testId('my-notes-list');
     await list.waitFor();
     return list.getAttribute('data-view-mode');
+  }
+
+  cardGrid(expectedPerRow) {
+    return settledCardGrid(this.page, 'note-row', expectedPerRow);
   }
 
   async filterByNoteType(label) {

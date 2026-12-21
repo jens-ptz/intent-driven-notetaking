@@ -177,7 +177,7 @@ export function NoteCardList<T extends NoteCardItem>({
         data-view-mode={viewMode}
         className={
           viewMode === 'cards'
-            ? 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'
+            ? 'grid note-card-grid gap-4'
             : 'grid grid-cols-1 gap-3'
         }
       >
