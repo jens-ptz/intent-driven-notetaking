@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { PublicNoteView } from '@notes/shared';
 import { NoteCardList } from '@/components/NoteCardList';
 import type { NoteCardListTestIds, NotesViewMode } from '@/components/NoteCardList';
+import { noteDetailPath, notesListPath } from '@/lib/note-url';
 
 export type PublicNotesViewMode = NotesViewMode;
 
@@ -19,14 +20,29 @@ const PUBLIC_TEST_IDS: NoteCardListTestIds = {
 
 /**
  * A list or card grid of notes as the public sees them, shared by the Public
- * Feed, the Category Page, the Owner Page and the Tag Page.
+ * Feed, the Category Page, and the Owner Page.
  */
-export function PublicNoteList({ notes }: { notes: PublicNoteView[] }): JSX.Element {
+export function PublicNoteList({
+  notes,
+  selectedTags = [],
+  noteType,
+  viewMode,
+  hideSwitcher,
+}: {
+  notes: PublicNoteView[];
+  selectedTags?: readonly string[];
+  noteType?: string;
+  viewMode?: NotesViewMode;
+  hideSwitcher?: boolean;
+}): JSX.Element {
   return (
     <NoteCardList
       notes={notes}
-      getHref={(note) => `/public/notes/${note.id}`}
+      getHref={(note) => noteDetailPath('public', note, selectedTags)}
+      getTagHref={(tagName) => notesListPath('public', [tagName], noteType)}
       testIds={PUBLIC_TEST_IDS}
+      viewMode={viewMode}
+      hideSwitcher={hideSwitcher}
       renderMetaPrefix={(note) => (
         <span>
           by <OwnerLink userName={note.ownerUserName} testId="feed-item-owner" />

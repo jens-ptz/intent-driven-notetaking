@@ -4,12 +4,7 @@ import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { groupCategories } from '@/lib/category-groups';
 import { FEATURES } from '@/lib/features';
-import {
-  parsePrivateSelectedTags,
-  parseSelectedTags,
-  privateNotesPath,
-  tagCombinationPath,
-} from '@/lib/tag-selection';
+import { notesListPath, parseNoteIdParam, parseTagsParam } from '@/lib/note-url';
 import type { Universe } from './Layout';
 import { SidebarNotesPanel } from './SidebarNotesPanel';
 import { SidebarTagPanel } from './SidebarTagPanel';
@@ -17,8 +12,6 @@ import { SidebarTagPanel } from './SidebarTagPanel';
 type SidebarTab = 'categories' | 'tags' | 'notes';
 
 const TAB_STORAGE_KEY = 'sidebar-tab';
-const PUBLIC_TAGS_STORAGE_KEY = 'sidebar-selected-tags';
-const PRIVATE_TAGS_STORAGE_KEY = 'sidebar-private-selected-tags';
 
 function readStoredTab(allowCategories: boolean): SidebarTab {
   try {
@@ -30,32 +23,6 @@ function readStoredTab(allowCategories: boolean): SidebarTab {
     // Storage blocked: fall back to default.
   }
   return allowCategories ? 'categories' : 'tags';
-}
-
-function readStoredTags(storageKey: string): string[] {
-  try {
-    const raw = sessionStorage.getItem(storageKey);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
-    }
-  } catch {
-    // Storage blocked or malformed.
-  }
-  return [];
-}
-
-function writeStoredTags(storageKey: string, tags: readonly string[]): void {
-  try {
-    if (tags.length === 0) {
-      sessionStorage.removeItem(storageKey);
-    } else {
-      sessionStorage.setItem(storageKey, JSON.stringify(tags));
-    }
-  } catch {
-    // Storage blocked: selection still applies for this render.
-  }
 }
 
 export function Sidebar({
@@ -70,106 +37,45 @@ export function Sidebar({
   onClose: () => void;
 }): JSX.Element {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const categoryMatch = useMatch('/categories/:slug');
-  const tagMatch = useMatch('/tags/:name');
-  const publicNoteMatch = useMatch('/public/notes/:id');
-  const notesListMatch = useMatch('/notes');
-  const ownerNoteViewMatch = useMatch('/notes/:id');
-  const ownerNoteEditMatch = useMatch('/notes/:id/edit');
+  const publicRootMatch = useMatch('/');
+  const publicListMatch = useMatch('/public/notes');
+  const publicNoteMatch = useMatch('/public/notes/:idSlug');
+  const privateListMatch = useMatch('/notes');
+  const ownerNoteViewMatch = useMatch('/notes/:idSlug');
+  const ownerNoteEditMatch = useMatch('/notes/:idSlug/edit');
 
   const currentCategorySlug = categoryMatch?.params.slug;
-  const currentPublicNoteId = publicNoteMatch?.params.id
-    ? Number(publicNoteMatch.params.id)
-    : undefined;
+  const currentPublicNoteId = parseNoteIdParam(publicNoteMatch?.params.idSlug);
+  const currentOwnerNoteId = parseNoteIdParam(
+    ownerNoteViewMatch?.params.idSlug ?? ownerNoteEditMatch?.params.idSlug,
+  );
 
-  const rawOwnerNoteId = ownerNoteViewMatch?.params.id ?? ownerNoteEditMatch?.params.id;
-  const currentOwnerNoteId =
-    rawOwnerNoteId && /^\d+$/.test(rawOwnerNoteId) ? Number(rawOwnerNoteId) : undefined;
+  const isPublicListRoute = Boolean(publicListMatch || publicRootMatch);
+  const isPublicNoteRoute = currentPublicNoteId !== undefined;
+  const isPrivateListRoute = Boolean(privateListMatch);
   const isOwnerNoteRoute = currentOwnerNoteId !== undefined;
 
-  // --- Public tag selection -------------------------------------------------
-  const publicUrlTags = useMemo(
-    () => parseSelectedTags(tagMatch?.params.name, searchParams),
-    [tagMatch?.params.name, searchParams],
-  );
-  const publicUrlTagsKey = publicUrlTags.join(',');
-  const isPublicTagRoute = Boolean(tagMatch && publicUrlTags.length > 0);
-  const isPublicNoteRoute = Boolean(publicNoteMatch);
-
-  const [preservedPublicTags, setPreservedPublicTags] = useState<string[]>(() =>
-    isPublicTagRoute ? publicUrlTags : isPublicNoteRoute ? readStoredTags(PUBLIC_TAGS_STORAGE_KEY) : [],
-  );
-
-  useEffect(() => {
-    if (isPublicTagRoute) {
-      setPreservedPublicTags((prev) =>
-        prev.join(',') === publicUrlTagsKey ? prev : publicUrlTags,
-      );
-      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, publicUrlTags);
-    } else if (!isPublicNoteRoute) {
-      setPreservedPublicTags((prev) => (prev.length === 0 ? prev : []));
-      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, []);
-    }
-  }, [isPublicTagRoute, isPublicNoteRoute, publicUrlTags, publicUrlTagsKey]);
-
-  const selectedPublicTags = isPublicTagRoute
-    ? publicUrlTags
-    : isPublicNoteRoute
-      ? preservedPublicTags
-      : [];
-
-  // --- Private tag selection ------------------------------------------------
-  const privateUrlTags = useMemo(
-    () => (notesListMatch ? parsePrivateSelectedTags(searchParams) : []),
-    [notesListMatch, searchParams],
-  );
-  const privateUrlTagsKey = privateUrlTags.join(',');
-  const isPrivateListRoute = Boolean(notesListMatch);
-
-  const [preservedPrivateTags, setPreservedPrivateTags] = useState<string[]>(() =>
-    isPrivateListRoute
-      ? privateUrlTags
-      : isOwnerNoteRoute
-        ? readStoredTags(PRIVATE_TAGS_STORAGE_KEY)
-        : [],
-  );
-
-  useEffect(() => {
-    if (isPrivateListRoute) {
-      setPreservedPrivateTags((prev) =>
-        prev.join(',') === privateUrlTagsKey ? prev : privateUrlTags,
-      );
-      writeStoredTags(PRIVATE_TAGS_STORAGE_KEY, privateUrlTags);
-    } else if (!isOwnerNoteRoute && universe === 'private') {
-      // e.g. /notes/new: preserve existing selection until user clears or returns to /notes.
-    }
-  }, [isPrivateListRoute, isOwnerNoteRoute, universe, privateUrlTags, privateUrlTagsKey]);
-
-  const selectedPrivateTags = isPrivateListRoute
-    ? privateUrlTags
-    : isOwnerNoteRoute
-      ? preservedPrivateTags
-      : preservedPrivateTags;
-
   const isPrivate = universe === 'private';
-  const selectedTags = isPrivate ? selectedPrivateTags : selectedPublicTags;
+  const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
+  const isPublicTagFiltered = !isPrivate && isPublicListRoute && selectedTags.length > 0;
   const currentNoteId = isPrivate ? currentOwnerNoteId : currentPublicNoteId;
 
   const showCategoriesTab = FEATURES.categories && !isPrivate;
   const [tab, setTab] = useState<SidebarTab>(() =>
-    isPublicTagRoute ? 'tags' : readStoredTab(showCategoriesTab),
+    isPublicTagFiltered ? 'tags' : readStoredTab(showCategoriesTab),
   );
   const activeTab: SidebarTab = !showCategoriesTab && tab === 'categories' ? 'tags' : tab;
 
-  const wasOnPublicTagRouteRef = useRef(isPublicTagRoute);
+  const wasOnPublicTagFilteredRef = useRef(isPublicTagFiltered);
   useEffect(() => {
-    if (isPublicTagRoute && !wasOnPublicTagRouteRef.current) {
+    if (isPublicTagFiltered && !wasOnPublicTagFilteredRef.current) {
       setTab('tags');
     }
-    wasOnPublicTagRouteRef.current = isPublicTagRoute;
-  }, [isPublicTagRoute]);
+    wasOnPublicTagFilteredRef.current = isPublicTagFiltered;
+  }, [isPublicTagFiltered]);
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
@@ -239,57 +145,45 @@ export function Sidebar({
     }
   }
 
-  function handleAddTag(tagName: string): void {
-    const next = [...selectedTags, tagName];
-    if (isPrivate) {
-      const noteType = isPrivateListRoute ? (searchParams.get('noteType') ?? undefined) : undefined;
-      navigate(privateNotesPath(next, noteType));
-      if (!isPrivateListRoute) {
-        handleNavigate();
-      }
-      return;
+  function updateNoteRouteTags(nextTags: readonly string[]): void {
+    const next = new URLSearchParams(searchParams);
+    if (nextTags.length > 0) {
+      next.set('tags', nextTags.join(','));
+    } else {
+      next.delete('tags');
     }
-    navigate(tagCombinationPath(next));
-    if (!isPublicTagRoute) {
+    setSearchParams(next, { replace: true });
+  }
+
+  function handleAddTag(tagName: string): void {
+    const next = selectedTags.includes(tagName) ? selectedTags : [...selectedTags, tagName];
+    const onListRoute = isPrivate ? isPrivateListRoute : isPublicListRoute;
+    const noteType = onListRoute ? (searchParams.get('noteType') ?? undefined) : undefined;
+    navigate(notesListPath(universe, next, noteType));
+    if (!onListRoute) {
       handleNavigate();
     }
   }
 
   function handleRemoveTag(tagName: string): void {
     const remaining = selectedTags.filter((tag) => tag !== tagName);
-    if (isPrivate) {
-      if (isPrivateListRoute) {
-        navigate(privateNotesPath(remaining, searchParams.get('noteType') ?? undefined));
-      } else {
-        setPreservedPrivateTags(remaining);
-        writeStoredTags(PRIVATE_TAGS_STORAGE_KEY, remaining);
-      }
+    const onNoteRoute = isPrivate ? isOwnerNoteRoute : isPublicNoteRoute;
+    if (onNoteRoute) {
+      updateNoteRouteTags(remaining);
       return;
     }
-    if (isPublicTagRoute) {
-      navigate(tagCombinationPath(remaining));
-    } else {
-      setPreservedPublicTags(remaining);
-      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, remaining);
-    }
+    const noteType = searchParams.get('noteType') ?? undefined;
+    navigate(notesListPath(universe, remaining, noteType));
   }
 
   function handleClearTags(): void {
-    if (isPrivate) {
-      if (isPrivateListRoute) {
-        navigate(privateNotesPath([], searchParams.get('noteType') ?? undefined));
-      } else {
-        setPreservedPrivateTags([]);
-        writeStoredTags(PRIVATE_TAGS_STORAGE_KEY, []);
-      }
+    const onNoteRoute = isPrivate ? isOwnerNoteRoute : isPublicNoteRoute;
+    if (onNoteRoute) {
+      updateNoteRouteTags([]);
       return;
     }
-    if (isPublicTagRoute) {
-      navigate('/tags');
-    } else {
-      setPreservedPublicTags([]);
-      writeStoredTags(PUBLIC_TAGS_STORAGE_KEY, []);
-    }
+    const noteType = searchParams.get('noteType') ?? undefined;
+    navigate(notesListPath(universe, [], noteType));
   }
 
   const categoriesNav = (

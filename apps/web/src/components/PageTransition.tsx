@@ -14,8 +14,24 @@ function readPrefersReducedMotion(): boolean {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
+const NOTE_ROUTE_RE = /^(\/public)?\/notes\/(\d+)(?:-[^/]*)?(\/edit)?$/;
+
 function transitionKeyOf(loc: Location): string {
   return `${loc.pathname}${loc.search}`;
+}
+
+/**
+ * Returns true when navigation only canonicalizes a note's URL slug (e.g.
+ * `/notes/25-toto` -> `/notes/25-causation`) for the same note and query, so
+ * the address bar updates silently without triggering a fade transition.
+ */
+function isSameNoteSlugRedirect(prev: Location, next: Location): boolean {
+  if (prev.search !== next.search) {
+    return false;
+  }
+  const a = NOTE_ROUTE_RE.exec(prev.pathname);
+  const b = NOTE_ROUTE_RE.exec(next.pathname);
+  return Boolean(a && b && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]);
 }
 
 /**
@@ -57,7 +73,12 @@ export function PageTransition({
       if (exitTimerRef.current !== undefined) {
         window.clearTimeout(exitTimerRef.current);
       }
-      if (enterTimerRef.current !== undefined) {
+      if (isSameNoteSlugRedirect(displayLocation, location)) {
+      setDisplayLocation(location);
+      return;
+    }
+
+    if (enterTimerRef.current !== undefined) {
         window.clearTimeout(enterTimerRef.current);
       }
     };
@@ -68,6 +89,11 @@ export function PageTransition({
 
   useEffect(() => {
     if (targetKey === displayKey) {
+      return;
+    }
+
+    if (isSameNoteSlugRedirect(displayLocation, location)) {
+      setDisplayLocation(location);
       return;
     }
 
@@ -111,7 +137,7 @@ export function PageTransition({
         setStage('idle');
       }, ENTER_MS);
     }, EXIT_MS);
-  }, [targetKey, displayKey, reducedMotion, location, displayLocation.pathname]);
+  }, [targetKey, displayKey, reducedMotion, location, displayLocation]);
 
   const stageClass =
     stage === 'exiting'

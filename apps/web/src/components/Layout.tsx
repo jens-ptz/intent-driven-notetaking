@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useSession } from '../session';
 import { Button } from '@/components/ui/button';
 import { FEATURES } from '@/lib/features';
+import { notesListPath, parseTagsParam } from '@/lib/note-url';
 import { Sidebar } from './Sidebar';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -12,7 +13,6 @@ export type Universe = 'public' | 'private';
 const DESKTOP_MEDIA = '(min-width: 1024px)';
 const SIDEBAR_STORAGE_KEY = 'sidebar-open';
 const UNIVERSE_STORAGE_KEY = 'active-universe';
-const PRIVATE_SELECTED_TAGS_STORAGE_KEY = 'sidebar-private-selected-tags';
 
 function readDesktopOpen(): boolean {
   try {
@@ -92,6 +92,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const { user, isAdmin, refresh } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
 
   const [isDesktop, setIsDesktop] = useState<boolean>(readIsDesktop);
   const [desktopOpen, setDesktopOpen] = useState<boolean>(readDesktopOpen);
@@ -164,7 +165,8 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   function switchUniverse(next: Universe): void {
     setLastUniverse(next);
     writeStoredUniverse(next);
-    navigate(next === 'private' ? '/notes' : '/');
+    const currentTags = parseTagsParam(searchParams);
+    navigate(notesListPath(next, currentTags));
   }
 
   async function signOut(): Promise<void> {
@@ -172,7 +174,6 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
     setLastUniverse('public');
     try {
       sessionStorage.removeItem(UNIVERSE_STORAGE_KEY);
-      sessionStorage.removeItem(PRIVATE_SELECTED_TAGS_STORAGE_KEY);
     } catch {
       // Storage blocked.
     }

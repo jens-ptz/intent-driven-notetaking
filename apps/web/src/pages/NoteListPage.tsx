@@ -14,6 +14,8 @@ import {
   parsePrivateSelectedTags,
   privateNotesPath,
 } from '@/lib/tag-selection';
+import { noteDetailPath, noteEditPath } from '@/lib/note-url';
+import { usePageMeta } from '@/lib/use-page-meta';
 
 const MY_NOTES_TEST_IDS: NoteCardListTestIds = {
   switcher: 'my-notes-view-switcher',
@@ -35,6 +37,14 @@ export function NoteListPage(): JSX.Element {
   const selectedTags = useMemo(() => parsePrivateSelectedTags(searchParams), [searchParams]);
   const [viewMode, selectViewMode] = useNotesViewMode();
   const [actionError, setActionError] = useState<string | undefined>();
+
+  usePageMeta({
+    title:
+      selectedTags.length > 0
+        ? `My notes · ${selectedTags.map((tag) => `#${tag}`).join(' + ')}`
+        : 'My notes',
+    noindex: true,
+  });
 
   const { data: noteTypes } = useQuery({
     queryKey: ['note-types'],
@@ -202,7 +212,7 @@ export function NoteListPage(): JSX.Element {
       {data ? (
         <NoteCardList
           notes={visibleNotes}
-          getHref={(note) => `/notes/${note.id}`}
+          getHref={(note) => noteDetailPath('private', note, selectedTags)}
           getTagHref={(tagName) => privateNotesPath([tagName], noteType || undefined)}
           testIds={MY_NOTES_TEST_IDS}
           viewMode={viewMode}
@@ -221,7 +231,7 @@ export function NoteListPage(): JSX.Element {
               publicationState={note.publicationState}
               triggerTestId="note-row-actions"
               busy={isNoteBusy(note.id)}
-              onEdit={() => navigate(`/notes/${note.id}/edit`)}
+              onEdit={() => navigate(noteEditPath(note, selectedTags))}
               onRequestPublication={() => requestPublication.mutate(note.id)}
               onWithdraw={() => withdraw.mutate(note.id)}
               onDelete={() => remove.mutate(note.id)}

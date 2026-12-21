@@ -4,9 +4,11 @@ import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
 import { TagList } from '@/components/TagList';
 import { Card, CardContent } from '@/components/ui/card';
+import { usePageMeta } from '@/lib/use-page-meta';
 
 export function TagsPage(): JSX.Element {
   const { data, isLoading } = useQuery({ queryKey: ['tags'], queryFn: () => api.publicTags() });
+  usePageMeta({ title: 'Tags', canonicalPath: '/tags' });
 
   return (
     <section data-testid="tags-page" className="space-y-6">

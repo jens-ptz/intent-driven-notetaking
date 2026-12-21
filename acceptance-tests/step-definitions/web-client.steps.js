@@ -73,7 +73,8 @@ When('a visitor with no account opens the landing page', async function () {
 Then('{string} is shown in the public feed', async function (title) {
   const { feed } = await browserPages(this);
   // An administrator arriving from the moderation queue is not on the feed yet.
-  if (!(await this.page.getByTestId('public-feed').isVisible())) {
+  const { pathname } = new URL(this.page.url());
+  if (pathname !== '/' && pathname !== '/public/notes') {
     await feed.open();
   }
   const titles = await feed.titles();
@@ -1537,17 +1538,18 @@ Then(
     await this.page.waitForFunction(
       (tagKey) => {
         const container = document.querySelector('[data-testid="page-transition"]');
-        const tagPage = document.querySelector('[data-testid="tag-page"]');
+        const feed = document.querySelector('[data-testid="public-feed"]');
         return (
           container?.getAttribute('data-transition-stage') === 'idle' &&
-          tagPage?.getAttribute('data-tag') === tagKey &&
+          feed?.getAttribute('data-tag') === tagKey &&
           parseFloat(window.getComputedStyle(container).opacity) === 1
         );
       },
       expectedTagKey,
     );
-    const key = await this.page.getByTestId('page-transition').getAttribute('data-transition-key');
-    assert.ok(key?.includes(`/tags/${first}`) && key?.includes(`with=${second}`), `unexpected key: ${key}`);
+    const url = new URL(this.page.url());
+    assert.equal(url.pathname, '/public/notes');
+    assert.deepEqual((url.searchParams.get('tags') ?? '').split(',').filter(Boolean), [first, second]);
   },
 );
 
@@ -1555,17 +1557,18 @@ Then('the page transition completes for the tag view {string}', async function (
   await this.page.waitForFunction(
     (expectedTag) => {
       const container = document.querySelector('[data-testid="page-transition"]');
-      const tagPage = document.querySelector('[data-testid="tag-page"]');
+      const feed = document.querySelector('[data-testid="public-feed"]');
       return (
         container?.getAttribute('data-transition-stage') === 'idle' &&
-        tagPage?.getAttribute('data-tag') === expectedTag &&
+        feed?.getAttribute('data-tag') === expectedTag &&
         parseFloat(window.getComputedStyle(container).opacity) === 1
       );
     },
     tag,
   );
-  const key = await this.page.getByTestId('page-transition').getAttribute('data-transition-key');
-  assert.equal(key, `/tags/${tag}`);
+  const url = new URL(this.page.url());
+  assert.equal(url.pathname, '/public/notes');
+  assert.deepEqual((url.searchParams.get('tags') ?? '').split(',').filter(Boolean), [tag]);
 });
 
 Then('the page transition completes on the public note page for {string}', async function (title) {
@@ -1581,8 +1584,8 @@ Then('the page transition completes on the public note page for {string}', async
     },
     title,
   );
-  const key = await this.page.getByTestId('page-transition').getAttribute('data-transition-key');
-  assert.match(key ?? '', /^\/public\/notes\/\d+$/);
+  const url = new URL(this.page.url());
+  assert.match(url.pathname, /^\/public\/notes\/\d+(?:-[a-z0-9-]+)?$/);
 });
 
 Then(
@@ -1659,5 +1662,114 @@ Then(
     assert.equal(opacity, 1);
     const text = ((await meta.textContent()) ?? '').trim();
     assert.ok(text.includes(`${noteType} · `), `expected "${noteType} · " in "${text}"`);
+  },
+);
+
+// --- unified note URLs ------------------------------------------------------
+
+function expectedSlug(title) {
+  return title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+Given(
+  '{word} owns a published note titled {string} whose text is {string}',
+  async function (person, title, text) {
+    await createNote(this, person, title, { text: unescape(text) });
+    await publishNote(this, person, title);
+  },
+);
+
+When('a visitor navigates directly to the legacy tag URL {string}', async function (path) {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await feed.goto(path);
+  await this.page.waitForFunction(() => !window.location.pathname.startsWith('/tags/'));
+});
+
+When(
+  'the visitor navigates directly to the bare numeric public note URL for {string}',
+  async function (title) {
+    const { publicNote } = await browserPages(this);
+    await publicNote.openById(noteId(this, title));
+  },
+);
+
+When('a visitor opens {string} and clicks the markdown link {string}', async function (title, linkText) {
+  const { publicNote } = await browserPages(this);
+  await signOutBrowser(this);
+  await publicNote.openById(noteId(this, title));
+  await this.page
+    .locator('[data-testid="markdown"] a')
+    .filter({ hasText: linkText })
+    .first()
+    .click();
+});
+
+When(
+  '{word} opens her note {string} in view mode and clicks the markdown link {string}',
+  async function (person, title, linkText) {
+    await signInBrowser(this, person);
+    const { noteDetail } = await browserPages(this);
+    await noteDetail.openById(noteId(this, title));
+    await this.page
+      .locator('[data-testid="markdown"] a')
+      .filter({ hasText: linkText })
+      .first()
+      .click();
+  },
+);
+
+Then('the browser URL has path {string} and tag {string}', async function (expectedPath, tag) {
+  await this.page.waitForFunction(
+    ([path, expectedTag]) => {
+      const url = new URL(window.location.href);
+      const tags = (url.searchParams.get('tags') ?? '').split(',').filter(Boolean);
+      return url.pathname === path && tags.length === 1 && tags[0] === expectedTag;
+    },
+    [expectedPath, tag],
+  );
+});
+
+Then(
+  'the browser URL has path {string} and tags {string} and {string}',
+  async function (expectedPath, first, second) {
+    await this.page.waitForFunction(
+      ([path, a, b]) => {
+        const url = new URL(window.location.href);
+        const tags = (url.searchParams.get('tags') ?? '').split(',').filter(Boolean);
+        return url.pathname === path && tags.length === 2 && tags[0] === a && tags[1] === b;
+      },
+      [expectedPath, first, second],
+    );
+  },
+);
+
+Then('the browser URL has path {string} with no tag filter', async function (expectedPath) {
+  await this.page.waitForFunction((path) => {
+    const url = new URL(window.location.href);
+    return url.pathname === path && !url.searchParams.has('tags');
+  }, expectedPath);
+});
+
+Then(
+  'the browser URL has slugged public note path for {string} and tags {string} and {string}',
+  async function (title, first, second) {
+    const id = noteId(this, title);
+    const slug = expectedSlug(title);
+    const expectedPath = `/public/notes/${id}-${slug}`;
+    await this.page.waitForFunction(
+      ([path, a, b]) => {
+        const url = new URL(window.location.href);
+        const tags = (url.searchParams.get('tags') ?? '').split(',').filter(Boolean);
+        return url.pathname === path && tags.length === 2 && tags[0] === a && tags[1] === b;
+      },
+      [expectedPath, first, second],
+    );
   },
 );

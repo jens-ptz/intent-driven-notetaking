@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { NoteView } from '@notes/shared';
 import { ApiError, api } from '../api/client';
 import { CategoryList } from '@/components/CategoryList';
@@ -15,20 +15,46 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { FEATURES } from '@/lib/features';
 import { formatDuplicateTitle } from '@/lib/note-actions';
 import { formatNoteDate } from '@/lib/note-summary';
+import {
+  formatNoteSlug,
+  noteEditPath,
+  notesListPath,
+  parseNoteIdParam,
+  parseTagsParam,
+} from '@/lib/note-url';
 import { privateNotesPath } from '@/lib/tag-selection';
+import { usePageMeta } from '@/lib/use-page-meta';
 
 export function NoteDetailPage(): JSX.Element {
-  const { id } = useParams();
+  const { idSlug } = useParams();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const noteId = Number(id);
-  const isValidId = Number.isInteger(noteId) && noteId > 0;
+  const noteId = parseNoteIdParam(idSlug);
+  const isValidId = noteId !== undefined;
   const [actionError, setActionError] = useState<string | undefined>();
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['note', noteId],
-    queryFn: () => api.note(noteId),
+    queryFn: () => api.note(noteId!),
     enabled: isValidId,
+  });
+
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
+    const canonical = formatNoteSlug(data);
+    if (idSlug !== canonical) {
+      navigate(`/notes/${canonical}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [data, idSlug, location.search, location.hash, navigate]);
+
+  usePageMeta({
+    title: data?.title,
+    noindex: true,
   });
 
   function handleError(caught: unknown, fallback: string): void {
@@ -49,13 +75,13 @@ export function NoteDetailPage(): JSX.Element {
     onSuccess: async (created) => {
       queryClient.setQueryData(['note', created.id], created);
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
-      navigate(`/notes/${created.id}/edit`);
+      navigate(noteEditPath(created, selectedTags));
     },
     onError: (caught) => handleError(caught, 'Could not duplicate note'),
   });
 
   const requestPublication = useMutation({
-    mutationFn: () => api.requestPublication(noteId),
+    mutationFn: () => api.requestPublication(noteId!),
     onMutate: () => setActionError(undefined),
     onSuccess: async () => {
       await Promise.all([
@@ -68,7 +94,7 @@ export function NoteDetailPage(): JSX.Element {
   });
 
   const withdraw = useMutation({
-    mutationFn: () => api.withdraw(noteId),
+    mutationFn: () => api.withdraw(noteId!),
     onMutate: () => setActionError(undefined),
     onSuccess: async () => {
       await Promise.all([
@@ -81,7 +107,7 @@ export function NoteDetailPage(): JSX.Element {
   });
 
   const remove = useMutation({
-    mutationFn: () => api.deleteNote(noteId),
+    mutationFn: () => api.deleteNote(noteId!),
     onMutate: () => setActionError(undefined),
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: ['note', noteId] });
@@ -89,7 +115,7 @@ export function NoteDetailPage(): JSX.Element {
         queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
         queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
       ]);
-      navigate('/notes');
+      navigate(notesListPath('private', selectedTags));
     },
     onError: (caught) => handleError(caught, 'Could not delete note'),
   });
@@ -204,7 +230,7 @@ export function NoteDetailPage(): JSX.Element {
               publicationState={data.publicationState}
               triggerTestId="note-detail-actions"
               busy={busy}
-              onEdit={() => navigate(`/notes/${data.id}/edit`)}
+              onEdit={() => navigate(noteEditPath(data, selectedTags))}
               onDuplicate={() => duplicate.mutate(data)}
               onRequestPublication={() => requestPublication.mutate()}
               onWithdraw={() => withdraw.mutate()}

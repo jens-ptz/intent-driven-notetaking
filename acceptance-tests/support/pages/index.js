@@ -27,6 +27,15 @@ export class PublicFeedPage extends BasePage {
   }
 
   async titles() {
+    await this.page.waitForFunction(() => {
+      const container = document.querySelector('[data-testid="page-transition"]');
+      if (!container) return true;
+      const expectedKey = `${window.location.pathname}${window.location.search}`;
+      return (
+        container.getAttribute('data-transition-key') === expectedKey &&
+        container.getAttribute('data-transition-stage') !== 'exiting'
+      );
+    });
     await this.testId('public-feed').waitFor();
     // Either an entry or the empty message is present before we read.
     await this.page
@@ -123,28 +132,35 @@ export class OwnerPage extends PublicNoteListPage {
 }
 
 export class TagPage extends PublicNoteListPage {
-  containerId = 'tag-page';
-  emptyId = 'tag-page-empty';
+  containerId = 'public-feed';
+  emptyId = 'feed-empty';
 
   async open(name) {
-    await this.goto(`/tags/${encodeURIComponent(name)}`);
+    await this.goto(`/public/notes?tags=${encodeURIComponent(name)}`);
     await this.container().waitFor();
   }
 
   async openCombined(first, second) {
-    await this.goto(
-      `/tags/${encodeURIComponent(first)}?with=${encodeURIComponent(second)}`,
-    );
+    await this.goto(`/public/notes?tags=${encodeURIComponent(`${first},${second}`)}`);
     await this.container().waitFor();
   }
 
   async shownTagName() {
+    await this.page.waitForFunction(() => {
+      const container = document.querySelector('[data-testid="page-transition"]');
+      if (!container) return true;
+      const expectedKey = `${window.location.pathname}${window.location.search}`;
+      return (
+        container.getAttribute('data-transition-key') === expectedKey &&
+        container.getAttribute('data-transition-stage') !== 'exiting'
+      );
+    });
     await this.container().waitFor();
-    return this.testId('tag-page-name').textContent();
+    return this.container().getAttribute('data-tag');
   }
 
   empty() {
-    return this.testId('tag-page-empty');
+    return this.testId('feed-empty');
   }
 }
 

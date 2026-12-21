@@ -78,41 +78,42 @@ export function App(): JSX.Element {
           return (
           <Routes location={displayLocation}>
             <Route path="/" element={<PublicFeedPage />} />
-        <Route path="/public/notes/:id" element={<PublicNotePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/notes"
-          element={
-            <RequireSession isExiting={isExiting}>
-              <NoteListPage />
-            </RequireSession>
-          }
-        />
-        <Route
-          path="/notes/new"
-          element={
-            <RequireSession isExiting={isExiting}>
-              <NoteEditorPage />
-            </RequireSession>
-          }
-        />
-        <Route
-          path="/notes/:id"
-          element={
-            <RequireSession isExiting={isExiting}>
-              <NoteDetailPage />
-            </RequireSession>
-          }
-        />
-        <Route
-          path="/notes/:id/edit"
-          element={
-            <RequireSession isExiting={isExiting}>
-              <NoteEditorPage />
-            </RequireSession>
-          }
-        />
+            <Route path="/public/notes" element={<PublicFeedPage />} />
+            <Route path="/public/notes/:idSlug" element={<PublicNotePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/notes"
+              element={
+                <RequireSession isExiting={isExiting}>
+                  <NoteListPage />
+                </RequireSession>
+              }
+            />
+            <Route
+              path="/notes/new"
+              element={
+                <RequireSession isExiting={isExiting}>
+                  <NoteEditorPage />
+                </RequireSession>
+              }
+            />
+            <Route
+              path="/notes/:idSlug"
+              element={
+                <RequireSession isExiting={isExiting}>
+                  <NoteDetailPage />
+                </RequireSession>
+              }
+            />
+            <Route
+              path="/notes/:idSlug/edit"
+              element={
+                <RequireSession isExiting={isExiting}>
+                  <NoteEditorPage />
+                </RequireSession>
+              }
+            />
         <Route
           path="/categories"
           element={FEATURES.categories ? <CategoriesPage /> : <Navigate to="/" replace />}

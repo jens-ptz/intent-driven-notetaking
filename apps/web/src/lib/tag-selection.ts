@@ -1,5 +1,7 @@
+import { notesListPath, parseTagsParam } from './note-url';
+
 /**
- * Extracts the ordered, deduplicated tag selection from `/tags/:name?with=a,b`.
+ * Extracts the ordered, deduplicated tag selection from legacy `/tags/:name?with=a,b`.
  */
 export function parseSelectedTags(
   primaryTag: string | undefined,
@@ -16,52 +18,25 @@ export function parseSelectedTags(
 }
 
 /**
- * Extracts the ordered, deduplicated tag selection from `/notes?tags=a,b`.
+ * Extracts the ordered, deduplicated tag selection from `?tags=a,b`.
  */
 export function parsePrivateSelectedTags(searchParams: URLSearchParams): string[] {
-  const raw = searchParams.get('tags') ?? '';
-  if (!raw.trim()) {
-    return [];
-  }
-  return [
-    ...new Set(
-      raw
-        .split(',')
-        .map((item) => item.trim())
-        .filter((item) => item.length > 0),
-    ),
-  ];
+  return parseTagsParam(searchParams);
 }
 
 /**
- * Builds the canonical Tag Page URL for a tag selection (or `/tags` when empty).
+ * Builds the canonical public notes URL for a tag selection (`/public/notes?tags=...`).
  */
-export function tagCombinationPath(selection: readonly string[]): string {
-  const [first, ...rest] = selection;
-  if (!first) {
-    return '/tags';
-  }
-  const base = `/tags/${encodeURIComponent(first)}`;
-  if (rest.length === 0) {
-    return base;
-  }
-  return `${base}?with=${rest.map((tag) => encodeURIComponent(tag)).join(',')}`;
+export function tagCombinationPath(selection: readonly string[], noteType?: string): string {
+  return notesListPath('public', selection, noteType);
 }
 
 /**
- * Builds the canonical Private My notes URL for a tag selection and optional
+ * Builds the canonical Private notes URL for a tag selection and optional
  * Note Type slug (`/notes` when both are empty).
  */
 export function privateNotesPath(selection: readonly string[], noteType?: string): string {
-  const params = new URLSearchParams();
-  if (noteType) {
-    params.set('noteType', noteType);
-  }
-  if (selection.length > 0) {
-    params.set('tags', selection.join(','));
-  }
-  const qs = params.toString();
-  return qs ? `/notes?${qs}` : '/notes';
+  return notesListPath('private', selection, noteType);
 }
 
 /**

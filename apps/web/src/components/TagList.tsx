@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
+import { notesListPath } from '@/lib/note-url';
 
 /**
  * A note's tags as a row of badges. With `linked`, each badge opens that
- * tag's Tag Page; the editor leaves it off and shows plain badges.
+ * tag's listing; the editor leaves it off and shows plain badges.
  */
 export function TagList({
   tags,
@@ -24,7 +25,7 @@ export function TagList({
           {linked ? (
             <Badge asChild variant="secondary">
               <Link
-                to={getTagHref ? getTagHref(tag.name) : `/tags/${encodeURIComponent(tag.name)}`}
+                to={getTagHref ? getTagHref(tag.name) : notesListPath('public', [tag.name])}
                 data-testid={itemTestId}
               >
                 {tag.name}

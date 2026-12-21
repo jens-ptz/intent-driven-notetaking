@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryList } from '@/components/CategoryList';
@@ -10,20 +11,47 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { FEATURES } from '@/lib/features';
-import { formatNoteDate } from '@/lib/note-summary';
+import { formatNoteDate, toPlainTextSnippet } from '@/lib/note-summary';
+import { formatNoteSlug, parseNoteIdParam } from '@/lib/note-url';
+import { usePageMeta } from '@/lib/use-page-meta';
 
 export function PublicNotePage(): JSX.Element {
-  const { id } = useParams();
-  const noteId = Number(id);
+  const { idSlug } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const noteId = parseNoteIdParam(idSlug);
   const { data, isLoading, isError } = useQuery({
     queryKey: ['public-note', noteId],
-    queryFn: () => api.publicNote(noteId),
+    queryFn: () => api.publicNote(noteId!),
+    enabled: noteId !== undefined,
   });
 
-  if (isLoading) {
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
+    const canonical = formatNoteSlug(data);
+    if (idSlug !== canonical) {
+      navigate(`/public/notes/${canonical}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [data, idSlug, location.search, location.hash, navigate]);
+
+  const description = data
+    ? toPlainTextSnippet(data.abstract?.trim() ? data.abstract : data.text, 160)
+    : undefined;
+  const isMissing = noteId === undefined || (!isLoading && (isError || !data));
+
+  usePageMeta({
+    title: data?.title,
+    description,
+    canonicalPath: data ? `/public/notes/${formatNoteSlug(data)}` : undefined,
+    noindex: isMissing,
+  });
+
+  if (noteId !== undefined && isLoading) {
     return <Loading />;
   }
-  if (isError || !data) {
+  if (noteId === undefined || isError || !data) {
     return (
       <Alert role="status" data-testid="note-missing">
         <AlertDescription>That note does not exist.</AlertDescription>

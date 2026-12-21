@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { NoteView } from '@notes/shared';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
@@ -12,6 +12,8 @@ import { PublicationBadge } from '@/components/PublicationBadge';
 import { TagTypeaheadInput } from '@/components/TagTypeaheadInput';
 import { groupCategories } from '@/lib/category-groups';
 import { FEATURES } from '@/lib/features';
+import { formatNoteSlug, noteEditPath, parseNoteIdParam, parseTagsParam } from '@/lib/note-url';
+import { usePageMeta } from '@/lib/use-page-meta';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -66,9 +68,12 @@ function snapshotFromNote(note: NoteView): EditorSnapshot {
 }
 
 export function NoteEditorPage(): JSX.Element {
-  const { id } = useParams();
-  const isNew = id === undefined;
-  const noteId = isNew ? undefined : Number(id);
+  const { idSlug } = useParams();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
+  const isNew = idSlug === undefined;
+  const noteId = isNew ? undefined : parseNoteIdParam(idSlug);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -76,6 +81,21 @@ export function NoteEditorPage(): JSX.Element {
     queryKey: ['note', noteId],
     queryFn: () => api.note(noteId!),
     enabled: !isNew && noteId !== undefined,
+  });
+
+  useEffect(() => {
+    if (isNew || !data) {
+      return;
+    }
+    const canonical = formatNoteSlug(data);
+    if (idSlug !== canonical) {
+      navigate(`/notes/${canonical}/edit${location.search}${location.hash}`, { replace: true });
+    }
+  }, [isNew, data, idSlug, location.search, location.hash, navigate]);
+
+  usePageMeta({
+    title: isNew ? 'New note' : data ? `Edit ${data.title}` : 'Edit note',
+    noindex: true,
   });
   const { data: allCategories } = useQuery({
     queryKey: ['categories'],
@@ -205,8 +225,8 @@ export function NoteEditorPage(): JSX.Element {
       setSelectedCategoryIds(saved.categories.map((category) => category.id));
       queryClient.setQueryData(['note', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
-      if (isNew) {
-        navigate(`/notes/${saved.id}/edit`, { replace: true });
+      if (isNew || idSlug !== formatNoteSlug(saved)) {
+        navigate(noteEditPath(saved, selectedTags), { replace: true });
       }
     },
     onError: (caught: unknown) =>

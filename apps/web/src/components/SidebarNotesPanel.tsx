@@ -5,6 +5,7 @@ import type { NoteTypeView, PublicationState } from '@notes/shared';
 import { api } from '../api/client';
 import { Input } from '@/components/ui/input';
 import { formatNoteDate } from '@/lib/note-summary';
+import { noteDetailPath } from '@/lib/note-url';
 import { filterNotesByTags } from '@/lib/tag-selection';
 import type { Universe } from './Layout';
 
@@ -96,8 +97,8 @@ export function SidebarNotesPanel({
   const visible = trimmedQuery ? filtered : filtered.slice(0, PAGE_SIZE * pages);
   const hasMore = !trimmedQuery && filtered.length > visible.length;
 
-  function noteHref(id: number): string {
-    return isPrivate ? `/notes/${id}` : `/public/notes/${id}`;
+  function noteHref(note: { id: number; title: string }): string {
+    return noteDetailPath(universe, note, selectedTags);
   }
 
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -109,7 +110,7 @@ export function SidebarNotesPanel({
     if (!trimmedQuery || !first) {
       return;
     }
-    navigate(noteHref(first.id));
+    navigate(noteHref(first));
     onNavigate();
   }
 
@@ -211,7 +212,7 @@ export function SidebarNotesPanel({
               data-title={note.title}
             >
               <Link
-                to={noteHref(note.id)}
+                to={noteHref(note)}
                 aria-current={isCurrent ? 'page' : undefined}
                 data-testid="sidebar-note-link"
                 onClick={onNavigate}
