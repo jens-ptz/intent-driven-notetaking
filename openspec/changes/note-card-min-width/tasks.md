@@ -1,0 +1,25 @@
+## 1. First-time setup — skip this whole section if `acceptance-tests/` already exists
+
+Skipped: `acceptance-tests/` already exists.
+
+## 2. Step definitions — one task per pending step; each = fails for the right reason → implement → passes → commit
+
+- [ ] 2.1 web-client: add page-object helpers in `acceptance-tests/support/pages/` that, after the layout settles (sidebar transition finished), return each note card's rendered width, the number of cards sharing the first row's top offset, and whether the document scrolls horizontally — for both the public list (`public-notes-list` / `feed-item`) and the note list
+- [ ] 2.2 web-client: `Then the public notes view shows {int} cards per row` — red → green → commit
+- [ ] 2.3 web-client: `Then every public note card is at least {int} pixels wide` — red → green → commit
+- [ ] 2.4 web-client: `When a visitor opens the landing page on a {int} pixel wide viewport` — red → green → commit
+- [ ] 2.5 web-client: `Then every public note card fits the page without horizontal scrolling` — red → green → commit
+- [ ] 2.6 web-client: `Then her note list shows {int} cards per row` — red → green → commit
+- [ ] 2.7 web-client: `Then every note card in her note list is at least {int} pixels wide` — red → green → commit
+
+Implementation that turns the steps green (code zone, `apps/web`):
+
+- [ ] 2.8 Add `@utility note-card-grid` to `apps/web/src/styles.css` with the column rule from design decision 1, commented with the `300px` floor and the 3-column cap
+- [ ] 2.9 In `apps/web/src/components/NoteCardList.tsx`, replace `grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3` on the Cards-view `ul` with `grid note-card-grid gap-4`; leave the List view and the `li`'s `min-w-0` unchanged
+
+## 3. Completion
+
+- [ ] 3.1 Type-check and build `apps/web`
+- [ ] 3.2 Run the full **Acceptance Suite**: every scenario passes, zero pending/undefined steps, HTML report generated
+- [ ] 3.3 Visually check the Cards view at 320, 1024, and 1280 pixel viewports with the **Sidebar Menu** open and closed
+- [ ] 3.4 Run `openspec validate note-card-min-width --type change --strict` before archive
