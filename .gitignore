@@ -54,3 +54,4 @@ temp/
 apps/web/dist/
 acceptance-tests/.extracted/
 acceptance-tests/reports/
+db-snapshots/
