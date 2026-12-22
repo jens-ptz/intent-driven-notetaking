@@ -2016,3 +2016,136 @@ Then('the plus sign of the add note button is not turned', async function () {
   const { sidebar } = await browserPages(this);
   assert.equal(await sidebar.addNoteIconTurned(), false, 'the plus sign turned despite reduced motion');
 });
+
+// --- note templates: administration panel ------------------------------------
+
+function noteTypeRow(page, typeName) {
+  return page.locator(`[data-testid="admin-note-type-row"][data-note-type-name="${typeName}"]`);
+}
+
+function templatesPanel(page, typeName) {
+  const scope = typeName ? `[data-note-type-name="${typeName}"]` : '';
+  return page.locator(`[data-testid="admin-note-templates-panel"]${scope}`);
+}
+
+function templateItem(page, name) {
+  return page.locator(`[data-testid="admin-note-template-item"][data-template-name="${name}"]`);
+}
+
+When('{word} opens the templates of the note type {string}', async function (_person, typeName) {
+  await noteTypeRow(this.page, typeName).getByTestId('admin-note-type-templates-toggle').click();
+  await templatesPanel(this.page, typeName).waitFor();
+});
+
+When(
+  '{word} adds the template {string} with the body {string}',
+  async function (_person, name, body) {
+    const panel = templatesPanel(this.page);
+    await panel.getByTestId('admin-note-template-name').fill(name);
+    await panel.getByTestId('admin-note-template-body').fill(unescape(body));
+    await panel.getByTestId('admin-note-template-create').click();
+    await templateItem(this.page, name).waitFor();
+  },
+);
+
+When(
+  '{word} edits the template {string} to {string} with the body {string}',
+  async function (_person, currentName, newName, body) {
+    const item = templateItem(this.page, currentName);
+    await item.getByTestId('admin-note-template-edit').click();
+    await item.getByTestId('admin-note-template-edit-name').fill(newName);
+    await item.getByTestId('admin-note-template-edit-body').fill(unescape(body));
+    await item.getByTestId('admin-note-template-edit-save').click();
+    await templateItem(this.page, newName).waitFor();
+  },
+);
+
+When('{word} deletes the template {string}', async function (_person, name) {
+  const item = templateItem(this.page, name);
+  await item.getByTestId('admin-note-template-delete').click();
+  await item.waitFor({ state: 'detached' });
+});
+
+Then('the note type {string} lists the template {string}', async function (typeName, name) {
+  await templatesPanel(this.page, typeName)
+    .locator(`[data-testid="admin-note-template-item"][data-template-name="${name}"]`)
+    .waitFor();
+});
+
+Then('the note type {string} lists no templates', async function (typeName) {
+  await templatesPanel(this.page, typeName).getByTestId('admin-note-templates-empty').waitFor();
+});
+
+Then(
+  'the note type {string} shows {int} template in the administration list',
+  async function (typeName, count) {
+    await noteTypeRow(this.page, typeName)
+      .locator(`[data-testid="admin-note-type-templates-toggle"][data-template-count="${count}"]`)
+      .waitFor();
+  },
+);
+
+// --- note templates: applying one in the new-note editor ---------------------
+
+When('{word} chooses the note type {string} in the editor', async function (_person, typeName) {
+  await this.page.getByTestId('editor-note-type-select').selectOption({ label: typeName });
+});
+
+When('{word} picks the template {string}', async function (_person, name) {
+  const picker = this.page.getByTestId('editor-template-select');
+  await picker.waitFor();
+  await picker.selectOption({ label: name });
+});
+
+When('{word} titles the note {string}', async function (_person, title) {
+  await this.page.getByTestId('editor-title').fill(title);
+});
+
+Then('the template picker offers {string} and {string}', async function (first, second) {
+  const picker = this.page.getByTestId('editor-template-select');
+  await picker.waitFor();
+  // The options follow the chosen note type once its templates have loaded.
+  await this.page
+    .waitForFunction(
+      (expected) => {
+        const select = document.querySelector('[data-testid="editor-template-select"]');
+        const labels = select ? [...select.options].map((option) => option.textContent.trim()) : [];
+        return JSON.stringify(labels) === JSON.stringify(expected);
+      },
+      [first, second],
+      { timeout: 5000 },
+    )
+    .catch(() => {});
+  const labels = (await picker.locator('option').allTextContents()).map((label) => label.trim());
+  assert.deepEqual(labels, [first, second]);
+});
+
+Then('no template picker is shown', async function () {
+  await this.page.getByTestId('editor-note-type-select').waitFor();
+  // Let the chosen type's templates request finish before concluding there are none.
+  await this.page.waitForLoadState('networkidle');
+  assert.equal(await this.page.getByTestId('editor-template-select').count(), 0);
+});
+
+async function assertEditorBody(world, expected) {
+  await world.page
+    .waitForFunction(
+      (value) => document.querySelector('[data-testid="editor-text"]')?.value === value,
+      expected,
+      { timeout: 5000 },
+    )
+    .catch(() => {});
+  assert.equal(await world.page.getByTestId('editor-text').inputValue(), expected);
+}
+
+Then('the editor body is {string}', async function (expected) {
+  await assertEditorBody(this, unescape(expected));
+});
+
+Then('the editor body is empty', async function () {
+  await assertEditorBody(this, '');
+});
+
+Then('the editor title is {string}', async function (expected) {
+  assert.equal(await this.page.getByTestId('editor-title').inputValue(), expected);
+});

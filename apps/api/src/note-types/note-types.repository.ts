@@ -20,6 +20,7 @@ export type NoteTypeWithAdminCounts = NoteType & {
   noteCount: number;
   totalNoteCount: number;
   locked: boolean;
+  templateCount: number;
 };
 
 @Injectable()
@@ -44,6 +45,7 @@ export class NoteTypesRepository {
         _count: {
           select: {
             notes: true,
+            templates: { where: { deletedAt: null } },
           },
         },
       },
@@ -64,12 +66,17 @@ export class NoteTypesRepository {
         noteCount: publicById.get(noteType.id) ?? 0,
         totalNoteCount,
         locked: noteType.slug === DEFAULT_NOTE_TYPE_SLUG || totalNoteCount > 0,
+        templateCount: _count.templates,
       };
     });
   }
 
   findLiveById(id: number): Promise<NoteType | null> {
     return this.prisma.noteType.findFirst({ where: { id, deletedAt: null } });
+  }
+
+  countLiveTemplates(noteTypeId: number): Promise<number> {
+    return this.prisma.noteTypeTemplate.count({ where: { noteTypeId, deletedAt: null } });
   }
 
   findLiveBySlug(slug: string): Promise<NoteType | null> {
@@ -125,7 +132,13 @@ export class NoteTypesRepository {
       if (usageCount > 0) {
         throw new NoteTypeLockedError();
       }
-      await tx.noteType.update({ where: { id }, data: { deletedAt: new Date() } });
+      const deletedAt = new Date();
+      // Its templates go with it, so no live template is left under a dead type.
+      await tx.noteTypeTemplate.updateMany({
+        where: { noteTypeId: id, deletedAt: null },
+        data: { deletedAt },
+      });
+      await tx.noteType.update({ where: { id }, data: { deletedAt } });
     });
   }
 }

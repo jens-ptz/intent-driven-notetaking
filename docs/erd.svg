@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1174" width="2080" height="1174" role="img" aria-labelledby="erd-title erd-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1542" width="2080" height="1542" role="img" aria-labelledby="erd-title erd-desc">
   <title id="erd-title">Entity-Relationship Diagram — Intent-Driven Note-Taking Platform</title>
-  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, Tag, NoteTag, Category, and NoteCategory.</desc>
+  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, NoteTypeTemplate, Tag, NoteTag, Category, and NoteCategory.</desc>
 
   <defs>
     <style>
@@ -61,7 +61,7 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect class="bg" x="0" y="0" width="2080" height="1174" />
+  <rect class="bg" x="0" y="0" width="2080" height="1542" />
 
   <!-- Top Header Banner -->
   <rect class="header-bar" x="0" y="0" width="2080" height="82" />
@@ -72,7 +72,7 @@
   <g transform="translate(1548, 22)">
     <rect x="0" y="0" width="112" height="36" rx="6" fill="#52317d" stroke="#7a58a8" stroke-width="1" />
     <text class="t-ent-badge" x="56" y="15" text-anchor="middle">ENTITIES</text>
-    <text class="t-ent-table" x="56" y="29" text-anchor="middle">5 Core · 2 Join</text>
+    <text class="t-ent-table" x="56" y="29" text-anchor="middle">6 Core · 2 Join</text>
 
     <rect x="124" y="0" width="104" height="36" rx="6" fill="#244b63" stroke="#53819e" stroke-width="1" />
     <text class="t-ent-badge" x="176" y="15" text-anchor="middle">ENUMS</text>
@@ -897,5 +897,110 @@
 
     <rect class="enum-head" x="354" y="178" width="22" height="14" rx="3" />
     <text class="t-panel-body" x="386" y="189">PostgreSQL / TypeScript Enum</text>
+  </g>
+
+  <!-- NoteType (1) -> NoteTypeTemplate (0..n) via NoteTypeTemplate.noteTypeId (onDelete: Restrict) -->
+  <!-- Routed down the left margin, clear of the notes panels between the two cards. -->
+  <g id="rel-notetype-template">
+    <path class="rel-line" d="M 32 818 L 14 818 L 14 1282 L 32 1282" />
+    <text class="rel-card" x="20" y="808">1</text>
+    <rect class="rel-tag-bg" x="36" y="1150" width="190" height="22" rx="5" />
+    <text class="rel-tag-t" x="131" y="1165">has templates · 0..n · RESTRICT</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENTITY 8: NoteTypeTemplate (table: note_type_templates)               -->
+  <!-- ===================================================================== -->
+  <g id="entity-notetypetemplate" transform="translate(32, 1182)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="492" height="336" rx="8" />
+    <path class="ent-head" d="M 8 0 L 484 0 Q 492 0 492 8 L 492 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">NoteTypeTemplate</text>
+    <text class="t-ent-table" x="14" y="38">table: note_type_templates</text>
+    <rect x="278" y="12" width="200" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="378" y="27" text-anchor="middle">ADMIN · NEVER LOCKED</text>
+
+    <!-- Column headers -->
+    <rect class="sub-head" x="1" y="46" width="490" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="62" y="61">PROPERTY (SQL)</text>
+    <text class="t-subhead" x="184" y="61">TS TYPE</text>
+    <text class="t-subhead" x="292" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="491" y2="68" />
+
+    <!-- 1. id -->
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="62" y="85">id</text>
+    <text class="t-type" x="184" y="85">number</text>
+    <text class="t-meta" x="292" y="85">int, auto-inc</text>
+    <line class="row-line" x1="1" y1="95" x2="491" y2="95" />
+
+    <!-- 2. noteTypeId (center y=108.5 -> abs 1290) -->
+    <rect class="row-alt" x="1" y="95" width="490" height="27" />
+    <rect class="pill-fk" x="12" y="101" width="28" height="15" rx="3" />
+    <text class="t-pill pill-fk-t" x="26" y="112">FK</text>
+    <text class="t-prop" x="62" y="112">noteTypeId</text>
+    <text class="t-type" x="184" y="112">number</text>
+    <text class="t-meta" x="292" y="112">→ note_types.id</text>
+    <line class="row-line" x1="1" y1="122" x2="491" y2="122" />
+
+    <!-- 3. name -->
+    <rect class="pill-puq" x="12" y="128" width="32" height="15" rx="3" />
+    <text class="t-pill pill-puq-t" x="28" y="139">PUQ</text>
+    <text class="t-prop" x="62" y="139">name</text>
+    <text class="t-type" x="184" y="139">string</text>
+    <text class="t-meta" x="292" y="139">trimmed, 1..64, live UQ per type</text>
+    <line class="row-line" x1="1" y1="149" x2="491" y2="149" />
+
+    <!-- 4. body -->
+    <rect class="row-alt" x="1" y="149" width="490" height="27" />
+    <text class="t-prop" x="62" y="166">body</text>
+    <text class="t-type" x="184" y="166">string</text>
+    <text class="t-meta" x="292" y="166">markdown, len 1..10000</text>
+    <line class="row-line" x1="1" y1="176" x2="491" y2="176" />
+
+    <!-- 5. sortOrder -->
+    <text class="t-prop" x="62" y="193">sortOrder</text>
+    <text class="t-type" x="184" y="193">number</text>
+    <text class="t-meta" x="292" y="193">int, default 0 (sort_order)</text>
+    <line class="row-line" x1="1" y1="203" x2="491" y2="203" />
+
+    <!-- 6. deletedAt -->
+    <rect class="row-alt" x="1" y="203" width="490" height="27" />
+    <rect class="pill-idx" x="12" y="209" width="32" height="15" rx="3" />
+    <text class="t-pill pill-idx-t" x="28" y="220">IDX</text>
+    <text class="t-prop" x="62" y="220">deletedAt</text>
+    <text class="t-type" x="184" y="220">Date | null</text>
+    <text class="t-meta" x="292" y="220">nullable, soft delete</text>
+    <line class="row-line" x1="1" y1="230" x2="491" y2="230" />
+
+    <!-- 7. createdAt -->
+    <text class="t-prop" x="62" y="247">createdAt</text>
+    <text class="t-type" x="184" y="247">Date</text>
+    <text class="t-meta" x="292" y="247">default now()</text>
+    <line class="row-line" x1="1" y1="257" x2="491" y2="257" />
+
+    <!-- 8. updatedAt -->
+    <rect class="row-alt" x="1" y="257" width="490" height="27" />
+    <text class="t-prop" x="62" y="274">updatedAt</text>
+    <text class="t-type" x="184" y="274">Date</text>
+    <text class="t-meta" x="292" y="274">@updatedAt</text>
+
+    <!-- Footer -->
+    <line class="divider" x1="1" y1="284" x2="491" y2="284" />
+    <path class="footer-bg" d="M 1 285 L 491 285 L 491 328 Q 491 335 484 335 L 8 335 Q 1 335 1 328 Z" />
+    <text class="t-footer" x="12" y="301">PUQ: (note_type_id, name) WHERE deleted_at IS NULL · IDX: (note_type_id, del)</text>
+    <text class="t-footer" x="12" y="315">Copied by value into Note.text at creation; Notes hold no reference</text>
+    <text class="t-footer" x="12" y="329">Not covered by the NoteType lock · soft-deleted with its NoteType</text>
+  </g>
+
+  <!-- Why this table sits outside the lock, for readers of the diagram -->
+  <g transform="translate(556, 1182)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="820" height="118" rx="8" />
+    <text class="t-ent-name" x="16" y="26" style="fill:#2b1a45">Note Templates</text>
+    <text class="t-panel-body" x="16" y="50">• A <tspan class="t-panel-code">NoteType</tspan> has zero or more named markdown templates, managed by administrators on any live type.</text>
+    <text class="t-panel-body" x="16" y="70">• A template body may contain <tspan class="t-panel-code">{{content}}</tspan>: the place for text the author already wrote; otherwise her text is appended.</text>
+    <text class="t-panel-body" x="16" y="90">• The web client composes the note text when a template is picked; the API stores only the resulting <tspan class="t-panel-code">Note.text</tspan>.</text>
+    <text class="t-panel-body" x="16" y="110">• <tspan class="t-panel-code">409 NOTE_TEMPLATE_TAKEN</tspan> when a live template of the same type already has that name.</text>
   </g>
 </svg>

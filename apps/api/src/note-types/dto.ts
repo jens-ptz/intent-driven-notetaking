@@ -28,3 +28,31 @@ export class UpdateNoteTypeDto {
   @IsInt()
   sortOrder?: number;
 }
+
+// Lengths are checked in the service after trimming, so a name made only of
+// spaces is refused like an empty one.
+export class CreateNoteTemplateDto {
+  @IsString()
+  name!: string;
+
+  @IsString()
+  body!: string;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+}
+
+export class UpdateNoteTemplateDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  body?: string;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+}

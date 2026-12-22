@@ -93,6 +93,36 @@ export async function findNoteTypeByName(world, name) {
   return match;
 }
 
+/** The live templates of a note type, read as the administrator. */
+export async function listTemplates(world, typeName) {
+  await ensureSignedIn(world, ADMIN);
+  const noteType = await findNoteTypeByName(world, typeName);
+  const { response, body } = await world.get(ADMIN, `/admin/note-types/${noteType.id}/templates`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  return { noteType, templates: body.items ?? [] };
+}
+
+export async function findTemplateByName(world, typeName, templateName) {
+  const { noteType, templates } = await listTemplates(world, typeName);
+  const match = templates.find((template) => template.name === templateName);
+  assert.ok(
+    match,
+    `expected template "${templateName}" on "${typeName}" in ${JSON.stringify(templates.map((t) => t.name))}`,
+  );
+  return { noteType, template: match };
+}
+
+/** Creates a template as `person`; the caller decides what the response should be. */
+export async function addTemplate(world, person, typeName, name, body, sortOrder) {
+  await ensureSignedIn(world, person);
+  const noteType = await findNoteTypeByName(world, typeName);
+  return world.post(person, `/admin/note-types/${noteType.id}/templates`, {
+    name,
+    body,
+    ...(sortOrder === undefined ? {} : { sortOrder }),
+  });
+}
+
 export function noteId(world, title) {
   const id = world.notes.get(title);
   assert.ok(id !== undefined, `no note titled "${title}" was set up in this scenario`);

@@ -1,4 +1,4 @@
-import { After, AfterAll, Before, BeforeAll, setDefaultTimeout } from '@cucumber/cucumber';
+import { After, AfterAll, Before, BeforeAll, BeforeStep, setDefaultTimeout } from '@cucumber/cucumber';
 import { REPO_ROOT } from './config.js';
 import { closeBrowser, closeScenarioBrowser } from './browser.js';
 import {
@@ -50,6 +50,14 @@ Before(async function ({ pickle }) {
   // them, exactly as the cucumber profiles do.
   this.isWeb = pickle.uri.includes('web-client');
   await resetToSeededState();
+});
+
+// Whether the running step is a precondition ("Context"), an action or an
+// outcome. A sentence such as "the note type X has the template Y" sets the
+// state up under Given and asserts it under Then; one step definition serves
+// both and reads this to know which.
+BeforeStep(function ({ pickleStep }) {
+  this.stepType = pickleStep.type;
 });
 
 After(async function () {

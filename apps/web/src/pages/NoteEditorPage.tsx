@@ -27,6 +27,7 @@ import {
   parseNoteIdParam,
   parseTagsParam,
 } from '@/lib/note-url';
+import { composeTemplate } from '@/lib/note-template';
 import { usePageMeta } from '@/lib/use-page-meta';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -142,6 +143,49 @@ export function NoteEditorPage(): JSX.Element {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [selectedNoteTypeId, setSelectedNoteTypeId] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<EditorTab>('edit');
+
+  // Note Templates of the chosen type, offered only while the note is new:
+  // the type is fixed after the first save.
+  const { data: noteTemplates } = useQuery({
+    queryKey: ['note-templates', selectedNoteTypeId],
+    queryFn: () => api.noteTemplates(selectedNoteTypeId!),
+    enabled: isNew && selectedNoteTypeId !== undefined,
+  });
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | undefined>(undefined);
+  // What the author had before the last template was written, and exactly what
+  // that template produced. While the body still equals the latter she has not
+  // touched it, so switching templates starts again from her own text instead
+  // of wrapping one template inside the next.
+  const templateOwnTextRef = useRef('');
+  const templateAppliedTextRef = useRef<string | null>(null);
+
+  function authorOwnText(): string {
+    return templateAppliedTextRef.current !== null && text === templateAppliedTextRef.current
+      ? templateOwnTextRef.current
+      : text;
+  }
+
+  function pickTemplate(templateId: number | undefined): void {
+    const ownText = authorOwnText();
+    const template = noteTemplates?.items.find((item) => item.id === templateId);
+    if (!template) {
+      setText(ownText);
+      templateAppliedTextRef.current = null;
+      setSelectedTemplateId(undefined);
+      return;
+    }
+    const composed = composeTemplate(template.body, ownText);
+    setText(composed);
+    templateOwnTextRef.current = ownText;
+    templateAppliedTextRef.current = composed;
+    setSelectedTemplateId(template.id);
+  }
+
+  // Another note type has other templates: drop the current one first.
+  function chooseNoteType(noteTypeId: number): void {
+    pickTemplate(undefined);
+    setSelectedNoteTypeId(noteTypeId);
+  }
   const [error, setError] = useState<string | undefined>();
   // Refs sit on plain wrapper elements: the shared Button does not forward refs.
   const backWrapRef = useRef<HTMLDivElement>(null);
@@ -479,7 +523,7 @@ export function NoteEditorPage(): JSX.Element {
                     id="editor-note-type-select"
                     data-testid="editor-note-type-select"
                     value={selectedNoteTypeId ?? ''}
-                    onChange={(event) => setSelectedNoteTypeId(Number(event.target.value))}
+                    onChange={(event) => chooseNoteType(Number(event.target.value))}
                     className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     {allNoteTypes?.items.map((nt) => (
@@ -489,7 +533,30 @@ export function NoteEditorPage(): JSX.Element {
                     ))}
                   </select>
                 </FormField>
-              ) : (
+              ) : null}
+              {isNew && noteTemplates && noteTemplates.items.length > 0 ? (
+                <div className="mt-4">
+                  <FormField label="Template" htmlFor="editor-template-select">
+                    <select
+                      id="editor-template-select"
+                      data-testid="editor-template-select"
+                      value={selectedTemplateId ?? ''}
+                      onChange={(event) =>
+                        pickTemplate(event.target.value === '' ? undefined : Number(event.target.value))
+                      }
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <option value="">No template</option>
+                      {noteTemplates.items.map((template) => (
+                        <option key={template.id} value={template.id}>
+                          {template.name}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </div>
+              ) : null}
+              {isNew ? null : (
                 <div className="space-y-1.5">
                   <p className="text-sm font-medium">Note type</p>
                   <div className="flex h-9 items-center">

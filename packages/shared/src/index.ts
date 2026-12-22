@@ -120,6 +120,26 @@ export interface NoteTypeView {
 export interface AdminNoteTypeView extends NoteTypeView {
   totalNoteCount: number;
   locked: boolean;
+  templateCount: number;
+}
+
+/** A named markdown skeleton an author can start a Note of its Note Type from. */
+export interface NoteTemplateView {
+  id: number;
+  noteTypeId: number;
+  name: string;
+  body: string;
+  sortOrder: number;
+}
+
+export interface NoteTemplateList {
+  items: NoteTemplateView[];
+}
+
+export interface NoteTemplateWriteRequest {
+  name: string;
+  body: string;
+  sortOrder?: number;
 }
 
 export interface NoteTypeList {
@@ -207,6 +227,10 @@ export const CATEGORY_NAME_MAX_LENGTH = 64;
 export const CATEGORY_DESCRIPTION_MAX_LENGTH = 300;
 export const NOTE_TYPE_NAME_MAX_LENGTH = 64;
 export const NOTE_TYPE_DESCRIPTION_MAX_LENGTH = 300;
+export const NOTE_TEMPLATE_NAME_MAX_LENGTH = 64;
+export const NOTE_TEMPLATE_BODY_MAX_LENGTH = 10000;
+/** Marks, in a Note Template body, where text the author already wrote belongs. */
+export const NOTE_TEMPLATE_CONTENT_MARKER = '{{content}}';
 export const DEFAULT_NOTE_TYPE_SLUG = 'standard';
 export const TITLE_MAX_LENGTH = 200;
 export const ABSTRACT_MAX_LENGTH = 140;
@@ -226,6 +250,7 @@ export const ERROR_CODES = {
   INVALID_NOTE_TYPE: 'INVALID_NOTE_TYPE',
   NOTE_TYPE_TAKEN: 'NOTE_TYPE_TAKEN',
   NOTE_TYPE_IN_USE: 'NOTE_TYPE_IN_USE',
+  NOTE_TEMPLATE_TAKEN: 'NOTE_TEMPLATE_TAKEN',
   ALREADY_REQUESTED: 'ALREADY_REQUESTED',
   TARGET_ACCOUNT_BANNED: 'TARGET_ACCOUNT_BANNED',
   ALREADY_OWNER: 'ALREADY_OWNER',

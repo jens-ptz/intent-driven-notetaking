@@ -7,6 +7,9 @@ import type {
   CategoryView,
   CategoryWriteRequest,
   LoginRequest,
+  NoteTemplateList,
+  NoteTemplateView,
+  NoteTemplateWriteRequest,
   NoteTypeList,
   NoteTypeWriteRequest,
   NoteView,
@@ -199,6 +202,17 @@ export const api = {
   updateNoteType: (id: number, body: Partial<NoteTypeWriteRequest>) =>
     request<AdminNoteTypeView>('PATCH', `/admin/note-types/${id}`, body),
   deleteNoteType: (id: number) => request<void>('DELETE', `/admin/note-types/${id}`),
+
+  noteTemplates: (noteTypeId: number) =>
+    request<NoteTemplateList>('GET', `/note-types/${noteTypeId}/templates`),
+  adminNoteTemplates: (noteTypeId: number) =>
+    request<NoteTemplateList>('GET', `/admin/note-types/${noteTypeId}/templates`),
+  createNoteTemplate: (noteTypeId: number, body: NoteTemplateWriteRequest) =>
+    request<NoteTemplateView>('POST', `/admin/note-types/${noteTypeId}/templates`, body),
+  updateNoteTemplate: (noteTypeId: number, id: number, body: Partial<NoteTemplateWriteRequest>) =>
+    request<NoteTemplateView>('PATCH', `/admin/note-types/${noteTypeId}/templates/${id}`, body),
+  deleteNoteTemplate: (noteTypeId: number, id: number) =>
+    request<void>('DELETE', `/admin/note-types/${noteTypeId}/templates/${id}`),
 
   moderationQueue: () => requestAll<NoteView>('/admin/moderation'),
   approve: (id: number) => request<NoteView>('POST', `/admin/notes/${id}/approve`),

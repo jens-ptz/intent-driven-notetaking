@@ -43,6 +43,7 @@ function toAdminNoteTypeView(noteType: NoteTypeWithAdminCounts): AdminNoteTypeVi
     noteCount: noteType.noteCount,
     totalNoteCount: noteType.totalNoteCount,
     locked: noteType.locked,
+    templateCount: noteType.templateCount,
   };
 }
 
@@ -100,6 +101,7 @@ export class NoteTypesService {
         noteCount: 0,
         totalNoteCount: 0,
         locked: created.slug === DEFAULT_NOTE_TYPE_SLUG,
+        templateCount: 0,
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -153,6 +155,7 @@ export class NoteTypesService {
         noteCount: 0,
         totalNoteCount: 0,
         locked: updated.slug === DEFAULT_NOTE_TYPE_SLUG,
+        templateCount: await this.noteTypes.countLiveTemplates(updated.id),
       });
     } catch (error) {
       if (error instanceof NoteTypeNotFoundError) {

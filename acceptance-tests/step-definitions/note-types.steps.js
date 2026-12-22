@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import {
   ADMIN,
+  addTemplate,
   createNote,
   ensureSignedIn,
   findNoteTypeByName,
+  findTemplateByName,
+  listTemplates,
   noteId,
   publicFeed,
   publishNote,
@@ -292,4 +295,169 @@ Then('the change is refused because a note\'s type cannot be changed after creat
 Then('the visitor sees its note type {string}', function (typeName) {
   assert.equal(this.lastResponse.status, 200, JSON.stringify(this.lastBody));
   assert.equal(this.lastBody.noteType?.name, typeName, JSON.stringify(this.lastBody));
+});
+
+// --- note templates ---------------------------------------------------------
+
+/** Gherkin carries "\n" literally; author intent is a line break. */
+function lineBreaks(text) {
+  return text.replace(/\\n/g, '\n');
+}
+
+// Under Given this creates the template; under Then it asserts it is there.
+Given(
+  'the note type {string} has the template {string} with body {string}',
+  async function (typeName, name, body) {
+    if (this.stepType === 'Outcome') {
+      const { template } = await findTemplateByName(this, typeName, name);
+      assert.equal(template.body, lineBreaks(body));
+      return;
+    }
+    const { response, body: created } = await addTemplate(this, ADMIN, typeName, name, lineBreaks(body));
+    assert.equal(response.status, 201, JSON.stringify(created));
+  },
+);
+
+Given(
+  'the note type {string} has the template {string} with body {string} at position {int}',
+  async function (typeName, name, body, position) {
+    const { response, body: created } = await addTemplate(
+      this,
+      ADMIN,
+      typeName,
+      name,
+      lineBreaks(body),
+      position,
+    );
+    assert.equal(response.status, 201, JSON.stringify(created));
+  },
+);
+
+When(
+  '{word} adds the template {string} with body {string} to the note type {string}',
+  async function (person, name, body, typeName) {
+    const { response, body: created } = await addTemplate(this, person, typeName, name, lineBreaks(body));
+    assert.equal(response.status, 201, JSON.stringify(created));
+  },
+);
+
+When(
+  '{word} tries to add the template {string} with body {string} to the note type {string}',
+  async function (person, name, body, typeName) {
+    await addTemplate(this, person, typeName, name, lineBreaks(body));
+  },
+);
+
+When(
+  '{word} edits the template {string} of the note type {string} to {string} with body {string}',
+  async function (person, currentName, typeName, newName, body) {
+    await ensureSignedIn(this, person);
+    const { noteType, template } = await findTemplateByName(this, typeName, currentName);
+    const { response, body: updated } = await this.patch(
+      person,
+      `/admin/note-types/${noteType.id}/templates/${template.id}`,
+      { name: newName, body: lineBreaks(body) },
+    );
+    assert.equal(response.status, 200, JSON.stringify(updated));
+  },
+);
+
+When(
+  '{word} deletes the template {string} of the note type {string}',
+  async function (person, name, typeName) {
+    await ensureSignedIn(this, person);
+    const { noteType, template } = await findTemplateByName(this, typeName, name);
+    const { response } = await this.delete(
+      person,
+      `/admin/note-types/${noteType.id}/templates/${template.id}`,
+    );
+    assert.equal(response.status, 204, JSON.stringify(this.lastBody));
+  },
+);
+
+Then('the note type {string} has no templates', async function (typeName) {
+  const { templates } = await listTemplates(this, typeName);
+  assert.deepEqual(templates.map((template) => template.name), []);
+});
+
+Then('the template is refused because its name is already taken in that note type', function () {
+  assert.equal(this.lastResponse.status, 409, JSON.stringify(this.lastBody));
+  assert.equal(this.lastBody.code, 'NOTE_TEMPLATE_TAKEN', JSON.stringify(this.lastBody));
+});
+
+Then('the template is refused as invalid', function () {
+  assert.equal(this.lastResponse.status, 400, JSON.stringify(this.lastBody));
+});
+
+Given(
+  '{word} owns a note titled {string} with note type {string} and text {string}',
+  async function (person, title, typeName, text) {
+    this.lastActor = person;
+    const nt = await findNoteTypeByName(this, typeName);
+    await createNote(this, person, title, { noteTypeId: nt.id, text: lineBreaks(text) });
+  },
+);
+
+Then('no live template named {string} remains', async function (name) {
+  const { rows } = await db().query(
+    'SELECT count(*)::int AS count FROM note_type_templates WHERE name = $1 AND deleted_at IS NULL',
+    [name],
+  );
+  assert.equal(rows[0].count, 0);
+});
+
+When('{word} lists the templates of the note type {string}', async function (person, typeName) {
+  await ensureSignedIn(this, person);
+  const noteType = await findNoteTypeByName(this, typeName);
+  await this.get(person, `/note-types/${noteType.id}/templates`);
+});
+
+When(
+  'a visitor with no account lists the templates of the note type {string}',
+  async function (typeName) {
+    const noteType = await findNoteTypeByName(this, typeName);
+    await this.anonymous('GET', `/note-types/${noteType.id}/templates`);
+  },
+);
+
+Then(
+  'she sees the templates {string} and {string} in that order',
+  function (first, second) {
+    assert.equal(this.lastResponse.status, 200, JSON.stringify(this.lastBody));
+    assert.deepEqual(
+      (this.lastBody.items ?? []).map((template) => template.name),
+      [first, second],
+    );
+  },
+);
+
+Then('she sees no templates', function () {
+  assert.equal(this.lastResponse.status, 200, JSON.stringify(this.lastBody));
+  assert.deepEqual(this.lastBody.items, []);
+});
+
+Then('the visitor is told to sign in', function () {
+  assert.equal(this.lastResponse.status, 401, JSON.stringify(this.lastBody));
+});
+
+Then('reading the note {string} shows the text {string}', async function (title, text) {
+  const person = this.lastActor ?? this.browserSignedInAs ?? 'Priya';
+  await ensureSignedIn(this, person);
+  // Looked up by title: the note may have been created in the browser, where
+  // the scenario never learned its id.
+  // Polled: after a Save click in the browser the note takes a moment to exist.
+  let match;
+  let titles = [];
+  for (let attempt = 0; attempt < 25 && !match; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    const { response, body: list } = await this.get(person, '/notes');
+    assert.equal(response.status, 200, JSON.stringify(list));
+    titles = (list.items ?? []).map((note) => note.title);
+    match = (list.items ?? []).find((note) => note.title === title);
+  }
+  assert.ok(match, `no note titled "${title}" among ${JSON.stringify(titles)}`);
+  const { body: note } = await this.get(person, `/notes/${match.id}`);
+  assert.equal(note.text, lineBreaks(text));
 });

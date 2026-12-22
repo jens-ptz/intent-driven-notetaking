@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import type { AdminNoteTypeView } from '@notes/shared';
 import { api } from '../../api/client';
 import { FormField } from '@/components/FormField';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { NoteTemplatesPanel } from './NoteTemplatesPanel';
 
 export function AdminNoteTypesPage(): JSX.Element {
   const queryClient = useQueryClient();
@@ -23,6 +24,7 @@ export function AdminNoteTypesPage(): JSX.Element {
   const [newDescription, setNewDescription] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [templatesOpenId, setTemplatesOpenId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -93,7 +95,7 @@ export function AdminNoteTypesPage(): JSX.Element {
     <section data-testid="admin-note-types" className="space-y-6">
       <PageHeader
         title="Note types"
-        description="Administrable content kinds for notes. Once any note uses a type (or for the default Standard type), it is locked and cannot be edited or deleted."
+        description="Administrable content kinds for notes. Once any note uses a type (or for the default Standard type), it is locked and cannot be edited or deleted. Templates can be managed on every type, locked or not."
       />
 
       <Card>
@@ -141,9 +143,10 @@ export function AdminNoteTypesPage(): JSX.Element {
         <Table className="w-full table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[20%]">Name</TableHead>
-              <TableHead className="w-[18%]">Slug</TableHead>
-              <TableHead className="w-[42%]">Description</TableHead>
+              <TableHead className="w-[18%]">Name</TableHead>
+              <TableHead className="w-[15%]">Slug</TableHead>
+              <TableHead className="w-[31%]">Description</TableHead>
+              <TableHead className="w-[16%]">Templates</TableHead>
               <TableHead className="w-[20%]">Status</TableHead>
             </TableRow>
           </TableHeader>
@@ -151,9 +154,27 @@ export function AdminNoteTypesPage(): JSX.Element {
             {data?.items.map((noteType) => {
               const isEditing = editingId === noteType.id;
               const isSelected = selectedId === noteType.id;
+              const templatesOpen = templatesOpenId === noteType.id;
+              // Present on every row, in view and edit mode alike: templates are
+              // not covered by the note type's lock.
+              const templatesCell = (
+                <TableCell onClick={(event) => event.stopPropagation()}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={templatesOpen ? 'secondary' : 'outline'}
+                    aria-expanded={templatesOpen}
+                    data-testid="admin-note-type-templates-toggle"
+                    data-template-count={noteType.templateCount}
+                    onClick={() => setTemplatesOpenId(templatesOpen ? null : noteType.id)}
+                  >
+                    Templates ({noteType.templateCount})
+                  </Button>
+                </TableCell>
+              );
               return (
+                <Fragment key={noteType.id}>
                 <TableRow
-                  key={noteType.id}
                   data-testid="admin-note-type-row"
                   data-note-type-name={noteType.name}
                   data-note-type-slug={noteType.slug}
@@ -189,6 +210,7 @@ export function AdminNoteTypesPage(): JSX.Element {
                           onChange={(event) => setEditDescription(event.target.value)}
                         />
                       </TableCell>
+                      {templatesCell}
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1.5">
                           <Button
@@ -220,6 +242,7 @@ export function AdminNoteTypesPage(): JSX.Element {
                       <TableCell className="truncate text-sm text-muted-foreground">
                         {noteType.description ?? '—'}
                       </TableCell>
+                      {templatesCell}
                       <TableCell className="relative">
                         <div className="flex items-center gap-2">
                           {noteType.locked ? (
@@ -269,6 +292,14 @@ export function AdminNoteTypesPage(): JSX.Element {
                     </>
                   )}
                 </TableRow>
+                {templatesOpen ? (
+                  <TableRow data-testid="admin-note-type-templates-row" className="hover:bg-transparent">
+                    <TableCell colSpan={5} className="bg-muted/30 whitespace-normal">
+                      <NoteTemplatesPanel noteType={noteType} />
+                    </TableCell>
+                  </TableRow>
+                ) : null}
+                </Fragment>
               );
             })}
           </TableBody>
