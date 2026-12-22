@@ -1898,3 +1898,121 @@ Then('no navigation overflow menu is offered', async function () {
   const { navigation } = await browserPages(this);
   assert.equal(await navigation.overflowTrigger().isVisible(), false);
 });
+
+// --- sidebar add-note button -------------------------------------------------
+
+Given('{word} owns {int} private notes', async function (person, total) {
+  for (let i = 1; i <= total; i += 1) {
+    await createNote(this, person, `Private note ${String(i).padStart(2, '0')}`);
+  }
+});
+
+When('{word} opens the sidebar notes tab', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showNotesList();
+});
+
+Then('the sidebar notes list offers a round add note button at its lower right', async function () {
+  const { sidebar } = await browserPages(this);
+  const button = await sidebar.addNoteGeometry();
+  assert.ok(
+    Math.abs(button.width - button.height) < 1 && button.fullyRounded,
+    `the add note button is not round: ${JSON.stringify(button)}`,
+  );
+  for (const [edge, gap] of [
+    ['right', button.gapRight],
+    ['bottom', button.gapBottom],
+  ]) {
+    assert.ok(
+      gap >= 0 && gap <= 40,
+      `the add note button is ${gap}px from the ${edge} edge of the notes list`,
+    );
+  }
+});
+
+When('{word} clicks the add note button in the sidebar', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.addNoteButton().click();
+});
+
+Then('the new note editor is shown', async function () {
+  await this.page.waitForURL((url) => url.pathname === '/notes/new');
+  await this.page.getByTestId('note-editor').waitFor();
+});
+
+When('{word} scrolls the sidebar notes list to its end', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.scrollNotesToEnd();
+});
+
+Then('the add note button does not cover the last sidebar note', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.ok(
+    await sidebar.lastNoteClearOfAddButton(),
+    'the add note button overlaps the last note in the sidebar list',
+  );
+});
+
+Then('the sidebar notes list offers no add note button', async function () {
+  const { sidebar } = await browserPages(this);
+  await this.page.getByTestId('sidebar-panel-notes').waitFor();
+  await sidebar.addNoteButton().waitFor({ state: 'detached', timeout: 5000 });
+});
+
+// --- leaving the editor ------------------------------------------------------
+
+When('{word} goes back from the editor', async function (_person) {
+  const { editor } = await browserPages(this);
+  await editor.goBack();
+});
+
+Then('she is asked whether to discard her unsaved changes', async function () {
+  const { editor } = await browserPages(this);
+  await editor.discardDialog().waitFor();
+});
+
+When('{word} chooses to keep editing', async function (_person) {
+  const { editor } = await browserPages(this);
+  await editor.keepEditing();
+});
+
+Then('the editor still holds the text {string}', async function (expected) {
+  const { editor } = await browserPages(this);
+  await this.page.getByTestId('note-editor').waitFor();
+  assert.equal(await editor.bodyText(), unescape(expected));
+});
+
+When('{word} chooses to discard her changes', async function (_person) {
+  const { editor } = await browserPages(this);
+  await editor.discardChanges();
+});
+
+Then('the owner note does not show the text {string}', async function (unexpected) {
+  const note = this.page.getByTestId('owner-note');
+  await note.waitFor();
+  const shown = (await note.textContent()) ?? '';
+  assert.ok(!shown.includes(unexpected), `the note shows "${unexpected}"`);
+});
+
+// --- guarding every exit from a dirty editor, and the add-note hover turn ----
+
+When('{word} presses the browser back button', async function (_person) {
+  // history.back() rather than page.goBack(): a held navigation never
+  // completes, and goBack would wait for one.
+  await this.page.evaluate(() => window.history.back());
+});
+
+When('{word} hovers over the add note button in the sidebar', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.addNoteButton().hover();
+});
+
+Then('the plus sign of the add note button is turned', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.ok(await sidebar.addNoteIconTurned(), 'the plus sign did not turn on hover');
+});
+
+Then('the plus sign of the add note button is not turned', async function () {
+  const { sidebar } = await browserPages(this);
+  assert.equal(await sidebar.addNoteIconTurned(), false, 'the plus sign turned despite reduced motion');
+});

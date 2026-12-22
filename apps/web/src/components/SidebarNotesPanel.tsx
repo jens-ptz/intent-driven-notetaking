@@ -115,7 +115,12 @@ export function SidebarNotesPanel({
   }
 
   return (
-    <div className="space-y-3 px-3 py-4" data-testid="sidebar-panel-notes">
+    <div
+      // On desktop the add-note button floats over the pane's lower right in
+      // the Private universe; leave room so the last entry can scroll clear.
+      className={`space-y-3 px-3 pt-4 ${isPrivate ? 'pb-4 lg:pb-20' : 'pb-4'}`}
+      data-testid="sidebar-panel-notes"
+    >
       {showSelectedTags && hasTags ? (
         <section
           className="space-y-2 border-b pb-3"

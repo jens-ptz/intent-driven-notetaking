@@ -466,6 +466,27 @@ export class NoteEditorPage extends BasePage {
     await this.testId('editor-text').fill(text);
   }
 
+  bodyText() {
+    return this.testId('editor-text').inputValue();
+  }
+
+  async goBack() {
+    await this.testId('editor-back').click();
+  }
+
+  discardDialog() {
+    return this.testId('editor-discard-dialog');
+  }
+
+  async keepEditing() {
+    await this.testId('editor-discard-cancel').click();
+    await this.discardDialog().waitFor({ state: 'detached' });
+  }
+
+  async discardChanges() {
+    await this.testId('editor-discard-confirm').click();
+  }
+
   async setTags(tags) {
     const input = this.testId('editor-tag-input');
     for (const tag of tags) {
@@ -787,6 +808,108 @@ export class SidebarPage extends BasePage {
 
   async showMoreNotes() {
     await this.testId('sidebar-note-more').click();
+  }
+
+  addNoteButton() {
+    return this.testId('sidebar-add-note');
+  }
+
+  /**
+   * Waits for the plus sign's rotation to settle on a quarter-turn and
+   * reports whether it got there.
+   */
+  async addNoteIconTurned() {
+    const turned = () => {
+      const icon = document.querySelector('[data-testid="sidebar-add-note"] svg');
+      return getComputedStyle(icon).rotate === '90deg';
+    };
+    return this.page
+      .waitForFunction(turned, undefined, { timeout: 2000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+
+  /** Opens the drawer if it is closed and selects the Notes tab when the sidebar is tabbed. */
+  async showNotesList() {
+    if ((await this.state()) !== 'open') {
+      await this.toggle();
+    }
+    if ((await this.layout()) === 'tabbed') {
+      await this.openNotesTab();
+    }
+    await this.testId('sidebar-panel-notes').waitFor();
+  }
+
+  /**
+   * Shape of the add-note button and where it sits in the visible notes area:
+   * the notes pane on desktop, the drawer on mobile. Gaps are the distance
+   * from the button to that area's right and bottom edges.
+   */
+  async addNoteGeometry() {
+    await this.addNoteButton().waitFor();
+    return this.page.evaluate(() => {
+      const button = document.querySelector('[data-testid="sidebar-add-note"]');
+      const area =
+        document.querySelector('[data-testid="sidebar-pane-right"]') ??
+        document.querySelector('[data-testid="sidebar"]');
+      const box = button.getBoundingClientRect();
+      const areaBox = area.getBoundingClientRect();
+      const radius = getComputedStyle(button).borderTopLeftRadius;
+      return {
+        width: box.width,
+        height: box.height,
+        fullyRounded: radius.endsWith('%')
+          ? parseFloat(radius) >= 50
+          : parseFloat(radius) >= box.width / 2,
+        gapRight: areaBox.right - box.right,
+        gapBottom: Math.min(areaBox.bottom, window.innerHeight) - box.bottom,
+      };
+    });
+  }
+
+  /** Loads every page of the notes list, then scrolls its scroll container to the end. */
+  async scrollNotesToEnd() {
+    // The list loads after the panel mounts; reading "Show more" before then
+    // would skip the paging and scroll an empty list.
+    await this.testId('sidebar-note-item').first().waitFor();
+    while (await this.showMoreNotesButton().isVisible()) {
+      const before = await this.testId('sidebar-note-item').count();
+      await this.showMoreNotes();
+      await this.page.waitForFunction(
+        (count) => document.querySelectorAll('[data-testid="sidebar-note-item"]').length > count,
+        before,
+      );
+    }
+    await this.page.evaluate(() => {
+      let node = document.querySelector('[data-testid="sidebar-panel-notes"]');
+      while (node && node !== document.body) {
+        const overflowY = getComputedStyle(node).overflowY;
+        if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+          node.scrollTop = node.scrollHeight;
+          return;
+        }
+        node = node.parentElement;
+      }
+    });
+  }
+
+  /** True when the last note in the list and the add-note button do not overlap. */
+  async lastNoteClearOfAddButton() {
+    await this.testId('sidebar-note-item').first().waitFor();
+    await this.addNoteButton().waitFor();
+    return this.page.evaluate(() => {
+      const items = document.querySelectorAll('[data-testid="sidebar-note-item"]');
+      const last = items[items.length - 1].getBoundingClientRect();
+      const button = document
+        .querySelector('[data-testid="sidebar-add-note"]')
+        .getBoundingClientRect();
+      const overlaps =
+        last.left < button.right &&
+        last.right > button.left &&
+        last.top < button.bottom &&
+        last.bottom > button.top;
+      return !overlaps;
+    });
   }
 
   showMoreNotesButton() {

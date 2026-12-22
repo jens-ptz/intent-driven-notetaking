@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ApiError } from './api/client';
 import { App } from './App';
 import { SessionProvider } from './session';
@@ -27,6 +27,20 @@ const applyTheme = (): void => {
 applyTheme();
 prefersDark.addEventListener('change', applyTheme);
 
+// A data router, because React Router can hold a navigation (the editor's
+// unsaved-changes guard) only under one. A single catch-all route renders the
+// app, which keeps declaring its own routes with <Routes> exactly as before.
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
+      <SessionProvider>
+        <App />
+      </SessionProvider>
+    ),
+  },
+]);
+
 const container = document.getElementById('root');
 if (!container) {
   throw new Error('Missing #root element');
@@ -35,11 +49,7 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <SessionProvider>
-          <App />
-        </SessionProvider>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
 );

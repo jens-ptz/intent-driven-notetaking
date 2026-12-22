@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  useBlocker,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import type { NoteView } from '@notes/shared';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
@@ -12,7 +19,14 @@ import { PublicationBadge } from '@/components/PublicationBadge';
 import { TagTypeaheadInput } from '@/components/TagTypeaheadInput';
 import { groupCategories } from '@/lib/category-groups';
 import { FEATURES } from '@/lib/features';
-import { formatNoteSlug, noteEditPath, parseNoteIdParam, parseTagsParam } from '@/lib/note-url';
+import {
+  formatNoteSlug,
+  noteDetailPath,
+  noteEditPath,
+  notesListPath,
+  parseNoteIdParam,
+  parseTagsParam,
+} from '@/lib/note-url';
 import { usePageMeta } from '@/lib/use-page-meta';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -76,6 +90,8 @@ export function NoteEditorPage(): JSX.Element {
   const noteId = isNew ? undefined : parseNoteIdParam(idSlug);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // Set just before the editor navigates on its own behalf; see the guard below.
+  const allowNavigationRef = useRef(false);
 
   const { data } = useQuery({
     queryKey: ['note', noteId],
@@ -89,6 +105,7 @@ export function NoteEditorPage(): JSX.Element {
     }
     const canonical = formatNoteSlug(data);
     if (idSlug !== canonical) {
+      allowNavigationRef.current = true;
       navigate(`/notes/${canonical}/edit${location.search}${location.hash}`, { replace: true });
     }
   }, [isNew, data, idSlug, location.search, location.hash, navigate]);
@@ -126,6 +143,14 @@ export function NoteEditorPage(): JSX.Element {
   const [selectedNoteTypeId, setSelectedNoteTypeId] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState<EditorTab>('edit');
   const [error, setError] = useState<string | undefined>();
+  // Refs sit on plain wrapper elements: the shared Button does not forward refs.
+  const backWrapRef = useRef<HTMLDivElement>(null);
+  const discardDialogRef = useRef<HTMLDivElement>(null);
+
+  function focusBackButton(): void {
+    backWrapRef.current?.querySelector('button')?.focus();
+  }
+
 
   useEffect(() => {
     if (isNew && selectedNoteTypeId === undefined && defaultNoteTypeId !== undefined) {
@@ -180,6 +205,70 @@ export function NoteEditorPage(): JSX.Element {
     savedSnapshot,
   ]);
 
+  // Hold every navigation away from unsaved changes, whatever triggered it:
+  // links, the header, the sidebar, programmatic navigation, and the browser's
+  // back and forward buttons. Changing only the query (tag selection) stays on
+  // this note and is let through.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isDirty &&
+      !allowNavigationRef.current &&
+      currentLocation.pathname !== nextLocation.pathname,
+  );
+  const confirmingDiscard = blocker.state === 'blocked';
+
+  function keepEditing(): void {
+    blocker.reset?.();
+    focusBackButton();
+  }
+  const keepEditingRef = useRef(keepEditing);
+  keepEditingRef.current = keepEditing;
+
+  function discardAndLeave(): void {
+    blocker.proceed?.();
+  }
+
+  // The editor's own redirects (after saving, or to the canonical slug) are
+  // issued while the previous render's "dirty" is still in view; the flag lets
+  // them through and is dropped once the location has moved.
+  useEffect(() => {
+    allowNavigationRef.current = false;
+  }, [location.pathname]);
+
+  // Reloading or closing the tab is outside the router: ask the browser for
+  // its own confirmation while there is something to lose.
+  useEffect(() => {
+    if (!isDirty) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent): void {
+      event.preventDefault();
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  // While the discard prompt is open: focus starts on the safe choice, Escape
+  // keeps editing, and Tab stays within the prompt's two buttons.
+  useEffect(() => {
+    if (!confirmingDiscard) return;
+    const buttons = Array.from(discardDialogRef.current?.querySelectorAll('button') ?? []);
+    buttons[0]?.focus();
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        keepEditingRef.current();
+      } else if (event.key === 'Tab' && buttons.length > 0) {
+        event.preventDefault();
+        const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const step = event.shiftKey ? -1 : 1;
+        buttons[(current + step + buttons.length) % buttons.length]?.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
+  }, [confirmingDiscard]);
+
   function toggleCategory(categoryId: number): void {
     setSelectedCategoryIds((prev) =>
       prev.includes(categoryId) ? prev.filter((item) => item !== categoryId) : [...prev, categoryId],
@@ -226,6 +315,7 @@ export function NoteEditorPage(): JSX.Element {
       queryClient.setQueryData(['note', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
       if (isNew || idSlug !== formatNoteSlug(saved)) {
+        allowNavigationRef.current = true;
         navigate(noteEditPath(saved, selectedTags), { replace: true });
       }
     },
@@ -245,11 +335,84 @@ export function NoteEditorPage(): JSX.Element {
     return <Loading />;
   }
 
+  // A saved note leads back to its display page; one not saved yet has none.
+  const backTarget =
+    isNew || !data
+      ? notesListPath('private', selectedTags)
+      : noteDetailPath('private', data, selectedTags);
+
+  // The guard below holds this like any other exit when there are unsaved changes.
+  function goBack(): void {
+    navigate(backTarget);
+  }
+
   const charsLeft = ABSTRACT_MAX_LENGTH - abstract.length;
   const canSave = isDirty && !save.isPending && (!isNew || title.trim().length > 0);
 
   return (
     <section data-testid="note-editor" data-dirty={isDirty ? 'true' : 'false'} className="space-y-6">
+      <div ref={backWrapRef} className="mb-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-testid="editor-back"
+          onClick={goBack}
+          className="-ml-2.5 text-muted-foreground"
+        >
+          <span aria-hidden="true">←</span>
+          {isNew ? 'Back to notes' : 'Back to note'}
+        </Button>
+      </div>
+
+      {/* Portalled to the body so the backdrop also covers the header and sidebar. */}
+      {confirmingDiscard
+        ? createPortal(
+            <div
+              data-testid="editor-discard-backdrop"
+              onClick={keepEditing}
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+            >
+              <div
+                ref={discardDialogRef}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="editor-discard-title"
+                aria-describedby="editor-discard-description"
+                data-testid="editor-discard-dialog"
+                onClick={(event) => event.stopPropagation()}
+                className="w-full max-w-sm rounded-lg border bg-popover p-5 text-popover-foreground shadow-lg"
+              >
+                <h2 id="editor-discard-title" className="text-base font-semibold">
+                  Discard changes?
+                </h2>
+                <p id="editor-discard-description" className="mt-1.5 text-sm text-muted-foreground">
+                  Your unsaved changes to this note will be lost.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-testid="editor-discard-cancel"
+                    onClick={keepEditing}
+                  >
+                    Keep editing
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    data-testid="editor-discard-confirm"
+                    onClick={discardAndLeave}
+                  >
+                    Discard changes
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
       <PageHeader
         title={isNew ? 'New note' : 'Edit note'}
         description={

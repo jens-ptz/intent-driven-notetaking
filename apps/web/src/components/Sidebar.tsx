@@ -9,6 +9,41 @@ import type { Universe } from './Layout';
 import { SidebarNotesPanel } from './SidebarNotesPanel';
 import { SidebarTagPanel } from './SidebarTagPanel';
 
+/**
+ * Round "+" that floats over the lower right of the sidebar notes list and
+ * opens the note creation page. A link rather than a button: it only
+ * navigates. The caller positions it, because what scrolls differs between
+ * the desktop pane and the mobile drawer.
+ */
+function SidebarAddNoteButton({
+  onNavigate,
+  className,
+}: {
+  onNavigate: () => void;
+  className: string;
+}): JSX.Element {
+  return (
+    <Link
+      to="/notes/new"
+      aria-label="New note"
+      title="New note"
+      data-testid="sidebar-add-note"
+      onClick={onNavigate}
+      className={`group inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar ${className}`}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        // A quarter-turn as a hover cue; none of it under reduced motion.
+        className="h-5 w-5 fill-none stroke-current stroke-2 transition-transform duration-200 group-hover:rotate-90 group-focus-visible:rotate-90 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-focus-visible:rotate-0"
+      >
+        <line x1="8" y1="3" x2="8" y2="13" strokeLinecap="round" />
+        <line x1="3" y1="8" x2="13" y2="8" strokeLinecap="round" />
+      </svg>
+    </Link>
+  );
+}
+
 type SidebarTab = 'categories' | 'tags' | 'notes';
 
 const TAB_STORAGE_KEY = 'sidebar-tab';
@@ -380,7 +415,7 @@ export function Sidebar({
                 </div>
               </div>
 
-              <div data-testid="sidebar-pane-right" className="flex min-h-0 flex-col">
+              <div data-testid="sidebar-pane-right" className="relative flex min-h-0 flex-col">
                 <div className="flex h-10 shrink-0 items-center border-b px-3">
                   <h2 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Notes
@@ -399,6 +434,13 @@ export function Sidebar({
                     />
                   </div>
                 </div>
+                {/* Outside the scrolling area, so it stays put while the list moves. */}
+                {universe === 'private' ? (
+                  <SidebarAddNoteButton
+                    onNavigate={handleNavigate}
+                    className="absolute right-4 bottom-4"
+                  />
+                ) : null}
               </div>
             </div>
           </>
@@ -463,6 +505,14 @@ export function Sidebar({
                 />
               </div>
             )}
+            {/* The drawer itself scrolls: mt-auto rests the button at the bottom of a
+                short list, sticky keeps it there over a long one. */}
+            {activeTab === 'notes' && universe === 'private' ? (
+              <SidebarAddNoteButton
+                onNavigate={handleNavigate}
+                className="sticky bottom-4 mt-auto mr-4 mb-4 self-end"
+              />
+            ) : null}
           </>
         )}
       </aside>
