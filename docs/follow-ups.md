@@ -41,38 +41,6 @@ the queue. No current scenario edits mid-queue, so the suite is green.
 4. Pin it with a scenario in `platform-administration`: request A, request B,
    edit A while pending → A is still listed before B.
 
-## 3. Nav bar and notes toolbar overflow a 320px viewport
-
-Found while applying `note-card-min-width` (archived 2026-12-21), not during the
-`add-notetaking-platform` verify. Deliberately left out of that change.
-
-**Where:**
-
-- `apps/web/src/components/Layout.tsx`: the right-hand group of the top
-  navigation bar (theme toggle, Sign in, Register).
-- `apps/web/src/pages/PublicFeedPage.tsx` and `apps/web/src/pages/NoteListPage.tsx`:
-  the toolbar row holding the **Note Type** filter and the List / Cards switcher.
-
-**Gap:** at a 320×800 viewport the landing page scrolls horizontally (document
-width 374px). The Register link ends at 345px, and the toolbar row is 336px wide
-and set not to shrink (`shrink-0`), so it starts 13px left of the page and ends
-past its right edge. Note cards themselves fit (288px). No scenario covers page
-width at 320px, so the suite is green.
-
-**Fix:**
-
-1. Let the navigation bar's right-hand group fit 320px (for example a tighter
-   gap, or collapsing Sign in / Register on the narrowest screens).
-2. Let the toolbar row shrink or wrap instead of holding its full width.
-3. Pin it with a `web-client` scenario asserting the page does not scroll
-   horizontally at 320px, on the **Public Feed** and on the signed-in note list.
-   The step `a visitor opens the landing page on a {int} pixel wide viewport`
-   already exists.
-
-Run the suite with `DB_PORT=5434 VITE_FEATURE_CATEGORIES=true`: port 5433 is
-taken by another project on this machine, and the Category scenarios need the
-flag.
-
 ## Also noted (suggestions, not gaps)
 
 - The `tag` filter on note lists does not normalize its input, so `?tag=Rust
