@@ -11,8 +11,10 @@ import { SidebarTagPanel } from './SidebarTagPanel';
 
 /**
  * Round "+" that floats over the lower right of the sidebar notes list and
- * opens the note creation page. A link rather than a button: it only
- * navigates. The caller positions it, because what scrolls differs between
+ * opens the note creation page. It always sits raised on a tight shadow cast
+ * to its lower left, as if lit from the upper right. While held it moves down
+ * into that shadow, which almost disappears. A link rather than a button: it
+ * only navigates. The caller positions it, because what scrolls differs between
  * the desktop pane and the mobile drawer.
  */
 function SidebarAddNoteButton({
@@ -29,7 +31,7 @@ function SidebarAddNoteButton({
       title="New note"
       data-testid="sidebar-add-note"
       onClick={onNavigate}
-      className={`group inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar ${className}`}
+      className={`group inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[-4px_6px_7px_-1px_rgba(0,0,0,0.5)] transition-[background-color,box-shadow,translate] duration-150 hover:bg-primary/90 active:-translate-x-0.5 active:translate-y-1 active:shadow-[-1px_1px_2px_0_rgba(0,0,0,0.3)] motion-reduce:transition-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar ${className}`}
     >
       <svg
         aria-hidden="true"
