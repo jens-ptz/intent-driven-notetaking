@@ -40,6 +40,11 @@ Run the suite with `DB_PORT=5434 VITE_FEATURE_CATEGORIES=true` on this machine.
 - [x] 2.24 `apps/web/src/pages/NoteEditorPage.tsx`: the template picker for new notes and the own-text bookkeeping (design decisions 5 and 6)
 - [x] 2.25 `apps/web/src/pages/admin/NoteTypesPage.tsx`: the per-row "Templates (n)" toggle and panel with add, edit, and delete, available on locked rows too (design decision 7)
 
+Added after verify — template position in the browser:
+
+- [x] 2.26 web-client: `When {word} adds the template {string} with the body {string} at position {int}`, `When {word} moves the template {string} to position {int}`, `Then the note type {string} lists the templates {string} and {string} in that order` — red → green → commit
+- [x] 2.27 `apps/web/src/pages/admin/NoteTemplatesPanel.tsx`: position field on the add and edit forms, position shown per template, and "empty means end of list" on add (design decision 7)
+
 ## 3. Completion
 
 - [x] 3.1 Type-check and build `packages/shared`, `apps/api`, and `apps/web`

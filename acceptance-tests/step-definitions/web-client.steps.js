@@ -2060,6 +2060,48 @@ When(
   },
 );
 
+When(
+  '{word} adds the template {string} with the body {string} at position {int}',
+  async function (_person, name, body, position) {
+    const panel = templatesPanel(this.page);
+    await panel.getByTestId('admin-note-template-name').fill(name);
+    await panel.getByTestId('admin-note-template-position').fill(String(position));
+    await panel.getByTestId('admin-note-template-body').fill(unescape(body));
+    await panel.getByTestId('admin-note-template-create').click();
+    await templateItem(this.page, name).waitFor();
+  },
+);
+
+When('{word} moves the template {string} to position {int}', async function (_person, name, position) {
+  const item = templateItem(this.page, name);
+  await item.getByTestId('admin-note-template-edit').click();
+  await item.getByTestId('admin-note-template-edit-position').fill(String(position));
+  await item.getByTestId('admin-note-template-edit-save').click();
+  await item.getByTestId('admin-note-template-edit-save').waitFor({ state: 'detached' });
+});
+
+Then(
+  'the note type {string} lists the templates {string} and {string} in that order',
+  async function (typeName, first, second) {
+    const selector = `[data-testid="admin-note-templates-panel"][data-note-type-name="${typeName}"] [data-testid="admin-note-template-item"]`;
+    // The list re-sorts once the save has been read back.
+    await this.page
+      .waitForFunction(
+        ({ query, expected }) =>
+          JSON.stringify(
+            [...document.querySelectorAll(query)].map((item) => item.getAttribute('data-template-name')),
+          ) === JSON.stringify(expected),
+        { query: selector, expected: [first, second] },
+        { timeout: 5000 },
+      )
+      .catch(() => {});
+    const names = await this.page
+      .locator(selector)
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-template-name')));
+    assert.deepEqual(names, [first, second]);
+  },
+);
+
 When('{word} deletes the template {string}', async function (_person, name) {
   const item = templateItem(this.page, name);
   await item.getByTestId('admin-note-template-delete').click();

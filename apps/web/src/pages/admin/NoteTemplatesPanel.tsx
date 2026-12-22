@@ -13,6 +13,12 @@ import { Textarea } from '@/components/ui/textarea';
  * every Note Type, locked or not, because a template is only copied into a
  * note when the note is written and so never affects existing notes.
  */
+/** A whole number from a position field, or the fallback when it is empty or not a number. */
+function parsePosition(raw: string, fallback: number): number {
+  const value = Number.parseInt(raw.trim(), 10);
+  return Number.isNaN(value) ? fallback : value;
+}
+
 export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }): JSX.Element {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -20,11 +26,19 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
     queryFn: () => api.adminNoteTemplates(noteType.id),
   });
 
+  // Templates list in position order. A new one left without a position goes
+  // after the last, so it does not sort alphabetically among equal positions.
+  const nextPosition =
+    (data?.items ?? []).reduce((highest, template) => Math.max(highest, template.sortOrder), -1) + 1;
+
   const [newName, setNewName] = useState('');
   const [newBody, setNewBody] = useState('');
+  // Empty means "at the end": see nextPosition below.
+  const [newPosition, setNewPosition] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editBody, setEditBody] = useState('');
+  const [editPosition, setEditPosition] = useState('0');
   const [error, setError] = useState<string | undefined>();
 
   const invalidate = async (): Promise<void> => {
@@ -40,10 +54,16 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
       setError(caught instanceof Error ? caught.message : fallback);
 
   const create = useMutation({
-    mutationFn: () => api.createNoteTemplate(noteType.id, { name: newName, body: newBody }),
+    mutationFn: () =>
+      api.createNoteTemplate(noteType.id, {
+        name: newName,
+        body: newBody,
+        sortOrder: parsePosition(newPosition, nextPosition),
+      }),
     onSuccess: async () => {
       setNewName('');
       setNewBody('');
+      setNewPosition('');
       await invalidate();
     },
     onError: fail('Could not add the template'),
@@ -51,7 +71,11 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
 
   const update = useMutation({
     mutationFn: (id: number) =>
-      api.updateNoteTemplate(noteType.id, id, { name: editName, body: editBody }),
+      api.updateNoteTemplate(noteType.id, id, {
+        name: editName,
+        body: editBody,
+        sortOrder: parsePosition(editPosition, 0),
+      }),
     onSuccess: async () => {
       setEditingId(null);
       await invalidate();
@@ -69,6 +93,7 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
     setEditingId(template.id);
     setEditName(template.name);
     setEditBody(template.body);
+    setEditPosition(String(template.sortOrder));
     setError(undefined);
   }
 
@@ -80,6 +105,7 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
   const templates = data?.items ?? [];
   const nameId = `admin-note-template-name-${noteType.id}`;
   const bodyId = `admin-note-template-body-${noteType.id}`;
+  const positionId = `admin-note-template-position-${noteType.id}`;
 
   return (
     <div
@@ -93,6 +119,7 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
           A template is markdown an author can start a new note of this type from. Write{' '}
           <code className="rounded bg-muted px-1 py-0.5 font-mono">{'{{content}}'}</code> where text
           the author has already written should go; without it, her text follows the template.
+          Templates are offered to authors in position order, lowest first.
         </p>
       </div>
 
@@ -121,12 +148,22 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
             >
               {editingId === template.id ? (
                 <div className="grid gap-3">
-                  <Input
-                    aria-label="Edit template name"
-                    data-testid="admin-note-template-edit-name"
-                    value={editName}
-                    onChange={(event) => setEditName(event.target.value)}
-                  />
+                  <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
+                    <Input
+                      aria-label="Edit template name"
+                      data-testid="admin-note-template-edit-name"
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                    />
+                    <Input
+                      type="number"
+                      step={1}
+                      aria-label="Edit template position"
+                      data-testid="admin-note-template-edit-position"
+                      value={editPosition}
+                      onChange={(event) => setEditPosition(event.target.value)}
+                    />
+                  </div>
                   <Textarea
                     aria-label="Edit template body"
                     data-testid="admin-note-template-edit-body"
@@ -158,8 +195,14 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
               ) : (
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-medium" data-testid="admin-note-template-item-name">
-                      {template.name}
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
+                      <span data-testid="admin-note-template-item-name">{template.name}</span>
+                      <span
+                        data-testid="admin-note-template-item-position"
+                        className="text-xs font-normal text-muted-foreground tabular-nums"
+                      >
+                        Position {template.sortOrder}
+                      </span>
                     </p>
                     <pre className="line-clamp-3 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
                       {template.body}
@@ -193,15 +236,28 @@ export function NoteTemplatesPanel({ noteType }: { noteType: AdminNoteTypeView }
       ) : null}
 
       <form onSubmit={handleCreate} className="grid gap-3 rounded-md border border-dashed p-3">
-        <FormField label="Template name" htmlFor={nameId}>
-          <Input
-            id={nameId}
-            data-testid="admin-note-template-name"
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-            placeholder="e.g. Biography"
-          />
-        </FormField>
+        <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
+          <FormField label="Template name" htmlFor={nameId}>
+            <Input
+              id={nameId}
+              data-testid="admin-note-template-name"
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="e.g. Biography"
+            />
+          </FormField>
+          <FormField label="Position" htmlFor={positionId}>
+            <Input
+              id={positionId}
+              type="number"
+              step={1}
+              data-testid="admin-note-template-position"
+              value={newPosition}
+              onChange={(event) => setNewPosition(event.target.value)}
+              placeholder={String(nextPosition)}
+            />
+          </FormField>
+        </div>
         <FormField label="Template body (markdown)" htmlFor={bodyId}>
           <Textarea
             id={bodyId}
