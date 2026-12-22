@@ -828,6 +828,68 @@ export class SidebarPage extends BasePage {
   }
 }
 
+/** The top navigation bar and its overflow menu, plus the page-width check they exist to satisfy. */
+export class NavigationBar extends BasePage {
+  bar() {
+    return this.page.locator('[data-testid="app-header"] nav');
+  }
+
+  overflowTrigger() {
+    return this.testId('nav-overflow-trigger');
+  }
+
+  overflowMenu() {
+    return this.testId('nav-overflow-menu');
+  }
+
+  /**
+   * How far the document is wider than the viewport, in pixels (0 when it
+   * fits). Waits for the layout to settle on "fits" first, so a sidebar or
+   * page transition in flight is not mistaken for overflow.
+   */
+  async horizontalOverflow() {
+    const fits = () =>
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+    await this.page.waitForFunction(fits, undefined, { timeout: 3000 }).catch(() => {});
+    return this.page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  }
+
+  async openOverflowMenu() {
+    if (await this.overflowMenu().isVisible()) return;
+    await this.overflowTrigger().click();
+    await this.overflowMenu().waitFor();
+  }
+
+  async overflowEntries() {
+    await this.overflowMenu().waitFor();
+    const labels = await this.overflowMenu().getByRole('menuitem').allTextContents();
+    return labels.map((label) => label.trim());
+  }
+
+  overflowThemeSwitch() {
+    return this.overflowMenu().getByTestId('theme-toggle');
+  }
+
+  async chooseFromOverflow(label) {
+    await this.openOverflowMenu();
+    await this.overflowMenu().getByRole('menuitem', { name: label, exact: true }).click();
+  }
+
+  /** True when a control with this label is visible in the bar itself, not in the menu. */
+  async showsInline(label) {
+    const matches = this.bar().getByText(label, { exact: true });
+    for (const match of await matches.all()) {
+      const insideMenu = await match.evaluate(
+        (node) => node.closest('[data-testid="nav-overflow-menu"]') !== null,
+      );
+      if (!insideMenu && (await match.isVisible())) return true;
+    }
+    return false;
+  }
+}
+
 export function pagesFor(page) {
   return {
     feed: new PublicFeedPage(page),
@@ -844,5 +906,6 @@ export function pagesFor(page) {
     category: new CategoryPage(page),
     categoryIndex: new CategoryIndexPage(page),
     sidebar: new SidebarPage(page),
+    navigation: new NavigationBar(page),
   };
 }

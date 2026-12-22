@@ -160,7 +160,7 @@ export function NoteListPage(): JSX.Element {
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center justify-end gap-3">
           {noteTypes && noteTypes.items.length > 0 ? (
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>Type</span>

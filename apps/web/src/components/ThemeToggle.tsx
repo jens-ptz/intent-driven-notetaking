@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -24,14 +24,51 @@ function applyTheme(mode: ThemeMode): void {
   document.documentElement.dataset.theme = mode;
 }
 
+// The bar and its overflow menu each render a switch; both read one shared
+// mode so a choice made in either shows in the other.
+let currentMode: ThemeMode = readStoredTheme();
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getMode(): ThemeMode {
+  return currentMode;
+}
+
+function setMode(next: ThemeMode): void {
+  currentMode = next;
+  listeners.forEach((listener) => listener());
+}
+
 const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
   { mode: 'light', label: 'Light mode' },
   { mode: 'system', label: 'System theme' },
   { mode: 'dark', label: 'Dark mode' },
 ];
 
-export function ThemeToggle(): JSX.Element {
-  const [mode, setMode] = useState<ThemeMode>(readStoredTheme);
+const TONES = {
+  // On the coloured navigation bar.
+  header: {
+    group: 'border-white/20 bg-white/10',
+    active: 'bg-white text-header shadow-xs',
+    idle: 'text-header-foreground/80 hover:bg-white/15 hover:text-header-foreground',
+    ring: 'focus-visible:ring-white/60',
+  },
+  // On a regular surface such as a menu panel.
+  surface: {
+    group: 'border-input bg-muted',
+    active: 'bg-background text-foreground shadow-xs',
+    idle: 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+    ring: 'focus-visible:ring-ring',
+  },
+} as const;
+
+export function ThemeToggle({ tone = 'header' }: { tone?: keyof typeof TONES }): JSX.Element {
+  const mode = useSyncExternalStore(subscribe, getMode, getMode);
+  const colors = TONES[tone];
 
   useEffect(() => {
     applyTheme(mode);
@@ -59,7 +96,7 @@ export function ThemeToggle(): JSX.Element {
       aria-label="Color theme"
       data-testid="theme-toggle"
       data-theme-mode={mode}
-      className="inline-flex shrink-0 items-center rounded-md border border-white/20 bg-white/10 p-0.5"
+      className={`inline-flex shrink-0 items-center rounded-md border p-0.5 ${colors.group}`}
     >
       {OPTIONS.map(({ mode: optionMode, label }) => {
         const active = mode === optionMode;
@@ -72,10 +109,8 @@ export function ThemeToggle(): JSX.Element {
             aria-pressed={active}
             data-testid={`theme-option-${optionMode}`}
             onClick={() => select(optionMode)}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-              active
-                ? 'bg-white text-header shadow-xs'
-                : 'text-header-foreground/80 hover:bg-white/15 hover:text-header-foreground'
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-2 ${colors.ring} ${
+              active ? colors.active : colors.idle
             }`}
           >
             {optionMode === 'light' ? (

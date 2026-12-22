@@ -5,6 +5,7 @@ import { useSession } from '../session';
 import { Button } from '@/components/ui/button';
 import { FEATURES } from '@/lib/features';
 import { notesListPath, parseTagsParam } from '@/lib/note-url';
+import { NavOverflowMenu, type NavOverflowSection } from './NavOverflowMenu';
 import { Sidebar } from './Sidebar';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -183,6 +184,55 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
     await refresh();
   }
 
+  // What the bar hides at the current width stays reachable from the overflow
+  // menu. Breakpoints mirror the inline items: administration links are inline
+  // from xl, everything else from sm.
+  const showCategoriesLink = FEATURES.categories && universe === 'public';
+  const overflowSections: NavOverflowSection[] = [
+    {
+      key: 'admin',
+      heading: 'Admin',
+      entries: isAdmin
+        ? [
+            { label: 'Moderation', testId: 'nav-menu-admin-moderation', to: '/admin/moderation' },
+            { label: 'Accounts', testId: 'nav-menu-admin-users', to: '/admin/users' },
+            { label: 'All notes', testId: 'nav-menu-admin-notes', to: '/admin/notes' },
+            ...(FEATURES.categories
+              ? [
+                  {
+                    label: 'Manage categories',
+                    testId: 'nav-menu-admin-categories',
+                    to: '/admin/categories',
+                  },
+                ]
+              : []),
+            { label: 'Note types', testId: 'nav-menu-admin-note-types', to: '/admin/note-types' },
+          ]
+        : [],
+    },
+    {
+      key: 'browse',
+      className: 'sm:hidden',
+      entries: showCategoriesLink
+        ? [{ label: 'Categories', testId: 'nav-menu-categories', to: '/categories' }]
+        : [],
+    },
+    {
+      key: 'account',
+      className: 'sm:hidden',
+      withThemeSwitch: true,
+      entries: user
+        ? [{ label: 'Sign out', testId: 'nav-menu-sign-out', onSelect: () => void signOut() }]
+        : [
+            { label: 'Sign in', testId: 'nav-menu-login', to: '/login' },
+            { label: 'Register', testId: 'nav-menu-register', to: '/register' },
+          ],
+    },
+  ];
+  const overflowMenu = (
+    <NavOverflowMenu sections={overflowSections} className={isAdmin ? 'xl:hidden' : 'sm:hidden'} />
+  );
+
   const headerColorClass =
     universe === 'private'
       ? 'border-header-private/80 bg-header-private'
@@ -236,8 +286,8 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
           >
             Notes
           </Link>
-          {FEATURES.categories && universe === 'public' ? (
-            <NavLink to="/categories" data-testid="nav-categories">
+          {showCategoriesLink ? (
+            <NavLink to="/categories" data-testid="nav-categories" className="hidden sm:inline-flex">
               Categories
             </NavLink>
           ) : null}
@@ -279,7 +329,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
               {isAdmin ? (
                 <span
                   data-testid="nav-admin"
-                  className="ml-2 flex items-center gap-1.5 border-l border-white/25 pl-3"
+                  className="ml-2 hidden items-center gap-1.5 border-l border-white/25 pl-3 xl:flex"
                 >
                   <span className="text-[11px] font-semibold tracking-wider text-header-foreground/70 uppercase">
                     Admin
@@ -304,34 +354,40 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                 </span>
               ) : null}
               <span className="ml-auto flex items-center gap-2">
-                <ThemeToggle />
+                <span className="hidden sm:inline-flex">
+                  <ThemeToggle />
+                </span>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="border-white/30 bg-transparent text-header-foreground hover:bg-white/15 hover:text-header-foreground"
+                  className="hidden border-white/30 bg-transparent text-header-foreground hover:bg-white/15 hover:text-header-foreground sm:inline-flex"
                   onClick={signOut}
                   data-testid="sign-out"
                 >
                   Sign out
                 </Button>
+                {overflowMenu}
               </span>
             </>
           ) : (
             <span className="ml-auto flex items-center gap-2">
-              <ThemeToggle />
-              <NavLink to="/login" data-testid="nav-login">
+              <span className="hidden sm:inline-flex">
+                <ThemeToggle />
+              </span>
+              <NavLink to="/login" data-testid="nav-login" className="hidden sm:inline-flex">
                 Sign in
               </NavLink>
               <Button
                 asChild
                 size="sm"
-                className="bg-white text-header hover:bg-white/90"
+                className="hidden bg-white text-header hover:bg-white/90 sm:inline-flex"
               >
                 <Link to="/register" data-testid="nav-register">
                   Register
                 </Link>
               </Button>
+              {overflowMenu}
             </span>
           )}
         </nav>

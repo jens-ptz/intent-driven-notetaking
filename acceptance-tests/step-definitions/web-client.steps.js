@@ -1824,3 +1824,77 @@ Then('every note card in her note list is at least {int} pixels wide', async fun
   const { noteList } = await browserPages(this);
   assertCardsAtLeast(await noteList.cardGrid(), minWidth);
 });
+
+// --- narrow viewports: navigation overflow menu and page width ---------------
+
+When(
+  '{word} opens her/his note list on a {int} pixel wide viewport',
+  async function (person, width) {
+    await signInBrowser(this, person);
+    await this.page.setViewportSize({ width, height: 800 });
+    const { noteList } = await browserPages(this);
+    await noteList.open();
+  },
+);
+
+Then('the page does not scroll horizontally', async function () {
+  const { navigation } = await browserPages(this);
+  const overflow = await navigation.horizontalOverflow();
+  assert.ok(overflow <= 0, `the page is ${overflow}px wider than the viewport`);
+});
+
+// Capitalised name or "the visitor": whoever is driving the browser.
+When(/^(?:the visitor|[A-Z]\w+) opens the navigation overflow menu$/, async function () {
+  const { navigation } = await browserPages(this);
+  await navigation.openOverflowMenu();
+});
+
+Then('the navigation overflow menu offers {string} and {string}', async function (a, b) {
+  const { navigation } = await browserPages(this);
+  const entries = await navigation.overflowEntries();
+  for (const expected of [a, b]) {
+    assert.ok(entries.includes(expected), `expected "${expected}" in ${JSON.stringify(entries)}`);
+  }
+});
+
+Then(
+  'the navigation overflow menu offers {string}, {string}, {string} and {string}',
+  async function (a, b, c, d) {
+    const { navigation } = await browserPages(this);
+    const entries = await navigation.overflowEntries();
+    for (const expected of [a, b, c, d]) {
+      assert.ok(entries.includes(expected), `expected "${expected}" in ${JSON.stringify(entries)}`);
+    }
+  },
+);
+
+Then('the navigation overflow menu offers the theme switch', async function () {
+  const { navigation } = await browserPages(this);
+  await navigation.overflowThemeSwitch().waitFor();
+});
+
+When(
+  /^(?:the visitor|[A-Z]\w+) chooses "([^"]*)" from the navigation overflow menu$/,
+  async function (label) {
+    const { navigation } = await browserPages(this);
+    await navigation.chooseFromOverflow(label);
+  },
+);
+
+Then('the sign-in page is shown', async function () {
+  await this.page.getByTestId('login-form').waitFor();
+});
+
+Then('the moderation queue screen is shown', async function () {
+  await this.page.getByTestId('moderation-queue').waitFor();
+});
+
+Then('the navigation bar shows {string} inline', async function (label) {
+  const { navigation } = await browserPages(this);
+  assert.ok(await navigation.showsInline(label), `"${label}" is not visible in the navigation bar`);
+});
+
+Then('no navigation overflow menu is offered', async function () {
+  const { navigation } = await browserPages(this);
+  assert.equal(await navigation.overflowTrigger().isVisible(), false);
+});
