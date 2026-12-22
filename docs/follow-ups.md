@@ -52,4 +52,3 @@ deploy`; the real commands are `pnpm migrate` and `pnpm seed`.
 
 ## jpe notes
 
-- when the user selects a note type, he can select between zero and more templates, that the admin can create. A template is just a markdown (optional with html) text, that is injected by default into the note. All text is replaced with fakes like AuthorName, First point
