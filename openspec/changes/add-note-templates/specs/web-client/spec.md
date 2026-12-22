@@ -5,8 +5,8 @@
 ### Requirement: Manage Note Templates - An Administrator manages Note Templates from the note types screen
 
 The note types administration screen SHALL show, for each **Note Type**, its **Note Templates**, and let an
-**Administrator** add, edit and delete them, including on rows locked by usage and on the default
-`standard` type. The screen SHALL show how many templates each **Note Type** has.
+**Administrator** add, edit and delete them and set the position that orders them, including on rows locked
+by usage and on the default `standard` type. The screen SHALL show how many templates each **Note Type** has.
 
 #### Scenario: An administrator adds, edits and deletes a template in the browser
 
@@ -33,6 +33,30 @@ Then "Quote" is shown as locked in the note types administration list
 When Hans opens the templates of the note type "Quote"
 And Hans adds the template "Attributed quote" with the body "> First point"
 Then the note type "Quote" lists the template "Attributed quote"
+```
+
+#### Scenario: An administrator sets the position that orders a note type's templates
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens the note types administration screen
+And Hans opens the templates of the note type "Person"
+And Hans adds the template "Short profile" with the body "AuthorName in brief" at position 2
+And Hans adds the template "Biography" with the body "## AuthorName" at position 1
+Then the note type "Person" lists the templates "Biography" and "Short profile" in that order
+When Hans moves the template "Short profile" to position 0
+Then the note type "Person" lists the templates "Short profile" and "Biography" in that order
+```
+
+#### Scenario: A template added without a position goes to the end
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens the note types administration screen
+And Hans opens the templates of the note type "Person"
+And Hans adds the template "Short profile" with the body "AuthorName in brief"
+And Hans adds the template "Biography" with the body "## AuthorName"
+Then the note type "Person" lists the templates "Short profile" and "Biography" in that order
 ```
 
 ### Requirement: Apply Note Template - A Registered User starts a Note from a Note Template

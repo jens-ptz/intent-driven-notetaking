@@ -11,7 +11,7 @@ Every **Note** starts from an empty body, whatever its **Note Type**. A **Note T
 
 **Administrators manage templates per Note Type**
 
-- On the note types administration screen, each **Note Type** shows its **Note Templates** and lets an **Administrator** add, edit, and delete them.
+- On the note types administration screen, each **Note Type** shows its **Note Templates** and lets an **Administrator** add, edit, and delete them, and set the position that orders them. A template added without a position goes to the end.
 - Templates stay manageable when the **Note Type** is locked by usage, and on the default `standard` type. A template is only copied into a **Note** when the note is written, so changing or deleting one never alters existing **Notes**.
 - Deleting a **Note Type** also removes its **Note Templates**.
 

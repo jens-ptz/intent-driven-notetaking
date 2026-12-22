@@ -108,7 +108,7 @@
 
 ### 7. Templates are managed in an expandable panel per type row
 
-- **Decision**: Each row of the note types table gets a "Templates (n)" toggle that expands a panel under the row: the type's templates with name and a body preview, edit and delete actions, and a form (name, body textarea) to add one. The toggle and panel are available on every row, locked or not.
+- **Decision**: Each row of the note types table gets a "Templates (n)" toggle that expands a panel under the row: the type's templates with name, position, and a body preview, edit and delete actions, and a form (name, optional position, body textarea) to add one. The toggle and panel are available on every row, locked or not. Position is the template's `sortOrder`; when the add form's position is left empty, the panel sends one more than the highest position in the list, so new templates go to the end rather than sorting alphabetically among equal positions. (Added after verify, which found the API's ordering had no control in the browser.)
 - **Rationale**: Templates only make sense in the context of their type, and the screen already works with inline forms. A separate page would need its own navigation entry for a small amount of content.
 - **Alternative considered**: a dedicated `/admin/note-types/:id/templates` page. More room for long bodies; can follow if panels prove cramped.
 
