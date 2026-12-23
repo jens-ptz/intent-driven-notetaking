@@ -60,5 +60,6 @@ Run the suite with `DB_PORT=5434 VITE_FEATURE_CATEGORIES=true` on this machine.
 - [x] 3.2 Run the full **Acceptance Suite**: every scenario passes, zero pending/undefined steps, HTML report generated
 - [x] 3.3 Visually check the library (empty, mixed kinds, refusals, Recently deleted) at 320 and 1280 pixel viewports in light and dark theme
 - [ ] 3.4 Open a script-carrying SVG directly in Firefox and Safari by hand and note the result; the scenario covers Chromium only
+  - Firefox (2026-12-23, by hand): an uploaded SVG opened directly at its content address shows as a static picture. Safari: not checked.
 - [x] 3.5 Add **Asset** and **Asset Library** to `glossary/business.md`, and `Asset` and `AssetBlob` with their relationships to `docs/erd.svg`
 - [x] 3.6 Run `openspec validate add-asset-library --type change` and `extract-gherkin` + `gherkin-lint` before archive
