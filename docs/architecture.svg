@@ -1,0 +1,333 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1130" width="1720" height="1130" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Architecture Diagram — Intent-Driven Note-Taking Platform</title>
+  <desc id="arch-desc">Container view of the platform: visitors, users and administrators use a React single-page application served by Vite, which calls a NestJS API under /api/v1 with httpOnly session cookies. The API persists everything, including media bytes, in PostgreSQL 16 through Prisma. A shared package supplies DTO types to both sides, and a cucumber-js and Playwright acceptance suite executes the OpenSpec specifications against the running application.</desc>
+
+  <defs>
+    <style>
+      .bg { fill: #f6f3ee; }
+      .header-bar { fill: #3d2163; }
+      .card-bg { fill: #ffffff; stroke: #d6cfc4; stroke-width: 1.5; }
+      .card-shadow { filter: url(#shadow); }
+      .web-head { fill: #3d2163; }
+      .api-head { fill: #583b80; }
+      .db-head { fill: #244b63; }
+      .actor-bg { fill: #ffffff; stroke: #3d2163; stroke-width: 1.5; }
+      .panel-head { fill: #ebe5dc; }
+      .inner { fill: #faf8f4; stroke: #dfd8cd; stroke-width: 1; }
+      .inner-accent { fill: #f3eef9; stroke: #cdbfe2; stroke-width: 1; }
+      .inner-dashed { fill: #faf8f4; stroke: #b9ae9f; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .footer-bg { fill: #f4f0e9; }
+      .divider { stroke: #dfd8cd; stroke-width: 1; }
+
+      .flow { stroke: #3d2163; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .dep { stroke: #756b60; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow-dep); }
+
+      text { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .t-title { font-size: 22px; font-weight: 700; fill: #ffffff; }
+      .t-subtitle { font-size: 12.5px; font-weight: 400; fill: #dfd5ec; }
+      .t-head { font-size: 15.5px; font-weight: 700; fill: #ffffff; }
+      .t-head-sub { font-size: 11px; font-weight: 500; fill: #d8cceb; }
+      .t-db-sub { font-size: 11px; font-weight: 500; fill: #cfe0ea; }
+      .t-actor { font-size: 13.5px; font-weight: 700; fill: #3d2163; }
+      .t-name { font-size: 12px; font-weight: 700; fill: #332445; }
+      .t-body { font-size: 10.5px; font-weight: 400; fill: #3d3630; }
+      .t-code { font-size: 10.5px; font-weight: 600; fill: #3d2163; }
+      .t-model { font-size: 11px; font-weight: 500; fill: #231e29; }
+      .t-subhead { font-size: 10px; font-weight: 700; fill: #756b60; letter-spacing: 0.5px; }
+      .t-edge { font-size: 10.5px; font-weight: 600; fill: #3d2163; }
+      .t-edge-dep { font-size: 10.5px; font-weight: 500; fill: #5e5750; }
+      .t-panel-title { font-size: 12.5px; font-weight: 700; fill: #332445; }
+      .t-panel-body { font-size: 11px; font-weight: 400; fill: #3d3630; }
+      .t-footer { font-size: 10.5px; font-weight: 500; fill: #524a42; }
+    </style>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#2a1a40" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3d2163"/>
+    </marker>
+    <marker id="arrow-dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#756b60"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1720" height="1130"/>
+
+  <!-- Title bar -->
+  <rect class="header-bar" width="1720" height="84"/>
+  <text class="t-title" x="40" y="40">Architecture — Intent-Driven Note-Taking Platform</text>
+  <text class="t-subtitle" x="40" y="63">Container view with the main parts of each container (C4-inspired) · local development topology</text>
+
+  <!-- Column captions -->
+  <text class="t-subhead" x="40" y="118">PEOPLE</text>
+  <text class="t-subhead" x="320" y="118">BROWSER</text>
+  <text class="t-subhead" x="800" y="118">SERVER</text>
+  <text class="t-subhead" x="1460" y="118">DATA STORE</text>
+
+  <!-- ============ Actors ============ -->
+  <g class="card-shadow">
+    <rect class="actor-bg" x="40" y="220" width="200" height="110" rx="10"/>
+    <rect class="actor-bg" x="40" y="360" width="200" height="110" rx="10"/>
+    <rect class="actor-bg" x="40" y="500" width="200" height="110" rx="10"/>
+  </g>
+
+  <circle cx="64" cy="246" r="7" fill="none" stroke="#3d2163" stroke-width="1.8"/>
+  <path d="M52,268 a12,10 0 0 1 24,0" fill="none" stroke="#3d2163" stroke-width="1.8"/>
+  <text class="t-actor" x="86" y="256">Visitor</text>
+  <text class="t-body" x="54" y="288">No account. Reads the public feed,</text>
+  <text class="t-body" x="54" y="303">public notes, and owner, tag and</text>
+  <text class="t-body" x="54" y="318">category pages.</text>
+
+  <circle cx="64" cy="386" r="7" fill="none" stroke="#3d2163" stroke-width="1.8"/>
+  <path d="M52,408 a12,10 0 0 1 24,0" fill="none" stroke="#3d2163" stroke-width="1.8"/>
+  <text class="t-actor" x="86" y="396">User</text>
+  <text class="t-body" x="54" y="428">Writes notes, uploads assets,</text>
+  <text class="t-body" x="54" y="443">shares notes with other users,</text>
+  <text class="t-body" x="54" y="458">requests publication.</text>
+
+  <circle cx="64" cy="526" r="7" fill="none" stroke="#3d2163" stroke-width="1.8"/>
+  <path d="M52,548 a12,10 0 0 1 24,0" fill="none" stroke="#3d2163" stroke-width="1.8"/>
+  <text class="t-actor" x="86" y="536">Administrator</text>
+  <text class="t-body" x="54" y="568">Approves or rejects publication,</text>
+  <text class="t-body" x="54" y="583">bans users, curates categories</text>
+  <text class="t-body" x="54" y="598">and note types.</text>
+
+  <path class="flow" d="M240,275 L318,275"/>
+  <path class="flow" d="M240,415 L318,415"/>
+  <path class="flow" d="M240,555 L318,555"/>
+
+  <!-- ============ Web client ============ -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="320" y="130" width="360" height="630" rx="10"/>
+  </g>
+  <path class="web-head" d="M320,140 a10,10 0 0 1 10,-10 h340 a10,10 0 0 1 10,10 v46 h-360 z"/>
+  <text class="t-head" x="336" y="155">Web client — React SPA</text>
+  <text class="t-head-sub mono" x="336" y="174">apps/web · React 18 · Vite 6</text>
+
+  <rect class="inner" x="336" y="200" width="328" height="112" rx="6"/>
+  <text class="t-name" x="348" y="220">Pages and routing</text>
+  <text class="t-body" x="348" y="240">Public: feed, note, owner, tag and category pages</text>
+  <text class="t-body" x="348" y="256">Account: login, register</text>
+  <text class="t-body" x="348" y="272">Notes: list, detail, editor, asset library</text>
+  <text class="t-body" x="348" y="288">Admin: moderation, users, all notes, categories,</text>
+  <text class="t-body" x="348" y="302">note types and templates</text>
+
+  <rect class="inner" x="336" y="324" width="328" height="64" rx="6"/>
+  <text class="t-name" x="348" y="345">Session context</text>
+  <text class="t-body" x="348" y="364">Who is signed in and with which roles; gates the</text>
+  <text class="t-body" x="348" y="378">note and admin routes.</text>
+
+  <rect class="inner-accent" x="336" y="400" width="328" height="64" rx="6"/>
+  <text class="t-name" x="348" y="421">API client</text>
+  <text class="t-body" x="348" y="440">One fetch wrapper that sends the session cookies;</text>
+  <text class="t-body" x="348" y="454">TanStack Query caches server state.</text>
+
+  <rect class="inner" x="336" y="476" width="328" height="64" rx="6"/>
+  <text class="t-name" x="348" y="497">Markdown rendering</text>
+  <text class="t-body" x="348" y="516">react-markdown with rehype-sanitize; raw HTML is</text>
+  <text class="t-body" x="348" y="530">never enabled (ADR-0006).</text>
+
+  <rect class="inner" x="336" y="552" width="328" height="64" rx="6"/>
+  <text class="t-name" x="348" y="573">UI kit</text>
+  <text class="t-body" x="348" y="592">Tailwind CSS 4, shadcn/ui components on Radix,</text>
+  <text class="t-body" x="348" y="606">lucide icons, light and dark theme.</text>
+
+  <rect class="inner-dashed" x="336" y="634" width="328" height="108" rx="6"/>
+  <text class="t-name" x="348" y="655">Vite dev server</text>
+  <text class="t-code mono" x="592" y="655">:5273</text>
+  <text class="t-body" x="348" y="676">Serves the SPA with hot reload and proxies</text>
+  <text class="t-body" x="348" y="691">/api to the API, so browser and API stay</text>
+  <text class="t-body" x="348" y="706">same-site and the SameSite=Lax session cookie</text>
+  <text class="t-body" x="348" y="721">works (ADR-0002).</text>
+
+  <!-- Web -> API -->
+  <path class="flow" d="M680,432 L798,432"/>
+  <text class="t-edge" x="740" y="406" text-anchor="middle">JSON over HTTP</text>
+  <text class="t-edge mono" x="740" y="422" text-anchor="middle">/api/v1</text>
+  <text class="t-edge-dep" x="740" y="452" text-anchor="middle">httpOnly cookies:</text>
+  <text class="t-edge-dep" x="740" y="467" text-anchor="middle">access + refresh</text>
+
+  <!-- ============ API ============ -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="800" y="130" width="540" height="630" rx="10"/>
+  </g>
+  <path class="api-head" d="M800,140 a10,10 0 0 1 10,-10 h520 a10,10 0 0 1 10,10 v46 h-540 z"/>
+  <text class="t-head" x="816" y="155">API — NestJS</text>
+  <text class="t-head-sub mono" x="816" y="174">apps/api · NestJS 10 on Express · :3000 · prefix /api/v1</text>
+
+  <rect class="inner-accent" x="816" y="200" width="508" height="78" rx="6"/>
+  <text class="t-name" x="828" y="220">Request pipeline (applies to every route)</text>
+  <text class="t-body" x="828" y="240">CORS pinned to the web origin → cookie-parser → OriginGuard → AuthGuard → ValidationPipe</text>
+  <text class="t-body" x="828" y="256">Authenticated by default: a route is open only if marked @Public(). Admin routes add</text>
+  <text class="t-body" x="828" y="270">RolesGuard.</text>
+
+  <text class="t-subhead" x="816" y="300">FEATURE MODULES</text>
+
+  <!-- row 1 -->
+  <rect class="inner" x="816" y="310" width="160" height="72" rx="6"/>
+  <text class="t-name" x="828" y="330">Auth</text>
+  <text class="t-body" x="828" y="349">Login, refresh, logout;</text>
+  <text class="t-body" x="828" y="364">argon2 hashes, JWT cookies</text>
+
+  <rect class="inner" x="990" y="310" width="160" height="72" rx="6"/>
+  <text class="t-name" x="1002" y="330">Users</text>
+  <text class="t-body" x="1002" y="349">Registration, profile,</text>
+  <text class="t-body" x="1002" y="364">soft account deletion</text>
+
+  <rect class="inner" x="1164" y="310" width="160" height="72" rx="6"/>
+  <text class="t-name" x="1176" y="330">Notes</text>
+  <text class="t-body" x="1176" y="349">CRUD, tags, sharing rights,</text>
+  <text class="t-body" x="1176" y="364">ownership transfer</text>
+
+  <!-- row 2 -->
+  <rect class="inner" x="816" y="394" width="160" height="72" rx="6"/>
+  <text class="t-name" x="828" y="414">Publication</text>
+  <text class="t-body" x="828" y="433">Request and withdraw;</text>
+  <text class="t-body" x="828" y="448">public feed, owners, tags</text>
+
+  <rect class="inner" x="990" y="394" width="160" height="72" rx="6"/>
+  <text class="t-name" x="1002" y="414">Categories</text>
+  <text class="t-body" x="1002" y="433">Public index and pages;</text>
+  <text class="t-body" x="1002" y="448">admin curation, 3 groups</text>
+
+  <rect class="inner" x="1164" y="394" width="160" height="72" rx="6"/>
+  <text class="t-name" x="1176" y="414">Note types</text>
+  <text class="t-body" x="1176" y="433">Types and their templates;</text>
+  <text class="t-body" x="1176" y="448">public list, admin CRUD</text>
+
+  <!-- row 3 -->
+  <rect class="inner" x="816" y="478" width="160" height="72" rx="6"/>
+  <text class="t-name" x="828" y="498">Assets</text>
+  <text class="t-body" x="828" y="517">Upload, range reads, SVG</text>
+  <text class="t-body" x="828" y="532">validation, hourly cleanup</text>
+
+  <rect class="inner" x="990" y="478" width="160" height="72" rx="6"/>
+  <text class="t-name" x="1002" y="498">Admin</text>
+  <text class="t-body" x="1002" y="517">Moderation queue, approve</text>
+  <text class="t-body" x="1002" y="532">or reject, bans, all notes</text>
+
+  <rect class="inner" x="1164" y="478" width="160" height="72" rx="6"/>
+  <text class="t-name" x="1176" y="498">Health</text>
+  <text class="t-code mono" x="1176" y="517">GET /api/v1/health</text>
+  <text class="t-body" x="1176" y="532">reports database reachability</text>
+
+  <text class="t-subhead" x="816" y="574">PERSISTENCE</text>
+
+  <rect class="inner-accent" x="816" y="584" width="247" height="72" rx="6"/>
+  <text class="t-name" x="828" y="604">PrismaService</text>
+  <text class="t-body" x="828" y="623">Prisma Client 6, one global module;</text>
+  <text class="t-body" x="828" y="638">every repository goes through it.</text>
+
+  <rect class="inner-accent" x="1077" y="584" width="247" height="72" rx="6"/>
+  <text class="t-name" x="1089" y="604">AssetStorage port</text>
+  <text class="t-body" x="1089" y="623">Media bytes behind an interface; today</text>
+  <text class="t-body" x="1089" y="638">PostgresAssetStorage (ADR-0012).</text>
+
+  <rect class="inner" x="816" y="668" width="508" height="74" rx="6"/>
+  <text class="t-name" x="828" y="688">Session model</text>
+  <text class="t-body" x="828" y="707">Access JWT (2 h) plus a rotating refresh token (30 days), both in httpOnly cookies (ADR-0009).</text>
+  <text class="t-body" x="828" y="723">AuthGuard reloads the account on every request, so a ban or deletion applies at once (ADR-0003).</text>
+
+  <!-- API -> DB -->
+  <path class="flow" d="M1340,432 L1458,432"/>
+  <text class="t-edge" x="1400" y="406" text-anchor="middle">Prisma Client</text>
+  <text class="t-edge" x="1400" y="422" text-anchor="middle">SQL over TCP</text>
+  <text class="t-edge-dep mono" x="1400" y="452" text-anchor="middle">DATABASE_URL</text>
+
+  <!-- ============ Database ============ -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="1460" y="200" width="220" height="470" rx="10"/>
+  </g>
+  <path class="db-head" d="M1460,210 a10,10 0 0 1 10,-10 h200 a10,10 0 0 1 10,10 v46 h-220 z"/>
+  <text class="t-head" x="1476" y="225">PostgreSQL 16</text>
+  <text class="t-db-sub mono" x="1476" y="244">docker-compose.yml · db</text>
+
+  <text class="t-body" x="1476" y="278">Container <tspan class="t-code mono">notes-db</tspan></text>
+  <text class="t-body" x="1476" y="295">Host port <tspan class="t-code mono">5433</tspan> → 5432</text>
+  <text class="t-body" x="1476" y="312">Volume <tspan class="t-code mono">notes-db-data</tspan></text>
+
+  <line class="divider" x1="1476" y1="326" x2="1664" y2="326"/>
+  <text class="t-subhead" x="1476" y="346">PRISMA MODELS</text>
+  <text class="t-model mono" x="1476" y="368">User · RefreshToken</text>
+  <text class="t-model mono" x="1476" y="388">Note · NoteAccess</text>
+  <text class="t-model mono" x="1476" y="408">NoteType</text>
+  <text class="t-model mono" x="1476" y="428">NoteTypeTemplate</text>
+  <text class="t-model mono" x="1476" y="448">Tag · NoteTag</text>
+  <text class="t-model mono" x="1476" y="468">Category · NoteCategory</text>
+  <text class="t-model mono" x="1476" y="488">Asset · NoteAsset</text>
+  <text class="t-model mono" x="1476" y="508">AssetBlob (bytea)</text>
+
+  <line class="divider" x1="1476" y1="526" x2="1664" y2="526"/>
+  <text class="t-body" x="1476" y="548">Deletes are soft; uniqueness is</text>
+  <text class="t-body" x="1476" y="563">scoped to live rows with partial</text>
+  <text class="t-body" x="1476" y="578">unique indexes (ADR-0004).</text>
+  <text class="t-body" x="1476" y="602">Media bytes live here too, so one</text>
+  <text class="t-body" x="1476" y="617">dump is a complete backup.</text>
+  <text class="t-body" x="1476" y="646">Full schema: <tspan class="t-code mono">docs/erd.svg</tspan></text>
+
+  <!-- ============ Build- and test-time dependencies ============ -->
+  <path class="dep" d="M580,830 L580,763"/>
+  <text class="t-edge-dep" x="590" y="801">imports DTO types</text>
+  <path class="dep" d="M880,830 L880,763"/>
+  <text class="t-edge-dep" x="890" y="801">imports DTO types</text>
+  <path class="dep" d="M1170,830 L1170,763"/>
+  <text class="t-edge-dep" x="1180" y="801">boots and tests over HTTP</text>
+  <path class="dep" d="M1570,830 L1570,673"/>
+  <text class="t-edge-dep" x="1562" y="801" text-anchor="end">own notes_test database</text>
+
+  <!-- Key decisions -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="40" y="830" width="400" height="230" rx="10"/>
+  </g>
+  <path class="panel-head" d="M40,840 a10,10 0 0 1 10,-10 h380 a10,10 0 0 1 10,10 v26 h-400 z"/>
+  <text class="t-panel-title" x="56" y="853">Key decisions — adr/</text>
+  <text class="t-panel-body" x="56" y="888"><tspan class="t-code mono">0001</tspan>  API and SPA in one pnpm workspace</text>
+  <text class="t-panel-body" x="56" y="911"><tspan class="t-code mono">0003</tspan>  Account revalidated on every request</text>
+  <text class="t-panel-body" x="56" y="934"><tspan class="t-code mono">0004</tspan>  Soft delete is the only removal</text>
+  <text class="t-panel-body" x="56" y="957"><tspan class="t-code mono">0005</tspan>  Publication is a moderated state machine</text>
+  <text class="t-panel-body" x="56" y="980"><tspan class="t-code mono">0006</tspan>  Markdown sanitized, raw HTML never enabled</text>
+  <text class="t-panel-body" x="56" y="1003"><tspan class="t-code mono">0009</tspan>  Access JWT with rotating refresh token</text>
+  <text class="t-panel-body" x="56" y="1026"><tspan class="t-code mono">0012</tspan>  Media bytes in PostgreSQL behind a port</text>
+  <text class="t-panel-body" x="56" y="1049"><tspan class="t-code mono">0013</tspan>  Asset read access follows the notes using it</text>
+
+  <!-- Shared package -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="480" y="830" width="480" height="230" rx="10"/>
+  </g>
+  <path class="panel-head" d="M480,840 a10,10 0 0 1 10,-10 h460 a10,10 0 0 1 10,10 v26 h-480 z"/>
+  <text class="t-panel-title" x="496" y="853">Shared package — packages/shared</text>
+  <text class="t-panel-body" x="496" y="888"><tspan class="t-code mono">@notes/shared</tspan> holds the DTO types that both the web client and</text>
+  <text class="t-panel-body" x="496" y="905">the API import, so the two sides cannot drift apart silently.</text>
+  <text class="t-panel-body" x="496" y="930">It is compile-time only and runs nowhere by itself.</text>
+  <line class="divider" x1="496" y1="948" x2="944" y2="948"/>
+  <text class="t-subhead" x="496" y="970">WORKSPACE</text>
+  <text class="t-panel-body" x="496" y="992">pnpm 9 workspace · TypeScript 5.7 · Node 22 or newer</text>
+  <text class="t-panel-body" x="496" y="1012">One root <tspan class="t-code mono">.env</tspan>, handed to both apps by dotenv-cli</text>
+  <text class="t-panel-body" x="496" y="1032"><tspan class="t-code mono">pnpm dev</tspan> starts the API and the web client in parallel</text>
+
+  <!-- Acceptance suite -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="1000" y="830" width="680" height="230" rx="10"/>
+  </g>
+  <path class="panel-head" d="M1000,840 a10,10 0 0 1 10,-10 h660 a10,10 0 0 1 10,10 v26 h-680 z"/>
+  <text class="t-panel-title" x="1016" y="853">Acceptance suite — acceptance-tests</text>
+  <text class="t-panel-body" x="1016" y="888">cucumber-js with Playwright (Chromium): the executable specification of the platform (ADR-0007).</text>
+  <text class="t-panel-body" x="1016" y="913">Gherkin scenarios are extracted from the OpenSpec <tspan class="t-code mono">spec.md</tspan> files and run against the application</text>
+  <text class="t-panel-body" x="1016" y="930">as a black box.</text>
+  <text class="t-panel-body" x="1016" y="955">The suite boots its own stack (a separate <tspan class="t-code mono">notes_test</tspan> database, the built API, Vite) and shuts it</text>
+  <text class="t-panel-body" x="1016" y="972">down again. It never touches the development database.</text>
+  <text class="t-panel-body" x="1016" y="997">API scenarios call the HTTP endpoints directly; browser scenarios drive the web client.</text>
+  <text class="t-panel-body" x="1016" y="1022">Run with <tspan class="t-code mono">pnpm test:acceptance</tspan>; reports land in <tspan class="t-code mono">acceptance-tests/reports/</tspan>.</text>
+
+  <!-- Footer / legend -->
+  <rect class="footer-bg" x="0" y="1086" width="1720" height="44"/>
+  <line class="divider" x1="0" y1="1086" x2="1720" y2="1086"/>
+  <path class="flow" d="M40,1108 L88,1108"/>
+  <text class="t-footer" x="98" y="1112">runtime request</text>
+  <path class="dep" d="M220,1108 L268,1108"/>
+  <text class="t-footer" x="278" y="1112">build-time or test-time dependency</text>
+  <rect class="inner-dashed" x="500" y="1099" width="26" height="18" rx="4"/>
+  <text class="t-footer" x="536" y="1112">development-only process</text>
+  <text class="t-footer" x="1680" y="1112" text-anchor="end">Ports are the .env.example defaults · sources: apps/, packages/, docker-compose.yml, adr/</text>
+</svg>

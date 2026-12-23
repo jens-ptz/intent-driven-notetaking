@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { api } from '../../api/client';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
+import { Markdown } from '@/components/Markdown';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,6 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 export function ModerationPage(): JSX.Element {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('Needs more detail');
+  // The note being read before a decision; its media loads like any reader's.
+  const [previewId, setPreviewId] = useState<number | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ['moderation'],
     queryFn: () => api.moderationQueue(),
@@ -58,9 +61,18 @@ export function ModerationPage(): JSX.Element {
           </TableHeader>
           <TableBody>
             {data?.items.map((note) => (
-              <TableRow key={note.id} data-testid="queue-item" data-title={note.title}>
-                <TableCell className="font-medium" data-testid="queue-item-title">
-                  {note.title}
+              <Fragment key={note.id}>
+              <TableRow data-testid="queue-item" data-title={note.title}>
+                <TableCell className="font-medium">
+                  <button
+                    type="button"
+                    data-testid="queue-item-title"
+                    aria-expanded={previewId === note.id}
+                    className="text-left underline-offset-4 hover:underline"
+                    onClick={() => setPreviewId(previewId === note.id ? null : note.id)}
+                  >
+                    {note.title}
+                  </button>
                 </TableCell>
                 <TableCell className="text-muted-foreground">by {note.ownerUserName}</TableCell>
                 <TableCell className="space-x-2 text-right">
@@ -83,6 +95,19 @@ export function ModerationPage(): JSX.Element {
                   </Button>
                 </TableCell>
               </TableRow>
+              {previewId === note.id ? (
+                <TableRow data-testid="queue-preview" data-title={note.title}>
+                  <TableCell colSpan={3} className="space-y-4 whitespace-normal bg-muted/30 p-4">
+                    {note.abstract ? (
+                      <div className="border-l-2 border-primary/40 pl-3 text-sm text-muted-foreground">
+                        <Markdown>{note.abstract}</Markdown>
+                      </div>
+                    ) : null}
+                    <Markdown>{note.text}</Markdown>
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              </Fragment>
             ))}
           </TableBody>
         </Table>

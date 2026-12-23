@@ -74,7 +74,7 @@ function AssetMedia({ asset }: { asset: AssetView }): JSX.Element {
   );
 }
 
-/** A user's own images, audio and video. Only the owner ever sees this. */
+/** A user's own images, audio and video. Only the owner ever sees this page. */
 export function AssetLibraryPage(): JSX.Element {
   usePageMeta({ title: 'Library', noindex: true });
   const queryClient = useQueryClient();
@@ -86,6 +86,7 @@ export function AssetLibraryPage(): JSX.Element {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['assets', view],
@@ -119,6 +120,19 @@ export function AssetLibraryPage(): JSX.Element {
     onSuccess: refresh,
     onError: fail('Could not restore the file'),
   });
+
+  // The image form that embeds the file in a note, ready to paste. Square
+  // brackets in the name would end the label early, so they are escaped.
+  async function copyEmbedCode(asset: AssetView): Promise<void> {
+    const label = asset.name.replace(/[\\[\]]/g, '\\$&');
+    try {
+      await navigator.clipboard.writeText(`![${label}](${api.assetContentUrl(asset.id)})`);
+      setError(undefined);
+      setCopiedId(asset.id);
+    } catch {
+      setError('Could not copy to the clipboard');
+    }
+  }
 
   // One request per file, so each is accepted or refused on its own.
   async function handleFiles(event: ChangeEvent<HTMLInputElement>): Promise<void> {
@@ -168,7 +182,7 @@ export function AssetLibraryPage(): JSX.Element {
         title="Library"
         description={
           <span>
-            Your own images, audio and video. Only you can see them. Images up to{' '}
+            Your own images, audio and video. Others see a file only through a note of yours that uses it. Images up to{' '}
             {formatBytes(ASSET_MAX_BYTES.image)}, audio up to {formatBytes(ASSET_MAX_BYTES.audio)},
             video up to {formatBytes(ASSET_MAX_BYTES.video)}; nothing is compressed for you, so
             larger files are best hosted elsewhere and linked.
@@ -347,10 +361,34 @@ export function AssetLibraryPage(): JSX.Element {
                         {view === 'deleted' && asset.restorableUntil ? (
                           <span>until {formatDate(asset.restorableUntil)}</span>
                         ) : null}
+                        {asset.hasLocation ? (
+                          <Badge
+                            variant="outline"
+                            data-testid="library-asset-location"
+                            title="This picture carries a location. A note that uses it cannot be published."
+                          >
+                            Location
+                          </Badge>
+                        ) : null}
+                        {view === 'live' && asset.usedInNotes > 0 ? (
+                          <span data-testid="library-asset-usage">
+                            Used in {asset.usedInNotes} {asset.usedInNotes === 1 ? 'note' : 'notes'}
+                          </span>
+                        ) : null}
                       </p>
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {view === 'live' ? (
                           <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              data-testid="library-asset-copy-embed"
+                              data-copied={copiedId === asset.id ? 'true' : 'false'}
+                              onClick={() => void copyEmbedCode(asset)}
+                            >
+                              {copiedId === asset.id ? 'Copied' : 'Copy embed code'}
+                            </Button>
                             <Button
                               type="button"
                               size="sm"

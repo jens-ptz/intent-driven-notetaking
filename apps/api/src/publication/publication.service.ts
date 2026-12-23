@@ -55,10 +55,14 @@ export class PublicationService {
     }
 
     return toNoteView(
-      await this.notes.update(noteId, {
-        publicationState: PublicationState.PENDING,
-        rejectionReason: null,
-      }),
+      await this.notes.update(
+        noteId,
+        { publicationState: PublicationState.PENDING, rejectionReason: null },
+        undefined,
+        undefined,
+        // Refused when the note uses a picture that carries a location.
+        { guardLocation: true },
+      ),
       actorId,
     );
   }

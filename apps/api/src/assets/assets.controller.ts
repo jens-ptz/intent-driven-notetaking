@@ -18,8 +18,14 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { ASSET_MAX_BYTES, type AssetList, type AssetView } from '@notes/shared';
+import {
+  ASSET_MAX_BYTES,
+  type AssetDescription,
+  type AssetList,
+  type AssetView,
+} from '@notes/shared';
 import type { AccountContext } from '../auth/account-context';
+import { OptionalSession, Reader } from '../auth/optional-session.decorator';
 import { CurrentUser } from '../common/current-user.decorator';
 import { AssetsService } from './assets.service';
 import { RenameAssetDto, UploadAssetDto } from './dto';
@@ -42,7 +48,11 @@ const UPLOAD_CEILING_BYTES = ASSET_MAX_BYTES.video + 1024 * 1024;
  */
 const CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
-/** A user's own Asset Library. Every route is behind the session guard. */
+/**
+ * A user's own Asset Library. Every route is behind the session guard except
+ * the two that read one Asset: those also serve the readers of a Note that
+ * uses it, with or without a session (ADR-0013).
+ */
 @Controller('assets')
 export class AssetsController {
   constructor(private readonly assets: AssetsService) {}
@@ -81,29 +91,34 @@ export class AssetsController {
   }
 
   @Get(':id')
+  @OptionalSession()
   describe(
-    @CurrentUser() account: AccountContext,
+    @Reader() reader: AccountContext | undefined,
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<AssetView> {
-    return this.assets.describe(account.id, id);
+  ): Promise<AssetView | AssetDescription> {
+    return this.assets.describe(reader, id);
   }
 
   @Get(':id/content')
+  @OptionalSession()
   async content(
-    @CurrentUser() account: AccountContext,
+    @Reader() reader: AccountContext | undefined,
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('range') rangeHeader: string | undefined,
     @Headers('if-none-match') ifNoneMatch: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    const { asset, bytes, range } = await this.assets.content(account.id, id, rangeHeader);
+    const { asset, owned, bytes, range } = await this.assets.content(reader, id, rangeHeader);
     const etag = `"${asset.sha256}"`;
 
     response.set({
       'Content-Type': asset.mimeType,
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': CONTENT_SECURITY_POLICY,
-      'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(asset.name)}`,
+      // The name is the owner's; a reader a Note shares the file with is not told it.
+      'Content-Disposition': owned
+        ? `inline; filename*=UTF-8''${encodeURIComponent(asset.name)}`
+        : 'inline',
       // Reuse cached bytes, but ask every time whether they may still be shown.
       'Cache-Control': 'private, no-cache',
       ETag: etag,

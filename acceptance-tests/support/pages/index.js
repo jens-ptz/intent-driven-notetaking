@@ -1069,7 +1069,11 @@ export class AssetLibraryPage extends BasePage {
   async delete(name) {
     const card = this.asset(name);
     await card.getByTestId('library-asset-delete').click();
-    await card.waitFor({ state: 'detached' });
+    // Either the file leaves the list, or the library says why it stays.
+    await Promise.race([
+      card.waitFor({ state: 'detached' }),
+      this.testId('library-error').waitFor(),
+    ]);
   }
 
   async restore(name) {

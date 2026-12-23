@@ -62,3 +62,9 @@ export async function findAsset(world, person, name) {
   );
   return match;
 }
+
+/** The image form an author writes into a note to embed an asset of `owner`. */
+export async function embedCode(world, owner, assetName, label = assetName) {
+  const asset = await findAsset(world, owner, assetName);
+  return `![${label}](/api/v1/assets/${asset.id}/content)`;
+}

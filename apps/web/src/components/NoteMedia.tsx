@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { classifyNoteMedia } from '@/lib/note-media';
+import { useSession } from '@/session';
 
 /**
  * `players` where a Note's text is shown in full; `label` where it is only
@@ -114,9 +115,12 @@ function AssetMedia({
   title?: string;
   mode: NoteMediaMode;
 }): JSX.Element {
+  const { user } = useSession();
+  const signedIn = Boolean(user);
   const { data, isPending } = useQuery({
-    queryKey: ['asset-description', id],
-    queryFn: () => api.describeAsset(id),
+    // Who is asking decides the answer, so signing in or out asks again.
+    queryKey: ['asset-description', id, signedIn],
+    queryFn: () => api.describeAsset(id, signedIn),
     retry: false,
   });
 
@@ -131,9 +135,10 @@ function AssetMedia({
       />
     );
   }
-  // A reader who may not read the Asset, or an Asset in "Recently deleted":
-  // the same notice either way, and nothing about what the file is.
-  if (!data || data.deletedAt !== null) {
+  // A reader who may not read the Asset, or the owner's Asset in "Recently
+  // deleted": the same notice either way, and nothing about what the file is.
+  // Only the owner's view carries a deletion time; a shared Asset is live.
+  if (!data || ('deletedAt' in data && data.deletedAt !== null)) {
     return <Unavailable label={label} />;
   }
   return (

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1796" width="2080" height="1796" role="img" aria-labelledby="erd-title erd-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1850" width="2080" height="1850" role="img" aria-labelledby="erd-title erd-desc">
   <title id="erd-title">Entity-Relationship Diagram — Intent-Driven Note-Taking Platform</title>
-  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, NoteTypeTemplate, Asset, AssetBlob, Tag, NoteTag, Category, and NoteCategory.</desc>
+  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, NoteTypeTemplate, Asset, AssetBlob, NoteAsset, Tag, NoteTag, Category, and NoteCategory.</desc>
 
   <defs>
     <style>
@@ -61,7 +61,7 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect class="bg" x="0" y="0" width="2080" height="1796" />
+  <rect class="bg" x="0" y="0" width="2080" height="1850" />
 
   <!-- Top Header Banner -->
   <rect class="header-bar" x="0" y="0" width="2080" height="82" />
@@ -1008,12 +1008,12 @@
   <!-- ENTITIES 9 and 10: Asset (table: assets) and AssetBlob (asset_blobs)  -->
   <!-- ===================================================================== -->
   <g id="entity-asset" transform="translate(556, 1322)" class="card-shadow">
-    <rect class="card-bg" x="0" y="0" width="492" height="417" rx="8" />
+    <rect class="card-bg" x="0" y="0" width="492" height="444" rx="8" />
     <path class="ent-head" d="M 8 0 L 484 0 Q 492 0 492 8 L 492 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
     <text class="t-ent-name" x="14" y="22">Asset</text>
     <text class="t-ent-table" x="14" y="38">table: assets</text>
     <rect x="278" y="12" width="200" height="22" rx="11" fill="#5a388c" />
-    <text class="t-ent-badge" x="378" y="27" text-anchor="middle">OWNER ONLY · SOFT DELETE</text>
+    <text class="t-ent-badge" x="378" y="27" text-anchor="middle">SHARED VIA NOTES · SOFT DEL</text>
     <rect class="sub-head" x="1" y="46" width="490" height="22" />
     <text class="t-subhead" x="12" y="61">KEY</text>
     <text class="t-subhead" x="62" y="61">PROPERTY (SQL)</text>
@@ -1077,10 +1077,15 @@
     <text class="t-type" x="184" y="355">Date</text>
     <text class="t-meta" x="292" y="355">@updatedAt</text>
     <line class="row-line" x1="1" y1="365" x2="491" y2="365" />
-    <path class="footer-bg" d="M 1 366 L 491 366 L 491 409 Q 491 416 484 416 L 8 416 Q 1 416 1 409 Z" />
-    <text class="t-footer" x="12" y="382">PUQ: (owner_id, sha256) WHERE purged_at IS NULL · IDX: (owner_id, del)</text>
-    <text class="t-footer" x="12" y="396">Bytes never change after upload · ≤ 500 MB of live assets per owner</text>
-    <text class="t-footer" x="12" y="410">Row is never removed; bytes go 15 days after deletion (ADR-0011)</text>
+    <rect class="row-alt" x="1" y="365" width="490" height="27" />
+    <text class="t-prop" x="62" y="382">hasLocation</text>
+    <text class="t-type" x="184" y="382">boolean | null</text>
+    <text class="t-meta" x="292" y="382">GPS in picture; null = unchecked</text>
+    <line class="row-line" x1="1" y1="392" x2="491" y2="392" />
+    <path class="footer-bg" d="M 1 393 L 491 393 L 491 436 Q 491 443 484 443 L 8 443 Q 1 443 1 436 Z" />
+    <text class="t-footer" x="12" y="409">PUQ: (owner_id, sha256) WHERE purged_at IS NULL · IDX: (owner_id, del)</text>
+    <text class="t-footer" x="12" y="423">Bytes never change after upload · ≤ 500 MB of live assets per owner</text>
+    <text class="t-footer" x="12" y="437">Row is never removed; bytes go 15 days after deletion (ADR-0011)</text>
   </g>
 
   <g id="entity-assetblob" transform="translate(1100, 1322)" class="card-shadow">
@@ -1119,12 +1124,45 @@
     <text class="rel-card" x="1084" y="1395">0..1</text>
   </g>
 
+  <!-- ENTITY 11: NoteAsset (table: note_assets)                             -->
+  <g id="entity-noteasset" transform="translate(1100, 1512)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="492" height="174" rx="8" />
+    <path class="ent-head" d="M 8 0 L 484 0 Q 492 0 492 8 L 492 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">NoteAsset</text>
+    <text class="t-ent-table" x="14" y="38">table: note_assets</text>
+    <rect x="278" y="12" width="200" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="378" y="27" text-anchor="middle">USAGE · DERIVED FROM TEXT</text>
+    <rect class="sub-head" x="1" y="46" width="490" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="62" y="61">PROPERTY (SQL)</text>
+    <text class="t-subhead" x="184" y="61">TS TYPE</text>
+    <text class="t-subhead" x="292" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="491" y2="68" />
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="62" y="85">noteId</text>
+    <text class="t-type" x="184" y="85">number</text>
+    <text class="t-meta" x="292" y="85">→ notes.id, on delete cascade</text>
+    <line class="row-line" x1="1" y1="95" x2="491" y2="95" />
+    <rect class="row-alt" x="1" y="95" width="490" height="27" />
+    <rect class="pill-pk" x="12" y="101" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="112">PK</text>
+    <text class="t-prop" x="62" y="112">assetId</text>
+    <text class="t-type" x="184" y="112">string</text>
+    <text class="t-meta" x="292" y="112">→ assets.id, cascade · IDX</text>
+    <line class="row-line" x1="1" y1="122" x2="491" y2="122" />
+    <path class="footer-bg" d="M 1 123 L 491 123 L 491 166 Q 491 173 484 173 L 8 173 Q 1 173 1 166 Z" />
+    <text class="t-footer" x="12" y="139">Note (1) — NoteAsset (0..n) — Asset (1): the owner's assets a note embeds</text>
+    <text class="t-footer" x="12" y="153">Rewritten with every save and ownership transfer of the note</text>
+    <text class="t-footer" x="12" y="167">Decides who may read an asset and whether it is in use (ADR-0013)</text>
+  </g>
+
   <!-- User (1) -> Asset (0..n) is not drawn as a line: the two cards are far apart. -->
-  <g transform="translate(1100, 1512)" class="card-shadow">
+  <g transform="translate(1100, 1702)" class="card-shadow">
     <rect class="card-bg" x="0" y="0" width="492" height="118" rx="8" />
     <text class="t-ent-name" x="16" y="26" style="fill:#2b1a45">Asset Library</text>
     <text class="t-panel-body" x="16" y="50">• <tspan class="t-panel-code">User (1) — Asset (0..n)</tspan> via <tspan class="t-panel-code">owner_id</tspan> ; deleted with the account.</text>
-    <text class="t-panel-body" x="16" y="70">• Only the owner lists or fetches an asset; anyone else is told it does not exist.</text>
+    <text class="t-panel-body" x="16" y="70">• Listed by its owner only; read by whoever can read a note of the owner that uses it.</text>
     <text class="t-panel-body" x="16" y="90">• Type comes from content; SVG is accepted only as a plain drawing.</text>
     <text class="t-panel-body" x="16" y="110">• Served as media only, with headers that forbid scripts and type sniffing.</text>
   </g>

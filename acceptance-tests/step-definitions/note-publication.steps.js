@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { ADMIN, createNote, ensureSignedIn, noteId, publicFeed, publishNote } from '../support/actors.js';
+import { embedCode } from '../support/assets.js';
 import { db } from '../support/database.js';
 
 async function requestPublication(world, person, title) {
@@ -312,3 +313,56 @@ Then('the visitor is told no such owner exists', async function () {
   assert.equal(response.status, 404);
   assert.deepEqual(answer, body, 'a hidden owner must look exactly like an unknown user name');
 });
+
+// --- pictures carrying a location -------------------------------------------
+
+function assertLocationRefusal(world, assetName) {
+  assert.equal(world.lastResponse.status, 422, JSON.stringify(world.lastBody));
+  assert.equal(world.lastBody.code, 'NOTE_ASSET_HAS_LOCATION', JSON.stringify(world.lastBody));
+  assert.deepEqual(
+    world.lastBody.assets.map((asset) => asset.name),
+    [assetName],
+  );
+  assert.ok(world.lastBody.message.includes(assetName), world.lastBody.message);
+}
+
+Then('the request is refused because {string} carries a location', function (assetName) {
+  assertLocationRefusal(this, assetName);
+});
+
+Then('the change is refused because {string} carries a location', function (assetName) {
+  assertLocationRefusal(this, assetName);
+});
+
+When(
+  '{word} changes the text of {string} to embed her asset {string}',
+  async function (person, title, assetName) {
+    await ensureSignedIn(this, person);
+    this.lastActor = person;
+    const text = await embedCode(this, person, assetName);
+    const { response, body } = await this.patch(person, `/notes/${noteId(this, title)}`, { text });
+    assert.equal(response.status, 200, `updating "${title}" failed: ${JSON.stringify(body)}`);
+  },
+);
+
+When(
+  '{word} tries to change the text of {string} to embed her asset {string}',
+  async function (person, title, assetName) {
+    await ensureSignedIn(this, person);
+    const text = await embedCode(this, person, assetName);
+    await this.patch(person, `/notes/${noteId(this, title)}`, { text });
+  },
+);
+
+Then('{string} is still on the public feed', async function (title) {
+  const titles = (await publicFeed(this)).map((note) => note.title);
+  assert.ok(titles.includes(title), `"${title}" is not on the public feed: ${JSON.stringify(titles)}`);
+});
+
+When(
+  '{word} creates a note titled {string} embedding her asset {string}',
+  async function (person, title, assetName) {
+    this.lastActor = person;
+    await createNote(this, person, title, { text: await embedCode(this, person, assetName) });
+  },
+);

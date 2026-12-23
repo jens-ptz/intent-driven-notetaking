@@ -2,6 +2,7 @@ import type {
   AdminNoteTypeList,
   AdminNoteTypeView,
   AdminUserSummary,
+  AssetDescription,
   AssetList,
   AssetView,
   CategoryList,
@@ -100,16 +101,28 @@ export type AssetUploadResult =
 /**
  * Describes one Asset, or answers `null` when this reader may not read it.
  *
- * Asked for every Asset embedded in a Note, also on public pages. It is a
- * plain request on purpose: a visitor has no session to renew, so the usual
- * renewal attempt on "sign in required" would only add a second failing call.
+ * Asked for every Asset embedded in a Note, also on public pages. The owner
+ * receives the full view; a reader the Asset is shared with through a Note
+ * receives only its kind and type.
+ *
+ * A reader without a session is served as a visitor rather than refused, so
+ * an owner whose session has just run out looks like a visitor and is told
+ * the Asset does not exist. With `renew`, the session is therefore renewed
+ * once and the question asked again before giving up. Visitors pass `false`:
+ * they have no session to renew.
  */
-async function describeAsset(id: string): Promise<AssetView | null> {
+async function describeAsset(
+  id: string,
+  renew: boolean,
+): Promise<AssetView | AssetDescription | null> {
   const response = await fetch(`${BASE}/assets/${id}`, { credentials: 'same-origin' });
-  if (!response.ok) {
-    return null;
+  if (response.ok) {
+    return (await response.json()) as AssetView | AssetDescription;
   }
-  return (await response.json()) as AssetView;
+  if (renew && response.status === 404 && (await tryRefresh())) {
+    return describeAsset(id, false);
+  }
+  return null;
 }
 
 /**

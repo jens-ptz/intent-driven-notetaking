@@ -137,6 +137,26 @@ export interface AssetView {
   deletedAt: string | null;
   /** Until when a deleted Asset can still be restored; null for a live one. */
   restorableUntil: string | null;
+  /** How many of the owner's live Notes embed this Asset. */
+  usedInNotes: number;
+  /** True for a picture whose metadata carries a location (GPS). */
+  hasLocation: boolean;
+}
+
+/**
+ * What a reader who is not the owner learns about an Asset that a Note shares
+ * with them: enough to choose the right media element, and nothing else.
+ */
+export interface AssetDescription {
+  id: string;
+  kind: AssetKind;
+  mimeType: string;
+}
+
+/** A Note that uses an Asset, as named when deleting the Asset is refused. */
+export interface AssetUsingNote {
+  id: number;
+  title: string;
 }
 
 export interface AssetList {
@@ -273,6 +293,28 @@ export const ASSET_LIBRARY_MAX_BYTES = 500 * 1024 * 1024;
 export const ASSET_NAME_MAX_LENGTH = 120;
 /** How long a deleted Asset can be restored before its bytes are removed (ADR-0011). */
 export const ASSET_RETENTION_DAYS = 15;
+
+/**
+ * The address the library serves an Asset's bytes at, as it is written into a
+ * Note. A Note "uses" every Asset whose address appears in its text or
+ * abstract; the web client recognises the same shape when it renders media.
+ */
+const EMBEDDED_ASSET_ADDRESS =
+  /\/api\/v1\/assets\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/content/gi;
+
+/** The ids of the Assets whose address appears in `text`, each once, lower-cased. */
+export function extractEmbeddedAssetIds(text: string | null | undefined): string[] {
+  if (!text) {
+    return [];
+  }
+  const ids = new Set<string>();
+  for (const match of text.matchAll(EMBEDDED_ASSET_ADDRESS)) {
+    if (match[1]) {
+      ids.add(match[1].toLowerCase());
+    }
+  }
+  return [...ids];
+}
 export const NOTE_TEMPLATE_NAME_MAX_LENGTH = 64;
 export const NOTE_TEMPLATE_BODY_MAX_LENGTH = 10000;
 /** Marks, in a Note Template body, where text the author already wrote belongs. */
@@ -302,6 +344,8 @@ export const ERROR_CODES = {
   ASSET_SVG_REJECTED: 'ASSET_SVG_REJECTED',
   ASSET_LIBRARY_FULL: 'ASSET_LIBRARY_FULL',
   ASSET_PURGED: 'ASSET_PURGED',
+  ASSET_IN_USE: 'ASSET_IN_USE',
+  NOTE_ASSET_HAS_LOCATION: 'NOTE_ASSET_HAS_LOCATION',
   ALREADY_REQUESTED: 'ALREADY_REQUESTED',
   TARGET_ACCOUNT_BANNED: 'TARGET_ACCOUNT_BANNED',
   ALREADY_OWNER: 'ALREADY_OWNER',

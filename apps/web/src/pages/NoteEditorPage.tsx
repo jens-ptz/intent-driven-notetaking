@@ -373,6 +373,9 @@ export function NoteEditorPage(): JSX.Element {
       await queryClient.invalidateQueries({ queryKey: ['note', noteId] });
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
     },
+    // A refusal explains itself, e.g. by naming the pictures that carry a location.
+    onError: (caught: unknown) =>
+      setError(caught instanceof Error ? caught.message : 'Could not request publication'),
   });
 
   if (!isNew && !data) {
@@ -700,7 +703,10 @@ export function NoteEditorPage(): JSX.Element {
               type="button"
               variant="outline"
               data-testid="editor-request-publication"
-              onClick={() => requestPublication.mutate()}
+              onClick={() => {
+                setError(undefined);
+                requestPublication.mutate();
+              }}
             >
               Request publication
             </Button>

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Note, NoteRight, Prisma, PublicationState } from '@prisma/client';
 import { COLLABORATOR_RIGHTS, OWNER_RIGHTS, type NoteAccessScope } from '@notes/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertNoLocation, syncNoteAssets } from './note-assets';
 
 export type NoteWithRelations = Prisma.NoteGetPayload<{
   include: {
@@ -237,7 +238,8 @@ export class NotesRepository {
     tagIds: number[];
     categoryIds: number[];
   }): Promise<NoteWithRelations> {
-    return this.prisma.note.create({
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.note.create({
       data: {
         title: data.title,
         abstract: data.abstract,
@@ -254,29 +256,49 @@ export class NotesRepository {
         categories: { create: data.categoryIds.map((categoryId) => ({ categoryId })) },
       },
       include: withRelations,
+      });
+      await syncNoteAssets(tx, created.id);
+      return created;
     });
   }
 
-  /** Replaces the whole tag/category set when given; leaves each alone when omitted. */
+  /**
+   * Replaces the whole tag/category set when given; leaves each alone when
+   * omitted. The Assets the Note uses are rewritten in the same transaction
+   * (ADR-0013). With `guardLocation`, the save is refused when the result
+   * would use a picture of the owner that carries a location.
+   */
   async update(
     id: number,
     data: Prisma.NoteUpdateInput,
     tagIds?: number[],
     categoryIds?: number[],
+    options: { guardLocation?: boolean } = {},
   ): Promise<NoteWithRelations> {
-    if (tagIds !== undefined) {
-      await this.prisma.noteTag.deleteMany({ where: { noteId: id } });
-      await this.prisma.noteTag.createMany({
-        data: tagIds.map((tagId) => ({ noteId: id, tagId })),
-      });
-    }
-    if (categoryIds !== undefined) {
-      await this.prisma.noteCategory.deleteMany({ where: { noteId: id } });
-      await this.prisma.noteCategory.createMany({
-        data: categoryIds.map((categoryId) => ({ noteId: id, categoryId })),
-      });
-    }
-    return this.prisma.note.update({ where: { id }, data, include: withRelations });
+    return this.prisma.$transaction(async (tx) => {
+      if (tagIds !== undefined) {
+        await tx.noteTag.deleteMany({ where: { noteId: id } });
+        await tx.noteTag.createMany({
+          data: tagIds.map((tagId) => ({ noteId: id, tagId })),
+        });
+      }
+      if (categoryIds !== undefined) {
+        await tx.noteCategory.deleteMany({ where: { noteId: id } });
+        await tx.noteCategory.createMany({
+          data: categoryIds.map((categoryId) => ({ noteId: id, categoryId })),
+        });
+      }
+      const updated = await tx.note.update({ where: { id }, data, include: withRelations });
+      if (options.guardLocation) {
+        const owner = updated.access.find((entry) => entry.isOwner);
+        if (owner) {
+          // Throwing here rolls the whole save back.
+          await assertNoLocation(tx, owner.userId, updated);
+        }
+      }
+      await syncNoteAssets(tx, id);
+      return updated;
+    });
   }
 
   upsertNonOwnerAccess(noteId: number, userId: number, rights: NoteRight[]): Promise<void> {
@@ -328,6 +350,8 @@ export class NotesRepository {
           rights: [...OWNER_RIGHTS] as NoteRight[],
         },
       });
+      // The former owner's Assets stop being used by this Note (ADR-0013).
+      await syncNoteAssets(tx, noteId);
       return tx.note.findFirstOrThrow({
         where: { id: noteId },
         include: withRelations,

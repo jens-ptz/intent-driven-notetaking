@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { randomUUID } from 'node:crypto';
 import {
+  embedCode,
   findAsset,
   generatedFile,
   sampleBytes,
@@ -2575,4 +2576,101 @@ Then('the card for {string} shows the text {string}', async function (title, exp
 Then('the card for {string} shows no player', async function (title) {
   const { noteList } = await browserPages(this);
   assert.equal(await players(noteList.row(title)).count(), 0);
+});
+
+// --- assets shared through notes --------------------------------------------
+
+Given(
+  "{word} owns a published note titled {string} embedding {word}'s asset {string} with the label {string}",
+  async function (person, title, owner, assetName, label) {
+    await createNote(this, person, title, {
+      text: await embedCode(this, owner, assetName, label),
+    });
+    await publishNote(this, person, title);
+  },
+);
+
+When('{word} copies the embed code of {string} in the library', async function (_person, name) {
+  const { library } = await browserPages(this);
+  await this.context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: WEB_BASE_URL,
+  });
+  const button = library.asset(name).getByTestId('library-asset-copy-embed');
+  await button.click();
+  await library
+    .asset(name)
+    .locator('[data-testid="library-asset-copy-embed"][data-copied="true"]')
+    .waitFor();
+});
+
+When(
+  '{word} starts a new note and pastes the copied embed code as its text',
+  async function (_person) {
+    const { editor } = await browserPages(this);
+    await editor.goto('/notes/new');
+    await this.page.getByTestId('note-editor').waitFor();
+    // A real paste from the clipboard, as the author would do it.
+    await this.page.getByTestId('editor-text').focus();
+    await this.page.keyboard.press('Control+V');
+    await this.page.waitForFunction(
+      () => document.querySelector('[data-testid="editor-text"]')?.value.startsWith('!['),
+    );
+  },
+);
+
+Then('the library shows {string} as used in {int} note(s)', async function (name, count) {
+  const { library } = await browserPages(this);
+  const usage = library.asset(name).getByTestId('library-asset-usage');
+  await usage.waitFor();
+  assert.match((await usage.textContent()) ?? '', new RegExp(`Used in ${count} notes?$`));
+});
+
+Then('the library explains that {string} is used in {string}', async function (name, title) {
+  const explanation = this.page.getByTestId('library-error');
+  await explanation.waitFor();
+  const text = (await explanation.textContent()) ?? '';
+  assert.ok(text.includes(name) && text.includes(title), `unexpected explanation: "${text}"`);
+});
+
+Then('the library marks {string} as carrying a location', async function (name) {
+  const { library } = await browserPages(this);
+  await library.asset(name).getByTestId('library-asset-location').waitFor();
+});
+
+Then('the library does not mark {string} as carrying a location', async function (name) {
+  const { library } = await browserPages(this);
+  await library.asset(name).waitFor();
+  assert.equal(await library.asset(name).getByTestId('library-asset-location').count(), 0);
+});
+
+When('{word} requests publication of {string} from the editor', async function (person, title) {
+  await signInBrowser(this, person);
+  const { editor } = await browserPages(this);
+  await editor.openById(noteId(this, title));
+  await this.page.getByTestId('editor-request-publication').click();
+});
+
+Then('the editor explains that {string} carries a location', async function (name) {
+  const explanation = this.page.getByTestId('editor-error');
+  await explanation.waitFor();
+  const text = (await explanation.textContent()) ?? '';
+  assert.ok(text.includes(name) && /location/.test(text), `unexpected explanation: "${text}"`);
+});
+
+Then('the note is shown as private', async function () {
+  const { editor } = await browserPages(this);
+  assert.match((await editor.state().textContent()) ?? '', /private/);
+});
+
+When('{word} opens {string} from the moderation queue', async function (person, title) {
+  await signInBrowser(this, person);
+  const { admin } = await browserPages(this);
+  await admin.openModeration();
+  await this.page
+    .locator(`[data-testid="queue-item"][data-title="${title}"]`)
+    .getByTestId('queue-item-title')
+    .click();
+  this.mediaScope = this.page.locator(`[data-testid="queue-preview"][data-title="${title}"]`);
+  await this.mediaScope.waitFor();
+  await mediaSettled(this.mediaScope);
 });

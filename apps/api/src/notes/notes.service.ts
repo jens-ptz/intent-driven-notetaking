@@ -188,6 +188,9 @@ export class NotesService {
         },
         tagIds,
         categoryIds,
+        // A note that is pending or published stays within the public's reach
+        // (or one decision away from it), so its pictures are checked on save.
+        { guardLocation: existing.publicationState !== PublicationState.PRIVATE },
       ),
       viewerUserId,
     );

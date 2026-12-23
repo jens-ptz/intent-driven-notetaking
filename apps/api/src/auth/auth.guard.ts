@@ -12,6 +12,7 @@ import { ERROR_CODES } from '@notes/shared';
 import { UsersRepository } from '../users/users.repository';
 import type { AccountContext } from './account-context';
 import { ACCESS_TOKEN_COOKIE } from './cookie';
+import { IS_SESSION_OPTIONAL } from './optional-session.decorator';
 import { IS_PUBLIC } from './public.decorator';
 
 interface AccessTokenClaims {
@@ -42,11 +43,29 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
+    const optional = this.reflector.getAllAndOverride<boolean>(IS_SESSION_OPTIONAL, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
     const request = context.switchToHttp().getRequest<
       Request & { account?: AccountContext; cookies?: Record<string, string> }
     >();
 
-    const token = request.cookies?.[ACCESS_TOKEN_COOKIE];
+    try {
+      request.account = await this.resolveAccount(request.cookies?.[ACCESS_TOKEN_COOKIE]);
+    } catch (error) {
+      // On a session-optional route a missing, stale or banned session is not
+      // a refusal: the request continues as a visitor's.
+      if (!optional) {
+        throw error;
+      }
+      request.account = undefined;
+    }
+    return true;
+  }
+
+  private async resolveAccount(token: string | undefined): Promise<AccountContext> {
     if (!token) {
       throw new UnauthorizedException('Authentication required');
     }
@@ -71,12 +90,11 @@ export class AuthGuard implements CanActivate {
       });
     }
 
-    request.account = {
+    return {
       id: account.id,
       email: account.email,
       userName: account.userName,
       roles: account.roles,
     };
-    return true;
   }
 }

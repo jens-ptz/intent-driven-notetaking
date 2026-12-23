@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { ADMIN, ensureSignedIn } from '../support/actors.js';
+import { ADMIN, createNote, ensureSignedIn, noteId, publishNote } from '../support/actors.js';
 import {
+  embedCode,
   findAsset,
   generatedFile,
   listAssets,
@@ -318,4 +319,131 @@ Then('no live asset of {word} remains', async function (person) {
     [account.userName],
   );
   assert.equal(rows[0].count, 0);
+});
+
+// --- assets in notes --------------------------------------------------------
+
+Given(
+  '{word} owns a private note titled {string} embedding her/his asset {string}',
+  async function (person, title, assetName) {
+    await createNote(this, person, title, { text: await embedCode(this, person, assetName) });
+  },
+);
+
+Given(
+  '{word} owns a published note titled {string} embedding her/his asset {string}',
+  async function (person, title, assetName) {
+    await createNote(this, person, title, { text: await embedCode(this, person, assetName) });
+    await publishNote(this, person, title);
+  },
+);
+
+Given(
+  "{word} owns a published note titled {string} embedding {word}'s asset {string}",
+  async function (person, title, owner, assetName) {
+    await createNote(this, person, title, { text: await embedCode(this, owner, assetName) });
+    await publishNote(this, person, title);
+  },
+);
+
+When("a visitor with no account fetches {word}'s asset {string}", async function (owner, name) {
+  const asset = await findAsset(this, owner, name);
+  await this.download('__visitor__', `/assets/${asset.id}/content`);
+});
+
+When("{word} fetches {word}'s asset {string}", async function (person, owner, name) {
+  const asset = await findAsset(this, owner, name);
+  await ensureSignedIn(this, person);
+  await this.download(person, `/assets/${asset.id}/content`);
+});
+
+function assertReceived(world, file, mimeType) {
+  assert.equal(world.lastResponse.status, 200);
+  assert.equal(world.lastResponse.headers.get('content-type'), mimeType);
+  assert.ok(world.lastBody.equals(sampleBytes(file)), 'the fetched bytes differ from the sample file');
+}
+
+Then(
+  'the visitor receives exactly the bytes of the sample file {string} as {string}',
+  function (file, mimeType) {
+    assertReceived(this, file, mimeType);
+  },
+);
+
+Then(
+  '{word} receives exactly the bytes of the sample file {string} as {string}',
+  function (_person, file, mimeType) {
+    assertReceived(this, file, mimeType);
+  },
+);
+
+Then('the response forbids scripts and type sniffing', function () {
+  const { headers } = this.lastResponse;
+  assert.equal(headers.get('x-content-type-options'), 'nosniff');
+  const policy = headers.get('content-security-policy') ?? '';
+  assert.match(policy, /default-src 'none'/, policy);
+  assert.match(policy, /(^|;)\s*sandbox\s*(;|$)/, policy);
+});
+
+Then('the visitor is told the asset does not exist', function () {
+  assert.equal(this.lastResponse.status, 404);
+});
+
+When('{word} deletes her note {string}', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response } = await this.delete(person, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 204, JSON.stringify(this.lastBody));
+});
+
+When(
+  "a visitor with no account asks for the description of {word}'s asset {string}",
+  async function (owner, name) {
+    const asset = await findAsset(this, owner, name);
+    this.description = await this.anonymous('GET', `/assets/${asset.id}`);
+  },
+);
+
+Then('the description gives the kind {string} and the type {string}', function (kind, mimeType) {
+  const { response, body } = this.description;
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.kind, kind);
+  assert.equal(body.mimeType, mimeType);
+});
+
+Then('the description does not contain {string}', function (text) {
+  assert.ok(
+    !JSON.stringify(this.description.body).includes(text),
+    `the description discloses "${text}": ${JSON.stringify(this.description.body)}`,
+  );
+});
+
+When('{word} tries to delete her asset {string}', async function (person, name) {
+  const asset = await findAsset(this, person, name);
+  this.lastActor = person;
+  await this.delete(person, `/assets/${asset.id}`);
+});
+
+Then('the deletion is refused because the asset is used in {string}', function (title) {
+  assert.equal(this.lastResponse.status, 409, JSON.stringify(this.lastBody));
+  assert.equal(this.lastBody.code, 'ASSET_IN_USE', JSON.stringify(this.lastBody));
+  assert.deepEqual(
+    this.lastBody.notes.map((note) => note.title),
+    [title],
+  );
+  assert.ok(this.lastBody.message.includes(title), this.lastBody.message);
+});
+
+Then('her asset library reports {string} as used in {int} note(s)', async function (name, count) {
+  const asset = await findAsset(this, actor(this), name);
+  assert.equal(asset.usedInNotes, count);
+});
+
+Then('her asset library marks {string} as carrying a location', async function (name) {
+  const asset = await findAsset(this, actor(this), name);
+  assert.equal(asset.hasLocation, true);
+});
+
+Then('her asset library does not mark {string} as carrying a location', async function (name) {
+  const asset = await findAsset(this, actor(this), name);
+  assert.equal(asset.hasLocation, false);
 });
