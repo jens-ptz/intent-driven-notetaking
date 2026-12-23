@@ -56,7 +56,7 @@ And Priya chooses "Delete" in the editor command bar
 Then the editor asks whether to delete "Stoic Ethics"
 When Priya confirms the deletion
 Then her note list for the tag "stoicism" is shown
-And "Seneca" is listed
+And her note list shows "Seneca"
 And "Stoic Ethics" is no longer listed
 And "Shopping list" is no longer listed
 ```
