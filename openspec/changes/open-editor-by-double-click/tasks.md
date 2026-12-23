@@ -6,12 +6,12 @@ Skipped: `acceptance-tests/` already exists.
 
 Run the suite with `DB_PORT=5434 VITE_FEATURE_CATEGORIES=true` on this machine.
 
-- [ ] 2.1 web-client: `When {word} double-clicks the text of the note` — red → green → commit
-- [ ] 2.2 web-client: `When {word} double-clicks the action menu button of the note` — red → green → commit
-- [ ] 2.3 `apps/web/src/pages/NoteDetailPage.tsx`: the double-click handler, gated on the `EDIT` right and skipping links, controls and players (design decisions 1 and 2)
+- [x] 2.1 web-client: `When {word} double-clicks the text of the note` — red → green → commit
+- [x] 2.2 web-client: `When {word} double-clicks the action menu button of the note` — red → green → commit
+- [x] 2.3 `apps/web/src/pages/NoteDetailPage.tsx`: the double-click handler, gated on the `EDIT` right and skipping links, controls and players (design decisions 1 and 2)
 
 ## 3. Completion
 
-- [ ] 3.1 Type-check and build `apps/web`
-- [ ] 3.2 Run the full **Acceptance Suite**: every scenario passes, zero pending/undefined steps, HTML report generated
-- [ ] 3.3 Run `openspec validate open-editor-by-double-click --type change` and `extract-gherkin` + `gherkin-lint` before archive
+- [x] 3.1 Type-check and build `apps/web`
+- [x] 3.2 Run the full **Acceptance Suite**: every scenario passes, zero pending/undefined steps, HTML report generated
+- [x] 3.3 Run `openspec validate open-editor-by-double-click --type change` and `extract-gherkin` + `gherkin-lint` before archive

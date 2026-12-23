@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { NoteView } from '@notes/shared';
@@ -151,8 +151,29 @@ export function NoteDetailPage(): JSX.Element {
   const hasFooter =
     data.tags.length > 0 || (FEATURES.categories && data.categories.length > 0);
 
+  // Double-clicking the note opens its editor for a user who may edit it.
+  // Whatever has a function of its own keeps it: links, controls, players.
+  const note = data;
+  const canEdit = Boolean(note.myRights?.includes('EDIT'));
+  function openEditorOnDoubleClick(event: MouseEvent<HTMLElement>): void {
+    if (!canEdit) {
+      return;
+    }
+    const target = event.target as Element;
+    if (
+      target.closest(
+        'a, button, input, textarea, select, audio, video, iframe, [role="menu"], [data-testid="note-media"]',
+      )
+    ) {
+      return;
+    }
+    // The browser has just selected the word under the pointer; drop that.
+    window.getSelection()?.removeAllRanges();
+    navigate(noteEditPath(note, selectedTags));
+  }
+
   return (
-    <article data-testid="owner-note">
+    <article data-testid="owner-note" onDoubleClick={openEditorOnDoubleClick}>
       <Card>
         <CardHeader data-card-region="header" className="space-y-1.5 border-b pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

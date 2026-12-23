@@ -3100,3 +3100,16 @@ Then('her note list shows {string}', async function (title) {
   const { noteList } = await browserPages(this);
   await noteList.row(title).waitFor();
 });
+
+// --- double-click to edit ---------------------------------------------------
+
+When('{word} double-clicks the text of the note', async function (_person) {
+  await this.page.locator('[data-testid="owner-note"] [data-testid="markdown"]').last().dblclick();
+  // Time for a navigation to start, so "still on the note" means something.
+  await this.page.waitForTimeout(400);
+});
+
+When('{word} double-clicks the action menu button of the note', async function (_person) {
+  await this.page.getByTestId('note-detail-actions').dblclick();
+  await this.page.waitForTimeout(400);
+});
