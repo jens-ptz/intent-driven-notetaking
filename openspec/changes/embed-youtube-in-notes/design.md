@@ -127,7 +127,7 @@ The scenarios intercept every request to `youtube.com`, `youtu.be`, `youtube-noc
 
 `video_previews`: `provider` (only `youtube`) and `video_id` as primary key, `title`, `thumbnail` (bytes, nullable), `thumbnail_mime_type`, `fetched_at`, and `available` (false when YouTube did not know the video). One row per video for the whole platform: the data is public, identical for everyone, and small (a title and a picture of some tens of kilobytes), so there is no owner, no quota and no deletion. Bytes stay in PostgreSQL in line with ADR-0012; they are not **Assets** and do not pass through the **Asset** storage port, because an **Asset** has an owner, a library and visibility rules that do not apply here.
 
-A row with `available = false` remembers that YouTube was asked and had nothing, so a mistyped id is not looked up again on every keystroke. Rows older than 30 days are fetched again the next time an editor asks.
+A row with `available = false` remembers that YouTube was asked and had nothing, so a mistyped id is not looked up again on every keystroke. Rows older than 30 days are fetched again the next time an editor asks; a row saying "nothing" is believed for one day only, because a video can appear. When YouTube cannot be reached at all, nothing new is recorded and what was stored before stands.
 
 Alternatives considered: storing the thumbnail as an **Asset** of the author (it would appear in their library, count against their total, and need the **Note** to "use" it for readers to see it); storing the title and thumbnail address in the **Note** text or beside the **Note** (the same video in two **Notes** fetched and stored twice, and nothing to show in **Notes** that only reference the video).
 
@@ -147,7 +147,7 @@ Alternatives considered: letting the author's browser call YouTube's oEmbed addr
 
 ### 9. The editor asks for previews after a pause and fills empty labels
 
-The editor extracts the YouTube videos from the current text with the same classification as the renderer. For each id it has not asked about in this session it sends the `POST` once, 600 ms after the author stops typing. When a title arrives and the text still contains an image form for that video with an empty label, `![](address)`, the label is filled with the title, with square brackets escaped; the caret keeps its place relative to the surrounding text. A label that is not empty is never touched, and each image form is filled at most once, so an author who deletes the title again is not overruled.
+The editor extracts the YouTube videos from the current text with the same classification as the renderer. For each id it has not asked about in this session it sends the `POST` once, 600 ms after the author stops typing. The textarea is a plain controlled element, so the caret is read and restored on the element itself. When a title arrives and the text still contains an image form for that video with an empty label, `![](address)`, the label is filled with the title, with square brackets escaped; the caret keeps its place relative to the surrounding text. A label that is not empty is never touched, and each image form is filled at most once, so an author who deletes the title again is not overruled.
 
 ### 10. The suite stands in for YouTube on both sides
 

@@ -43,7 +43,7 @@ Then Priya is told the video has no preview
 
 ```gherkin
 Given Priya holds an account
-When Priya asks for the preview of the YouTube video "not-a-video"
+When Priya asks for the preview of the YouTube video "too.short"
 Then the request is refused as invalid
 And YouTube was asked nothing
 ```
