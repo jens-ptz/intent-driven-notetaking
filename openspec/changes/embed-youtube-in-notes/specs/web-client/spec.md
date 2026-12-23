@@ -92,3 +92,65 @@ When Priya opens her note list in the cards view
 Then the card for "Talk" shows the text "Stoics"
 And the card for "Talk" shows no YouTube placeholder
 ```
+
+### Requirement: Preview YouTube Video - The editor fetches a title and thumbnail and the placeholder shows them
+
+While a **Note** is edited, the editor SHALL obtain a **Video Preview** for each YouTube video in its text
+and, when the label of that image form is empty, fill in the video's title; a label the author wrote MUST
+NOT be changed. The placeholder SHALL show the stored thumbnail, loaded from the platform and not from
+YouTube, in place of its text. Without a **Video Preview** the placeholder SHALL keep its text.
+
+#### Scenario: The editor fills an empty label with the video's title
+
+```gherkin
+Given Priya holds an account
+And YouTube knows the video "dQw4w9WgXcQ" titled "Stoic Ethics in Ten Minutes"
+When Priya opens the new note editor
+And Priya types "![](https://youtu.be/dQw4w9WgXcQ)" into the editor
+Then the editor text becomes "![Stoic Ethics in Ten Minutes](https://youtu.be/dQw4w9WgXcQ)"
+```
+
+#### Scenario: A label the author wrote is kept
+
+```gherkin
+Given Priya holds an account
+And YouTube knows the video "dQw4w9WgXcQ" titled "Stoic Ethics in Ten Minutes"
+When Priya opens the new note editor
+And Priya types "![My favourite talk](https://youtu.be/dQw4w9WgXcQ)" into the editor
+Then the platform holds a preview of the YouTube video "dQw4w9WgXcQ"
+And the editor text is still "![My favourite talk](https://youtu.be/dQw4w9WgXcQ)"
+```
+
+#### Scenario: The placeholder shows the stored thumbnail without contacting YouTube
+
+```gherkin
+Given Priya holds an account
+And YouTube knows the video "dQw4w9WgXcQ" titled "Stoic Ethics in Ten Minutes"
+And the platform holds a preview of the YouTube video "dQw4w9WgXcQ"
+And Priya owns a note titled "Talk" whose text is "![Stoics](https://youtu.be/dQw4w9WgXcQ)"
+When Priya opens her note "Talk"
+Then the YouTube placeholder labelled "Stoics" shows a thumbnail served by the platform
+And the YouTube placeholder labelled "Stoics" shows no text about loading from YouTube
+And the browser has requested nothing from YouTube
+```
+
+#### Scenario: Without a preview the placeholder keeps its text
+
+```gherkin
+Given Priya holds an account
+And Priya owns a note titled "Talk" whose text is "![Stoics](https://youtu.be/dQw4w9WgXcQ)"
+When Priya opens her note "Talk"
+Then the note shows a YouTube placeholder labelled "Stoics"
+And the YouTube placeholder labelled "Stoics" says that playing loads the video from YouTube
+And the YouTube placeholder labelled "Stoics" shows no thumbnail
+```
+
+#### Scenario: A video YouTube does not know gets no title
+
+```gherkin
+Given Priya holds an account
+When Priya opens the new note editor
+And Priya types "![](https://youtu.be/AAAAAAAAAAA)" into the editor
+Then the editor has asked for a preview of the YouTube video "AAAAAAAAAAA"
+And the editor text is still "![](https://youtu.be/AAAAAAAAAAA)"
+```

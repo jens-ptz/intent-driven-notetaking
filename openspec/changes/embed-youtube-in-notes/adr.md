@@ -9,10 +9,13 @@ ADR review completed for this change. All thirteen prior ADRs under `adr/` (0001
 reviewed; `ADR-0002` is superseded by `ADR-0009`, leaving twelve ADRs in force (`0001`, `0003` through
 `0013`). The design honours every in-force ADR and proposes no divergence.
 
-No major durable architectural decisions were introduced, and no new repository-level ADR files were created.
-Recognising one platform's addresses and showing its player after a click is a rendering rule inside the
-markdown component. Should embedding grow into several platforms or remembered consent, that would be the
-moment for an ADR on third-party content in **Notes**.
+One major durable architectural decision is introduced: for the first time the API makes requests to
+another service. It does so only at editing time, only for a signed-in user, and only to fixed addresses
+built from a validated identifier, and it serves readers a stored copy. It is recorded as `ADR-0014`, created on
+the requester's confirmation.
+
+Recognising one platform's addresses and showing its player after a click remains a rendering rule inside
+the markdown component and needs no ADR of its own.
 
 ## In-Force ADRs Reviewed
 
@@ -24,17 +27,20 @@ moment for an ADR on third-party content in **Notes**.
 - `adr/0006-render-markdown-with-sanitization-and-never-enable-raw-html.md` - honoured; the frame is
   produced by the application from a validated video id, the sanitizer schema is unchanged, and raw HTML
   stays disabled.
-- `adr/0007-execute-every-specification-scenario-from-one-acceptance-suite.md` - honoured; the eight new
-  scenarios execute in the single **Acceptance Suite**, without contacting YouTube.
-- `adr/0008-prefix-every-requirement-heading-with-a-group-term.md` - honoured; the added requirement uses
-  the new **Group Term** `Embed YouTube Video`, unique within `web-client`.
+- `adr/0007-execute-every-specification-scenario-from-one-acceptance-suite.md` - honoured; all scenarios
+  of this change execute in the single **Acceptance Suite**, with a stand-in for YouTube on both sides.
+- `adr/0008-prefix-every-requirement-heading-with-a-group-term.md` - honoured; the new **Group Terms**
+  `Embed YouTube Video`, `Preview YouTube Video`, `Fetch Video Preview` and `Read Video Preview` are unique
+  within their capabilities.
 - `adr/0009-pair-access-jwt-cookie-with-rotating-httponly-refresh-token.md` - not touched.
 - `adr/0010-mediate-user-note-ownership-and-permissions-via-note-access.md` - not touched.
 - `adr/0011-remove-asset-bytes-fifteen-days-after-deletion-and-keep-the-row.md` - not touched.
-- `adr/0012-store-media-bytes-in-postgresql-behind-a-storage-port.md` - not touched.
+- `adr/0012-store-media-bytes-in-postgresql-behind-a-storage-port.md` - honoured in what it decides:
+  thumbnail bytes stay in PostgreSQL. They are not **Assets** and have their own table (design decision 6).
 - `adr/0013-derive-asset-read-access-from-the-notes-that-use-it.md` - not touched; a YouTube address is
-  never an **Asset**.
+  never an **Asset**, and a **Video Preview** is public data without an owner.
 
 ## New Durable ADRs Created
 
-- None - no major durable architectural decisions were introduced.
+- `adr/0014-fetch-third-party-previews-server-side-at-editing-time.md` - records design decisions 6
+  and 7.
