@@ -26,6 +26,12 @@ enum PublicationState {
   PUBLISHED
 }
 
+enum AssetKind {
+  IMAGE
+  AUDIO
+  VIDEO
+}
+
 enum CategoryGroup {
   SUBJECTS
   REGIONS
@@ -55,6 +61,7 @@ model User {
 
   noteAccess    NoteAccess[]
   refreshTokens RefreshToken[]
+  assets        Asset[]
 
   @@index([deletedAt])
   @@map("users")
@@ -213,4 +220,40 @@ model NoteCategory {
   @@id([noteId, categoryId])
   @@index([categoryId])
   @@map("note_categories")
+}
+
+// One uploaded media file in a user's Asset Library. The row is only ever
+// soft-deleted (ADR-0004); its bytes live in asset_blobs and are removed 15
+// days after deletion (ADR-0011), which sets purged_at. Duplicate detection
+// uses a partial unique index on (owner_id, sha256) WHERE purged_at IS NULL,
+// created in the migration.
+model Asset {
+  id        String    @id @default(uuid())
+  ownerId   Int       @map("owner_id")
+  kind      AssetKind
+  name      String
+  mimeType  String    @map("mime_type")
+  sizeBytes Int       @map("size_bytes")
+  sha256    String
+  deletedAt DateTime? @map("deleted_at")
+  purgedAt  DateTime? @map("purged_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  owner User       @relation(fields: [ownerId], references: [id])
+  blob  AssetBlob?
+
+  @@index([ownerId, deletedAt])
+  @@map("assets")
+}
+
+// The bytes of an Asset, apart from its metadata so that listing a library
+// never loads file content (ADR-0012). Reached only through AssetStorage.
+model AssetBlob {
+  assetId String @id @map("asset_id")
+  bytes   Bytes
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@map("asset_blobs")
 }

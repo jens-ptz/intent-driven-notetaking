@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 80" width="120" height="80">
+  <title>Two shapes</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7b3fa0"/>
+      <stop offset="1" stop-color="#f2c14e"/>
+    </linearGradient>
+  </defs>
+  <style>.outline { stroke: #222; stroke-width: 2; }</style>
+  <rect class="outline" x="4" y="4" width="112" height="72" rx="8" fill="url(#sky)"/>
+  <circle class="outline" cx="60" cy="40" r="18" fill="#2a9d8f" style="opacity: 0.9"/>
+  <text x="60" y="72" text-anchor="middle" font-size="8" fill="#222">Diagram</text>
+</svg>

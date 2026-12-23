@@ -100,7 +100,9 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [lastUniverse, setLastUniverse] = useState<Universe>(readStoredUniverse);
 
-  const isPrivateRoute = pathname === '/notes' || pathname.startsWith('/notes/');
+  // The Asset Library is personal, like the note list: part of the Private universe.
+  const isPrivateRoute =
+    pathname === '/notes' || pathname.startsWith('/notes/') || pathname === '/library';
   const isAdminRoute = pathname.startsWith('/admin/');
   const universe: Universe = !user
     ? 'public'
@@ -218,6 +220,11 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
         : [],
     },
     {
+      key: 'library',
+      className: 'md:hidden',
+      entries: user ? [{ label: 'Library', testId: 'nav-menu-library', to: '/library' }] : [],
+    },
+    {
       key: 'account',
       className: 'sm:hidden',
       withThemeSwitch: true,
@@ -230,7 +237,12 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
     },
   ];
   const overflowMenu = (
-    <NavOverflowMenu sections={overflowSections} className={isAdmin ? 'xl:hidden' : 'sm:hidden'} />
+    // Hidden once everything it holds is inline: administration links from xl,
+    // the Library link from md, the rest from sm.
+    <NavOverflowMenu
+      sections={overflowSections}
+      className={isAdmin ? 'xl:hidden' : user ? 'md:hidden' : 'sm:hidden'}
+    />
   );
 
   const headerColorClass =
@@ -326,6 +338,9 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                   Private
                 </button>
               </div>
+              <NavLink to="/library" data-testid="nav-library" className="hidden md:inline-flex">
+                Library
+              </NavLink>
               {isAdmin ? (
                 <span
                   data-testid="nav-admin"

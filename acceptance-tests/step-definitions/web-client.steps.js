@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
+import { randomUUID } from 'node:crypto';
+import { generatedFile, sampleBytes, samplePath } from '../support/assets.js';
+import { WEB_BASE_URL } from '../support/config.js';
+import { db } from '../support/database.js';
 import { ADMIN, createNote, ensureSignedIn, noteId, publishNote } from '../support/actors.js';
 import {
   browserPages,
@@ -2190,4 +2194,189 @@ Then('the editor body is empty', async function () {
 
 Then('the editor title is {string}', async function (expected) {
   assert.equal(await this.page.getByTestId('editor-title').inputValue(), expected);
+});
+
+// --- asset library -----------------------------------------------------------
+
+const LIBRARY_REFUSAL_CODES = {
+  type: 'ASSET_TYPE_NOT_ALLOWED',
+  size: 'ASSET_TOO_LARGE',
+  svg: 'ASSET_SVG_REJECTED',
+};
+
+async function refusal(world, fileName, code) {
+  const { library } = await browserPages(world);
+  const result = library.result(fileName);
+  await result.waitFor();
+  assert.equal(await result.getAttribute('data-outcome'), 'refused');
+  assert.equal(await result.getAttribute('data-code'), code);
+  return (await result.textContent()) ?? '';
+}
+
+When('{word} opens her asset library from the header', async function (person) {
+  await signInBrowser(this, person);
+  const { noteList, library } = await browserPages(this);
+  await noteList.open();
+  await library.openFromHeader();
+});
+
+Then('the asset library is shown', async function () {
+  const { library } = await browserPages(this);
+  await library.root().waitFor();
+});
+
+When('a visitor with no account navigates to the asset library', async function () {
+  const { library } = await browserPages(this);
+  await signOutBrowser(this);
+  await library.goto('/library');
+});
+
+When('{word} adds the sample file {string} to her library', async function (_person, file) {
+  const { library } = await browserPages(this);
+  await library.addFiles(samplePath(file), 1);
+});
+
+When(
+  '{word} adds the sample files {string} and {string} to her library together',
+  async function (_person, first, second) {
+    const { library } = await browserPages(this);
+    await library.addFiles([samplePath(first), samplePath(second)], 2);
+  },
+);
+
+When(
+  '{word} adds a generated {string} file of {int} bytes named {string} to her library',
+  async function (_person, kind, size, name) {
+    const { library } = await browserPages(this);
+    await library.addFiles(
+      { name, mimeType: 'application/octet-stream', buffer: generatedFile(kind, size) },
+      1,
+    );
+  },
+);
+
+Then(
+  'the library shows {string} as a/an {string} with its size',
+  async function (name, kind) {
+    const { library } = await browserPages(this);
+    await library.showView('live');
+    const card = library.asset(name);
+    await card.waitFor();
+    assert.equal(await card.getAttribute('data-asset-kind'), kind);
+    assert.match((await card.getByTestId('library-asset-size').textContent()) ?? '', /\d.*(B|KB|MB)/);
+  },
+);
+
+Then('the library shows {string} as a picture', async function (name) {
+  const { library } = await browserPages(this);
+  const image = library.asset(name).getByTestId('library-asset-image');
+  await image.waitFor();
+  // Decoded by the browser, not merely present in the page.
+  await this.page.waitForFunction(
+    (element) => element.complete && element.naturalWidth > 0,
+    await image.elementHandle(),
+  );
+});
+
+Then('the library offers a player for {string}', async function (name) {
+  const { library } = await browserPages(this);
+  const player = library.asset(name).getByTestId('library-asset-player');
+  await player.waitFor();
+  assert.equal(await player.getAttribute('controls'), '');
+});
+
+Then('the library shows no assets', async function () {
+  const { library } = await browserPages(this);
+  await library.showView('live');
+  await library.empty().waitFor();
+});
+
+Then(
+  'the library reports that {string} was refused because its file type is not allowed',
+  async function (file) {
+    await refusal(this, file, LIBRARY_REFUSAL_CODES.type);
+  },
+);
+
+Then(
+  'the library reports that {string} was refused as larger than the 1 MB limit for images',
+  async function (file) {
+    const text = await refusal(this, file, LIBRARY_REFUSAL_CODES.size);
+    assert.match(text, /larger than the 1 MB limit for images/);
+    assert.match(text, /1,048,577 bytes/);
+  },
+);
+
+Then('the library reports that {string} was refused as an unsafe SVG', async function (file) {
+  const text = await refusal(this, file, LIBRARY_REFUSAL_CODES.svg);
+  assert.match(text, /not a plain SVG drawing/);
+});
+
+When('{word} renames {string} to {string} in the library', async function (_person, name, newName) {
+  const { library } = await browserPages(this);
+  await library.rename(name, newName);
+});
+
+When('{word} deletes {string} in the library', async function (_person, name) {
+  const { library } = await browserPages(this);
+  await library.delete(name);
+});
+
+When('{word} opens Recently deleted in the library', async function (_person) {
+  const { library } = await browserPages(this);
+  await library.showView('deleted');
+});
+
+Then('Recently deleted shows {string}', async function (name) {
+  const { library } = await browserPages(this);
+  await library.asset(name).waitFor();
+});
+
+When('{word} restores {string} in the library', async function (_person, name) {
+  const { library } = await browserPages(this);
+  await library.restore(name);
+});
+
+// The upload check would refuse this file, which is the point: the response
+// headers have to make it harmless on their own.
+Given(
+  "a script-carrying SVG was placed in {word}'s asset library bypassing the upload check",
+  async function (person) {
+    const account = await ensureSignedIn(this, person);
+    const bytes = sampleBytes('hostile.svg');
+    this.hostileAssetId = randomUUID();
+    await db().query(
+      `INSERT INTO assets (id, owner_id, kind, name, mime_type, size_bytes, sha256, created_at, updated_at)
+       SELECT $1, u.id, 'IMAGE', 'hostile.svg', 'image/svg+xml', $2, 'hostile', now(), now()
+       FROM users u WHERE u.user_name = $3`,
+      [this.hostileAssetId, bytes.length, account.userName],
+    );
+    await db().query('INSERT INTO asset_blobs (asset_id, bytes) VALUES ($1, $2)', [
+      this.hostileAssetId,
+      bytes,
+    ]);
+  },
+);
+
+When('{word} opens that asset directly in the browser', async function (person) {
+  await signInBrowser(this, person);
+  await browserPages(this);
+  this.assetRequests = [];
+  // Requests that got an answer. One the browser's policy blocks is started
+  // and then fails without ever leaving, so it is rightly not counted.
+  this.page.on('response', (answered) => this.assetRequests.push(answered.url()));
+  const response = await this.page.goto(
+    `${WEB_BASE_URL}/api/v1/assets/${this.hostileAssetId}/content`,
+    { waitUntil: 'networkidle' },
+  );
+  assert.equal(response.status(), 200, 'the asset itself must load for this check to mean anything');
+});
+
+Then('no script from the asset runs and it makes no request', async function () {
+  const ran = await this.page.evaluate(() =>
+    document.documentElement.getAttribute('data-script-ran'),
+  );
+  assert.equal(ran, null, 'a script inside the asset ran');
+  const outbound = this.assetRequests.filter((url) => url.includes('via='));
+  assert.deepEqual(outbound, [], 'the asset made requests of its own');
 });

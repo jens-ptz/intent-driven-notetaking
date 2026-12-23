@@ -2,6 +2,8 @@ import type {
   AdminNoteTypeList,
   AdminNoteTypeView,
   AdminUserSummary,
+  AssetList,
+  AssetView,
   CategoryList,
   CategoryNotesPage,
   CategoryView,
@@ -89,6 +91,50 @@ async function request<T>(
   }
 
   return payload as T;
+}
+
+export type AssetUploadResult =
+  | { ok: true; asset: AssetView; created: boolean }
+  | { ok: false; status: number; code?: string; message: string; details: Record<string, unknown> };
+
+/**
+ * Uploads one file to the Asset Library. A refusal is an ordinary outcome
+ * here, not an exception: several files are uploaded one after another and
+ * each reports its own result, with the size and limit the server gives.
+ */
+async function uploadAsset(file: File, allowRefresh = true): Promise<AssetUploadResult> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  const response = await fetch(`${BASE}/assets`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: form,
+  });
+  if (response.status === 401 && allowRefresh && (await tryRefresh())) {
+    return uploadAsset(file, false);
+  }
+  const text = await response.text();
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = text === '' ? {} : (JSON.parse(text) as Record<string, unknown>);
+  } catch {
+    // A proxy or the body parser answered with something that is not JSON.
+  }
+  if (!response.ok) {
+    const message = Array.isArray(payload.message)
+      ? payload.message.join(', ')
+      : typeof payload.message === 'string'
+        ? payload.message
+        : response.statusText;
+    return {
+      ok: false,
+      status: response.status,
+      code: typeof payload.code === 'string' ? payload.code : undefined,
+      message,
+      details: payload,
+    };
+  }
+  return { ok: true, asset: payload as unknown as AssetView, created: response.status === 201 };
 }
 
 /**
@@ -195,6 +241,15 @@ export const api = {
   updateCategory: (id: number, body: Partial<CategoryWriteRequest>) =>
     request<CategoryView>('PATCH', `/admin/categories/${id}`, body),
   deleteCategory: (id: number) => request<void>('DELETE', `/admin/categories/${id}`),
+
+  assets: (deleted = false) =>
+    request<AssetList>('GET', `/assets${deleted ? '?deleted=true' : ''}`),
+  uploadAsset,
+  /** Where an Asset's bytes are served; for the `src` of a media element. */
+  assetContentUrl: (id: string) => `${BASE}/assets/${id}/content`,
+  renameAsset: (id: string, name: string) => request<AssetView>('PATCH', `/assets/${id}`, { name }),
+  deleteAsset: (id: string) => request<void>('DELETE', `/assets/${id}`),
+  restoreAsset: (id: string) => request<AssetView>('POST', `/assets/${id}/restore`),
 
   adminNoteTypes: () => request<AdminNoteTypeList>('GET', '/admin/note-types'),
   createNoteType: (body: NoteTypeWriteRequest) =>

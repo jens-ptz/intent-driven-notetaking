@@ -123,6 +123,41 @@ export interface AdminNoteTypeView extends NoteTypeView {
   templateCount: number;
 }
 
+export type AssetKind = 'image' | 'audio' | 'video';
+
+/** One uploaded media file in a user's Asset Library. Its bytes never change. */
+export interface AssetView {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** Set while the Asset sits in "Recently deleted". */
+  deletedAt: string | null;
+  /** Until when a deleted Asset can still be restored; null for a live one. */
+  restorableUntil: string | null;
+}
+
+export interface AssetList {
+  items: AssetView[];
+  /** Total size of the user's live Assets, and the most it may reach. */
+  usedBytes: number;
+  limitBytes: number;
+}
+
+/** Why an SVG was refused; the first violation found. */
+export type SvgRejectionReason =
+  | 'script'
+  | 'event attribute'
+  | 'link'
+  | 'foreignObject'
+  | 'external reference'
+  | 'entity'
+  | 'unsupported element'
+  | 'unsupported attribute'
+  | 'malformed';
+
 /** A named markdown skeleton an author can start a Note of its Note Type from. */
 export interface NoteTemplateView {
   id: number;
@@ -227,6 +262,17 @@ export const CATEGORY_NAME_MAX_LENGTH = 64;
 export const CATEGORY_DESCRIPTION_MAX_LENGTH = 300;
 export const NOTE_TYPE_NAME_MAX_LENGTH = 64;
 export const NOTE_TYPE_DESCRIPTION_MAX_LENGTH = 300;
+/** Sizes in bytes; a file exactly at its limit is accepted. */
+export const ASSET_MAX_BYTES = {
+  image: 1 * 1024 * 1024,
+  audio: 2 * 1024 * 1024,
+  video: 5 * 1024 * 1024,
+} as const;
+/** Total size of one user's live Assets. */
+export const ASSET_LIBRARY_MAX_BYTES = 500 * 1024 * 1024;
+export const ASSET_NAME_MAX_LENGTH = 120;
+/** How long a deleted Asset can be restored before its bytes are removed (ADR-0011). */
+export const ASSET_RETENTION_DAYS = 15;
 export const NOTE_TEMPLATE_NAME_MAX_LENGTH = 64;
 export const NOTE_TEMPLATE_BODY_MAX_LENGTH = 10000;
 /** Marks, in a Note Template body, where text the author already wrote belongs. */
@@ -251,6 +297,11 @@ export const ERROR_CODES = {
   NOTE_TYPE_TAKEN: 'NOTE_TYPE_TAKEN',
   NOTE_TYPE_IN_USE: 'NOTE_TYPE_IN_USE',
   NOTE_TEMPLATE_TAKEN: 'NOTE_TEMPLATE_TAKEN',
+  ASSET_TYPE_NOT_ALLOWED: 'ASSET_TYPE_NOT_ALLOWED',
+  ASSET_TOO_LARGE: 'ASSET_TOO_LARGE',
+  ASSET_SVG_REJECTED: 'ASSET_SVG_REJECTED',
+  ASSET_LIBRARY_FULL: 'ASSET_LIBRARY_FULL',
+  ASSET_PURGED: 'ASSET_PURGED',
   ALREADY_REQUESTED: 'ALREADY_REQUESTED',
   TARGET_ACCOUNT_BANNED: 'TARGET_ACCOUNT_BANNED',
   ALREADY_OWNER: 'ALREADY_OWNER',

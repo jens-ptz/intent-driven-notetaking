@@ -71,6 +71,11 @@ export class UsersRepository {
       this.prisma.noteAccess.deleteMany({
         where: { userId: id, isOwner: false },
       }),
+      // Its Asset Library goes with it; the bytes follow after the grace period (ADR-0011).
+      this.prisma.asset.updateMany({
+        where: { ownerId: id, deletedAt: null },
+        data: { deletedAt },
+      }),
       this.prisma.user.update({ where: { id }, data: { deletedAt } }),
     ]);
   }

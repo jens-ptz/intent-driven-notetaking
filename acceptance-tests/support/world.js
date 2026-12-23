@@ -114,6 +114,51 @@ export class NotesWorld extends World {
     return this.request(person, 'DELETE', path);
   }
 
+  /**
+   * Uploads one file as multipart form data, the way a browser's file input
+   * does. `fields` are sent as further form fields.
+   */
+  async upload(person, path, { bytes, filename, fields = {} }) {
+    const form = new FormData();
+    form.append('file', new Blob([bytes]), filename);
+    for (const [name, value] of Object.entries(fields)) {
+      form.append(name, value);
+    }
+    const headers = {
+      Accept: 'application/json',
+      Origin: process.env.TEST_WEB_ORIGIN ?? `http://localhost:5274`,
+    };
+    const cookies = this.cookieHeader(person);
+    if (cookies) {
+      headers.Cookie = cookies;
+    }
+    const response = await fetch(`${API_BASE_URL}${path}`, { method: 'POST', headers, body: form });
+    const text = await response.text();
+    let parsed;
+    try {
+      parsed = text === '' ? undefined : JSON.parse(text);
+    } catch {
+      parsed = text;
+    }
+    this.lastResponse = response;
+    this.lastBody = parsed;
+    return { response, body: parsed };
+  }
+
+  /** Fetches a response as raw bytes, for content that is not JSON. */
+  async download(person, path, extraHeaders = {}) {
+    const headers = { ...extraHeaders };
+    const cookies = this.cookieHeader(person);
+    if (cookies) {
+      headers.Cookie = cookies;
+    }
+    const response = await fetch(`${API_BASE_URL}${path}`, { headers, redirect: 'manual' });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    this.lastResponse = response;
+    this.lastBody = bytes;
+    return { response, bytes };
+  }
+
   /** Anonymous visitor: a person with an empty, never-populated jar. */
   anonymous(method, path, body) {
     return this.request('__visitor__', method, path, body);

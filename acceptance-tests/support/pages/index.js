@@ -1013,6 +1013,72 @@ export class NavigationBar extends BasePage {
   }
 }
 
+/** A user's Asset Library: uploading, the grid, and Recently deleted. */
+export class AssetLibraryPage extends BasePage {
+  root() {
+    return this.testId('asset-library');
+  }
+
+  async openFromHeader() {
+    await this.testId('nav-library').click();
+    await this.root().waitFor();
+  }
+
+  /** `files` is a path, a list of paths, or `{ name, mimeType, buffer }` for a generated file. */
+  async addFiles(files, expectedResults) {
+    await this.testId('library-upload-input').setInputFiles(files);
+    // Every chosen file reports its own outcome once the batch is through.
+    await this.page.waitForFunction(
+      (count) => document.querySelectorAll('[data-testid="library-upload-result"]').length === count,
+      expectedResults,
+    );
+    await this.testId('library-upload').filter({ hasText: 'Upload files' }).waitFor();
+  }
+
+  result(fileName) {
+    return this.page.locator(`[data-testid="library-upload-result"][data-file-name="${fileName}"]`);
+  }
+
+  async showView(view) {
+    const tab = this.testId(`library-tab-${view}`);
+    if ((await tab.getAttribute('aria-pressed')) !== 'true') {
+      await tab.click();
+    }
+    await this.page
+      .locator(`[data-testid="library-assets"][data-view="${view}"], [data-testid="library-empty"]`)
+      .first()
+      .waitFor();
+  }
+
+  asset(name) {
+    return this.page.locator(`[data-testid="library-asset"][data-asset-name="${name}"]`);
+  }
+
+  empty() {
+    return this.testId('library-empty');
+  }
+
+  async rename(name, newName) {
+    const card = this.asset(name);
+    await card.getByTestId('library-asset-rename').click();
+    await card.getByTestId('library-asset-rename-input').fill(newName);
+    await card.getByTestId('library-asset-rename-save').click();
+    await this.asset(newName).waitFor();
+  }
+
+  async delete(name) {
+    const card = this.asset(name);
+    await card.getByTestId('library-asset-delete').click();
+    await card.waitFor({ state: 'detached' });
+  }
+
+  async restore(name) {
+    const card = this.asset(name);
+    await card.getByTestId('library-asset-restore').click();
+    await card.waitFor({ state: 'detached' });
+  }
+}
+
 export function pagesFor(page) {
   return {
     feed: new PublicFeedPage(page),
@@ -1030,5 +1096,6 @@ export function pagesFor(page) {
     categoryIndex: new CategoryIndexPage(page),
     sidebar: new SidebarPage(page),
     navigation: new NavigationBar(page),
+    library: new AssetLibraryPage(page),
   };
 }

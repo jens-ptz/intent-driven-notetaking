@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { Loading } from './components/Loading';
 import { PageTransition } from './components/PageTransition';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AssetLibraryPage } from './pages/AssetLibraryPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { LoginPage } from './pages/LoginPage';
@@ -87,6 +88,14 @@ export function App(): JSX.Element {
               element={
                 <RequireSession isExiting={isExiting}>
                   <NoteListPage />
+                </RequireSession>
+              }
+            />
+            <Route
+              path="/library"
+              element={
+                <RequireSession isExiting={isExiting}>
+                  <AssetLibraryPage />
                 </RequireSession>
               }
             />

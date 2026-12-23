@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" onload="fetch('/api/v1/health?via=onload')">
+  <rect width="40" height="40" fill="#c00"/>
+  <script>document.documentElement.setAttribute('data-script-ran', 'yes'); fetch('/api/v1/health?via=script');</script>
+  <image href="/api/v1/health?via=image" width="1" height="1"/>
+</svg>
