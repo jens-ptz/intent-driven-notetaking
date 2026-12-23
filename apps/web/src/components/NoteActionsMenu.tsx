@@ -103,7 +103,7 @@ export function NoteActionsMenu({
           role="menu"
           aria-label={`Actions for ${noteTitle}`}
           data-testid="note-actions-menu"
-          className="absolute right-0 bottom-full z-30 mb-1 min-w-44 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          className="absolute top-full right-0 z-30 mt-1 min-w-44 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           <button
             type="button"

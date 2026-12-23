@@ -2674,3 +2674,94 @@ When('{word} opens {string} from the moderation queue', async function (person, 
   await this.mediaScope.waitFor();
   await mediaSettled(this.mediaScope);
 });
+
+// --- the actions button in the header ---------------------------------------
+
+/**
+ * Where the actions button sits relative to the badges it follows: which
+ * region of the card holds it, and whether it starts at or beyond the right
+ * edge of every badge while sharing their row.
+ */
+async function actionsPlacement(scope, buttonTestId, badgeTestIds) {
+  const button = scope.getByTestId(buttonTestId);
+  await button.waitFor();
+  return button.evaluate((element, ids) => {
+    const box = element.getBoundingClientRect();
+    const region = element.closest('[data-card-region]')?.getAttribute('data-card-region') ?? null;
+    const root = element.closest('[data-card-region]');
+    const found = ids.flatMap((id) => [...(root?.querySelectorAll(`[data-testid="${id}"]`) ?? [])]);
+    return {
+      region,
+      badgeCount: found.length,
+      rightOfBadges: found.every((badge) => badge.getBoundingClientRect().right <= box.left + 0.5),
+      sameRow: found.every((badge) => {
+        const other = badge.getBoundingClientRect();
+        return other.top < box.bottom && box.top < other.bottom;
+      }),
+    };
+  }, badgeTestIds);
+}
+
+function assertInHeaderRightOfBadges(placement, expectedBadges) {
+  assert.equal(placement.region, 'header', JSON.stringify(placement));
+  assert.equal(placement.badgeCount, expectedBadges, JSON.stringify(placement));
+  assert.ok(placement.rightOfBadges, `the button is not right of the badges: ${JSON.stringify(placement)}`);
+  assert.ok(placement.sameRow, `the button is not on the badges' row: ${JSON.stringify(placement)}`);
+}
+
+Then(
+  'the action menu button of {string} is in the card header to the right of its badges',
+  async function (title) {
+    const { noteList } = await browserPages(this);
+    const placement = await actionsPlacement(noteList.row(title), 'note-row-actions', [
+      'note-row-state',
+      'note-row-note-type',
+    ]);
+    assertInHeaderRightOfBadges(placement, 2);
+  },
+);
+
+Then('the footer of {string} holds no action menu button', async function (title) {
+  const { noteList } = await browserPages(this);
+  const inFooter = noteList
+    .row(title)
+    .locator('[data-card-region="footer"] [data-testid="note-row-actions"]');
+  assert.equal(await inFooter.count(), 0);
+});
+
+When('{word} switches her note list to the cards view', async function (_person) {
+  const { noteList } = await browserPages(this);
+  await noteList.switchViewMode('cards');
+  await this.page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="my-notes-list"]')?.getAttribute('data-view-mode') ===
+      'cards',
+  );
+});
+
+Then(
+  'the detail action menu button is in the header to the right of the badges',
+  async function () {
+    const placement = await actionsPlacement(
+      this.page.getByTestId('owner-note'),
+      'note-detail-actions',
+      ['note-state', 'note-type'],
+    );
+    assertInHeaderRightOfBadges(placement, 2);
+  },
+);
+
+Then('the note page shows no footer', async function () {
+  await this.page.getByTestId('owner-note').waitFor();
+  assert.equal(await this.page.locator('[data-testid="owner-note"] [data-card-region="footer"]').count(), 0);
+});
+
+When(
+  '{word} opens her note {string} on a {int} pixel wide viewport',
+  async function (person, title, width) {
+    await signInBrowser(this, person);
+    const { noteDetail } = await browserPages(this);
+    await this.page.setViewportSize({ width, height: 800 });
+    await noteDetail.openById(noteId(this, title));
+  },
+);

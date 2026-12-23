@@ -187,7 +187,8 @@ export function NoteCardList<T extends NoteCardItem>({
           const snippet = hasAbstract ? '' : toPlainTextSnippet(note.text, SUMMARY_MAX_LENGTH);
           const updatedAt = note.updatedAt ?? note.publishedAt ?? '';
           const metaPrefix = renderMetaPrefix ? renderMetaPrefix(note) : null;
-          const showFooter = note.tags.length > 0 || Boolean(renderActions);
+          // The actions sit in the header, so a footer exists only for tags.
+          const showFooter = note.tags.length > 0;
 
           return (
             <li key={note.id} data-testid={testIds.item} data-title={note.title} className="min-w-0">
@@ -199,7 +200,10 @@ export function NoteCardList<T extends NoteCardItem>({
                 }}
                 className="flex h-full cursor-pointer flex-col transition-colors hover:border-primary/40"
               >
-                <CardHeader className={hasAbstract || snippet ? 'pb-2' : undefined}>
+                <CardHeader
+                  data-card-region="header"
+                  className={hasAbstract || snippet ? 'pb-2' : undefined}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle className="min-w-0 leading-snug">
                       <Link
@@ -215,6 +219,8 @@ export function NoteCardList<T extends NoteCardItem>({
                       <Badge variant="outline" data-testid={testIds.noteType} className="shrink-0">
                         {note.noteType.name}
                       </Badge>
+                      {/* Last in the group, so it is always right of the badges. */}
+                      {renderActions ? renderActions(note) : null}
                     </div>
                   </div>
                   <CardDescription className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
@@ -253,7 +259,7 @@ export function NoteCardList<T extends NoteCardItem>({
                 ) : null}
 
                 {showFooter ? (
-                  <CardFooter className="mt-auto flex items-end justify-between gap-2 pt-3">
+                  <CardFooter data-card-region="footer" className="mt-auto pt-3">
                     <div className="min-w-0">
                       {note.tags.length > 0 ? (
                         <TagList
@@ -265,7 +271,6 @@ export function NoteCardList<T extends NoteCardItem>({
                         />
                       ) : null}
                     </div>
-                    {renderActions ? <div className="shrink-0">{renderActions(note)}</div> : null}
                   </CardFooter>
                 ) : null}
               </Card>

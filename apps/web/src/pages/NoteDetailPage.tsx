@@ -148,12 +148,20 @@ export function NoteDetailPage(): JSX.Element {
   const busy =
     duplicate.isPending || requestPublication.isPending || withdraw.isPending || remove.isPending;
 
+  const hasFooter =
+    data.tags.length > 0 || (FEATURES.categories && data.categories.length > 0);
+
   return (
     <article data-testid="owner-note">
       <Card>
-        <CardHeader className="space-y-1.5 border-b pb-5">
+        <CardHeader data-card-region="header" className="space-y-1.5 border-b pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
+            {/* The title gives way first: it wraps its own text while there is room
+                for both, and only below 16rem do the badges move under it. */}
+            <h1
+              data-testid="note-title"
+              className="min-w-0 flex-1 basis-64 text-3xl font-semibold tracking-tight"
+            >
               {data.title}
             </h1>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -161,6 +169,18 @@ export function NoteDetailPage(): JSX.Element {
               <Badge variant="outline" data-testid="note-type" className="shrink-0">
                 {data.noteType.name}
               </Badge>
+              {/* Last in the group, so it is always right of the badges. */}
+              <NoteActionsMenu
+                noteTitle={data.title}
+                publicationState={data.publicationState}
+                triggerTestId="note-detail-actions"
+                busy={busy}
+                onEdit={() => navigate(noteEditPath(data, selectedTags))}
+                onDuplicate={() => duplicate.mutate(data)}
+                onRequestPublication={() => requestPublication.mutate()}
+                onWithdraw={() => withdraw.mutate()}
+                onDelete={() => remove.mutate()}
+              />
             </div>
           </div>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
@@ -204,40 +224,30 @@ export function NoteDetailPage(): JSX.Element {
           <Markdown>{data.text}</Markdown>
         </CardContent>
 
-        <CardFooter className="flex items-end justify-between gap-3 border-t pt-5">
-          <div className="flex min-w-0 flex-col items-start gap-3">
-            {FEATURES.categories && data.categories.length > 0 ? (
-              <CategoryList
-                categories={data.categories}
-                data-testid="note-categories"
-                itemTestId="note-category"
-                linked
-              />
-            ) : null}
-            {data.tags.length > 0 ? (
-              <TagList
-                tags={data.tags}
-                data-testid="note-tags"
-                itemTestId="note-tag"
-                getTagHref={(tagName) => privateNotesPath([tagName])}
-                linked
-              />
-            ) : null}
-          </div>
-          <div className="shrink-0">
-            <NoteActionsMenu
-              noteTitle={data.title}
-              publicationState={data.publicationState}
-              triggerTestId="note-detail-actions"
-              busy={busy}
-              onEdit={() => navigate(noteEditPath(data, selectedTags))}
-              onDuplicate={() => duplicate.mutate(data)}
-              onRequestPublication={() => requestPublication.mutate()}
-              onWithdraw={() => withdraw.mutate()}
-              onDelete={() => remove.mutate()}
-            />
-          </div>
-        </CardFooter>
+        {/* Only when there is something to show: the actions moved to the header. */}
+        {hasFooter ? (
+          <CardFooter data-card-region="footer" className="border-t pt-5">
+            <div className="flex min-w-0 flex-col items-start gap-3">
+              {FEATURES.categories && data.categories.length > 0 ? (
+                <CategoryList
+                  categories={data.categories}
+                  data-testid="note-categories"
+                  itemTestId="note-category"
+                  linked
+                />
+              ) : null}
+              {data.tags.length > 0 ? (
+                <TagList
+                  tags={data.tags}
+                  data-testid="note-tags"
+                  itemTestId="note-tag"
+                  getTagHref={(tagName) => privateNotesPath([tagName])}
+                  linked
+                />
+              ) : null}
+            </div>
+          </CardFooter>
+        ) : null}
       </Card>
     </article>
   );
