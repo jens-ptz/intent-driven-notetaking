@@ -278,3 +278,21 @@ model NoteAsset {
   @@index([assetId])
   @@map("note_assets")
 }
+
+/// The title and thumbnail of a video on another site, fetched once by the API
+/// while a Note is edited and served to readers from here (ADR-0014). One row
+/// per video for the whole platform: the data is public and has no owner.
+model VideoPreview {
+  provider          String
+  videoId           String   @map("video_id")
+  /// False when the other site did not know the video: remembered so that a
+  /// mistyped id is not looked up again and again.
+  available         Boolean
+  title             String?
+  thumbnail         Bytes?
+  thumbnailMimeType String?  @map("thumbnail_mime_type")
+  fetchedAt         DateTime @map("fetched_at")
+
+  @@id([provider, videoId])
+  @@map("video_previews")
+}

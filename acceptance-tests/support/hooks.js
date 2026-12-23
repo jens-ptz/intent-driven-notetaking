@@ -10,6 +10,7 @@ import {
   startDatabase,
 } from './database.js';
 import { exec, flushStaleApiConnections, startApi, startWeb, stopAll } from './processes.js';
+import { resetYouTubeStub, startYouTubeStub, stopYouTubeStub } from './youtube-stub.js';
 
 // Booting the database, building the API and launching a browser all happen
 // inside the suite, so one command runs everything from nothing.
@@ -22,6 +23,7 @@ BeforeAll({ timeout: 300_000 }, async () => {
   await migrate();
   await exec('npx', ['nest', 'build'], { cwd: `${REPO_ROOT}/apps/api` });
   await captureAdminPasswordHash();
+  await startYouTubeStub();
   await startApi();
   await startWeb();
 });
@@ -50,6 +52,7 @@ Before(async function ({ pickle }) {
   // them, exactly as the cucumber profiles do.
   this.isWeb = pickle.uri.includes('web-client');
   await resetToSeededState();
+  resetYouTubeStub();
 });
 
 // Whether the running step is a precondition ("Context"), an action or an
@@ -74,5 +77,6 @@ After(async function () {
 AfterAll(async () => {
   await closeBrowser();
   await stopAll();
+  await stopYouTubeStub();
   await closeDatabase();
 });

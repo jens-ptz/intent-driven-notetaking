@@ -153,6 +153,20 @@ export interface AssetDescription {
   mimeType: string;
 }
 
+/**
+ * The stored title of a video on another site, and whether the platform also
+ * holds its thumbnail. Fetched once while a Note is edited; readers get it
+ * from the platform, never from the other site.
+ */
+export interface VideoPreviewView {
+  videoId: string;
+  title: string;
+  hasThumbnail: boolean;
+}
+
+/** A YouTube video id: exactly eleven of these characters. */
+export const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
 /** A Note that uses an Asset, as named when deleting the Asset is refused. */
 export interface AssetUsingNote {
   id: number;

@@ -12,6 +12,10 @@ export interface AppConfig {
   jwtExpiresIn: string;
   refreshTokenTtlDays: number;
   cookieSecure: boolean;
+  /** Where a YouTube video's title is asked for (ADR-0014). */
+  youtubeOembedUrl: string;
+  /** The address under which YouTube serves a video's thumbnail, without the id. */
+  youtubeThumbnailUrl: string;
 }
 
 function required(name: string): string {
@@ -43,6 +47,10 @@ export function loadConfig(): AppConfig {
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '2h',
     refreshTokenTtlDays: positiveInt('REFRESH_TOKEN_TTL_DAYS', 30),
     cookieSecure: process.env.COOKIE_SECURE === '1',
+    // Fixed addresses; overridable so the acceptance suite can stand in for
+    // YouTube and a deployment can route them through a proxy.
+    youtubeOembedUrl: process.env.YOUTUBE_OEMBED_URL ?? 'https://www.youtube.com/oembed',
+    youtubeThumbnailUrl: process.env.YOUTUBE_THUMBNAIL_URL ?? 'https://i.ytimg.com/vi',
   };
 }
 

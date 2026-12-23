@@ -27,6 +27,7 @@ import {
   parseNoteIdParam,
   parseTagsParam,
 } from '@/lib/note-url';
+import { embeddedYouTubeIds, fillEmptyYouTubeLabels } from '@/lib/note-media';
 import { composeTemplate } from '@/lib/note-template';
 import { usePageMeta } from '@/lib/use-page-meta';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -180,6 +181,66 @@ export function NoteEditorPage(): JSX.Element {
     templateAppliedTextRef.current = composed;
     setSelectedTemplateId(template.id);
   }
+
+  // YouTube videos in the text: the platform fetches each one's title and
+  // thumbnail once, and an empty label is filled with the title. Asked after a
+  // pause in typing and once per video for this editor, so a title the author
+  // deletes again is not written back.
+  const askedVideoIdsRef = useRef(new Set<string>());
+  const caretAfterFillRef = useRef<{ start: number; end: number } | null>(null);
+
+  useEffect(() => {
+    const origin = window.location.origin;
+    const fresh = embeddedYouTubeIds(text, origin).filter((id) => !askedVideoIdsRef.current.has(id));
+    if (fresh.length === 0) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      for (const id of fresh) {
+        askedVideoIdsRef.current.add(id);
+        void api.ensureVideoPreview(id).then((preview) => {
+          if (!preview || preview.title === '') {
+            return;
+          }
+          setText((current) => {
+            const filled = fillEmptyYouTubeLabels(current, id, preview.title, origin);
+            if (filled.insertions.length === 0) {
+              return current;
+            }
+            // Text a template wrote and nobody touched is still untouched.
+            if (templateAppliedTextRef.current === current) {
+              templateAppliedTextRef.current = filled.text;
+            }
+            // Keep the caret where the author left it, not at the end.
+            const area = document.getElementById('editor-text') as HTMLTextAreaElement | null;
+            if (area && document.activeElement === area) {
+              const shift = (position: number): number =>
+                position +
+                filled.insertions
+                  .filter((insertion) => insertion.at <= position)
+                  .reduce((sum, insertion) => sum + insertion.length, 0);
+              caretAfterFillRef.current = {
+                start: shift(area.selectionStart),
+                end: shift(area.selectionEnd),
+              };
+            }
+            return filled.text;
+          });
+        });
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [text]);
+
+  useEffect(() => {
+    const caret = caretAfterFillRef.current;
+    if (!caret) {
+      return;
+    }
+    caretAfterFillRef.current = null;
+    const area = document.getElementById('editor-text') as HTMLTextAreaElement | null;
+    area?.setSelectionRange(caret.start, caret.end);
+  }, [text]);
 
   // Another note type has other templates: drop the current one first.
   function chooseNoteType(noteTypeId: number): void {

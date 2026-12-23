@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1850" width="2080" height="1850" role="img" aria-labelledby="erd-title erd-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 2110" width="2080" height="2110" role="img" aria-labelledby="erd-title erd-desc">
   <title id="erd-title">Entity-Relationship Diagram — Intent-Driven Note-Taking Platform</title>
-  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, NoteTypeTemplate, Asset, AssetBlob, NoteAsset, Tag, NoteTag, Category, and NoteCategory.</desc>
+  <desc id="erd-desc">Complete PostgreSQL / Prisma entity-relationship diagram with TypeScript types, cardinalities, foreign keys, indexes, enums, and domain validation constraints for User, Note, NoteType, NoteTypeTemplate, Asset, AssetBlob, NoteAsset, VideoPreview, Tag, NoteTag, Category, and NoteCategory.</desc>
 
   <defs>
     <style>
@@ -61,7 +61,7 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect class="bg" x="0" y="0" width="2080" height="1850" />
+  <rect class="bg" x="0" y="0" width="2080" height="2110" />
 
   <!-- Top Header Banner -->
   <rect class="header-bar" x="0" y="0" width="2080" height="82" />
@@ -1155,6 +1155,61 @@
     <text class="t-footer" x="12" y="139">Note (1) — NoteAsset (0..n) — Asset (1): the owner's assets a note embeds</text>
     <text class="t-footer" x="12" y="153">Rewritten with every save and ownership transfer of the note</text>
     <text class="t-footer" x="12" y="167">Decides who may read an asset and whether it is in use (ADR-0013)</text>
+  </g>
+
+  <!-- ENTITY 12: VideoPreview (table: video_previews)                       -->
+  <g id="entity-videopreview" transform="translate(556, 1786)" class="card-shadow">
+    <rect class="card-bg" x="0" y="0" width="492" height="309" rx="8" />
+    <path class="ent-head" d="M 8 0 L 484 0 Q 492 0 492 8 L 492 46 L 0 46 L 0 8 Q 0 0 8 0 Z" />
+    <text class="t-ent-name" x="14" y="22">VideoPreview</text>
+    <text class="t-ent-table" x="14" y="38">table: video_previews</text>
+    <rect x="278" y="12" width="200" height="22" rx="11" fill="#5a388c" />
+    <text class="t-ent-badge" x="378" y="27" text-anchor="middle">PUBLIC · NO OWNER</text>
+    <rect class="sub-head" x="1" y="46" width="490" height="22" />
+    <text class="t-subhead" x="12" y="61">KEY</text>
+    <text class="t-subhead" x="62" y="61">PROPERTY (SQL)</text>
+    <text class="t-subhead" x="184" y="61">TS TYPE</text>
+    <text class="t-subhead" x="292" y="61">CONSTRAINTS / MIN-MAX</text>
+    <line class="divider" x1="1" y1="68" x2="491" y2="68" />
+    <rect class="pill-pk" x="12" y="74" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="85">PK</text>
+    <text class="t-prop" x="62" y="85">provider</text>
+    <text class="t-type" x="184" y="85">string</text>
+    <text class="t-meta" x="292" y="85">'youtube'</text>
+    <line class="row-line" x1="1" y1="95" x2="491" y2="95" />
+    <rect class="row-alt" x="1" y="95" width="490" height="27" />
+    <rect class="pill-pk" x="12" y="101" width="28" height="15" rx="3" />
+    <text class="t-pill pill-pk-t" x="26" y="112">PK</text>
+    <text class="t-prop" x="62" y="112">videoId</text>
+    <text class="t-type" x="184" y="112">string</text>
+    <text class="t-meta" x="292" y="112">11 chars of A-Z a-z 0-9 _ -</text>
+    <line class="row-line" x1="1" y1="122" x2="491" y2="122" />
+    <text class="t-prop" x="62" y="139">available</text>
+    <text class="t-type" x="184" y="139">boolean</text>
+    <text class="t-meta" x="292" y="139">false = the site did not know it</text>
+    <line class="row-line" x1="1" y1="149" x2="491" y2="149" />
+    <rect class="row-alt" x="1" y="149" width="490" height="27" />
+    <text class="t-prop" x="62" y="166">title</text>
+    <text class="t-type" x="184" y="166">string | null</text>
+    <text class="t-meta" x="292" y="166">≤ 200 chars</text>
+    <line class="row-line" x1="1" y1="176" x2="491" y2="176" />
+    <text class="t-prop" x="62" y="193">thumbnail</text>
+    <text class="t-type" x="184" y="193">bytes | null</text>
+    <text class="t-meta" x="292" y="193">bytea, JPEG ≤ 500 kB</text>
+    <line class="row-line" x1="1" y1="203" x2="491" y2="203" />
+    <rect class="row-alt" x="1" y="203" width="490" height="27" />
+    <text class="t-prop" x="62" y="220">thumbnailMimeType</text>
+    <text class="t-type" x="184" y="220">string | null</text>
+    <text class="t-meta" x="292" y="220">'image/jpeg'</text>
+    <line class="row-line" x1="1" y1="230" x2="491" y2="230" />
+    <text class="t-prop" x="62" y="247">fetchedAt</text>
+    <text class="t-type" x="184" y="247">Date</text>
+    <text class="t-meta" x="292" y="247">refreshed after 30 days</text>
+    <line class="row-line" x1="1" y1="257" x2="491" y2="257" />
+    <path class="footer-bg" d="M 1 258 L 491 258 L 491 301 Q 491 308 484 308 L 8 308 Q 1 308 1 301 Z" />
+    <text class="t-footer" x="12" y="274">One row per video for the whole platform; related to no other table</text>
+    <text class="t-footer" x="12" y="288">Fetched by the API while a note is edited, signed-in users only</text>
+    <text class="t-footer" x="12" y="302">Readers get the stored copy, never the other site (ADR-0014)</text>
   </g>
 
   <!-- User (1) -> Asset (0..n) is not drawn as a line: the two cards are far apart. -->

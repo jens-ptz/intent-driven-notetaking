@@ -5,6 +5,7 @@ import type {
   AssetDescription,
   AssetList,
   AssetView,
+  VideoPreviewView,
   CategoryList,
   CategoryNotesPage,
   CategoryView,
@@ -123,6 +124,20 @@ async function describeAsset(
     return describeAsset(id, false);
   }
   return null;
+}
+
+/**
+ * Makes sure the platform holds a preview of a YouTube video and answers its
+ * title, or `null` when the video has none (unknown to YouTube, not to be
+ * embedded, or YouTube could not be reached). Asked by the editor only: the
+ * platform's server contacts YouTube, never this browser.
+ */
+async function ensureVideoPreview(videoId: string): Promise<VideoPreviewView | null> {
+  try {
+    return await request<VideoPreviewView>('POST', `/video-previews/youtube/${videoId}`);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -274,6 +289,9 @@ export const api = {
     request<AssetList>('GET', `/assets${deleted ? '?deleted=true' : ''}`),
   uploadAsset,
   describeAsset,
+  ensureVideoPreview,
+  /** Where the platform serves its stored thumbnail of a YouTube video. */
+  videoThumbnailUrl: (videoId: string) => `${BASE}/video-previews/youtube/${videoId}/thumbnail`,
   /** Where an Asset's bytes are served; for the `src` of a media element. */
   assetContentUrl: (id: string) => `${BASE}/assets/${id}/content`,
   renameAsset: (id: string, name: string) => request<AssetView>('PATCH', `/assets/${id}`, { name }),

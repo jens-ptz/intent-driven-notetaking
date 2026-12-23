@@ -42,5 +42,8 @@ export function apiEnv() {
     JWT_EXPIRES_IN: '1h',
     COOKIE_SECURE: '',
     SEED_ADMIN_PASSWORD,
+    // The API fetches video previews from the suite's stand-in, never from YouTube.
+    YOUTUBE_OEMBED_URL: `http://localhost:${process.env.TEST_YOUTUBE_PORT ?? 3299}/oembed`,
+    YOUTUBE_THUMBNAIL_URL: `http://localhost:${process.env.TEST_YOUTUBE_PORT ?? 3299}/vi`,
   };
 }

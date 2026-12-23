@@ -149,7 +149,8 @@ function AssetMedia({
 
 /**
  * A YouTube video. Nothing is asked of YouTube until the reader presses play:
- * until then this is a block of our own with the label and a link. The player
+ * until then this is a block of our own with the label and a link, showing the
+ * thumbnail the platform stored while the Note was edited. The player
  * that replaces it comes from YouTube's privacy-enhanced address and is built
  * from the recognised video id alone, in a frame that may play a video and
  * nothing else (it cannot navigate this page).
@@ -166,6 +167,10 @@ function YouTubeEmbed({
   label: string;
 }): JSX.Element {
   const [started, setStarted] = useState(false);
+  // The platform's own copy of the thumbnail. Whether there is one is found
+  // out by asking for it: until it has loaded, and if it never does, the
+  // placeholder says in words what playing will do.
+  const [thumbnail, setThumbnail] = useState<'loading' | 'shown' | 'none'>('loading');
   const watchUrl = upright
     ? `https://www.youtube.com/shorts/${id}`
     : `https://www.youtube.com/watch?v=${id}`;
@@ -202,20 +207,35 @@ function YouTubeEmbed({
           />
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
+            {thumbnail === 'none' ? null : (
+              <img
+                src={api.videoThumbnailUrl(id)}
+                alt=""
+                data-testid="youtube-thumbnail"
+                onLoad={() => setThumbnail('shown')}
+                onError={() => setThumbnail('none')}
+                // The article styling gives every image a margin; this one fills its frame.
+                className={`absolute inset-0 !m-0 h-full w-full max-w-none object-cover transition-opacity ${
+                  thumbnail === 'shown' ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            )}
             <button
               type="button"
               data-testid="youtube-play"
               aria-label={label ? `Play "${label}" from YouTube` : 'Play video from YouTube'}
               onClick={() => setStarted(true)}
-              className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="relative flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-2 ring-white/70 transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-0.5 size-6 fill-current">
                 <path d="M8 5v14l11-7z" />
               </svg>
             </button>
-            <span className="text-xs text-muted-foreground">
-              Playing loads this video from YouTube.
-            </span>
+            {thumbnail === 'shown' ? null : (
+              <span data-testid="youtube-notice" className="relative text-xs text-muted-foreground">
+                Playing loads this video from YouTube.
+              </span>
+            )}
           </span>
         )}
       </span>

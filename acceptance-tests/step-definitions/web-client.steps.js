@@ -10,6 +10,7 @@ import {
   uploadAsset,
 } from '../support/assets.js';
 import { WEB_BASE_URL } from '../support/config.js';
+import { timesAskedAbout } from '../support/youtube-stub.js';
 import { db } from '../support/database.js';
 import { ADMIN, createNote, ensureSignedIn, noteId, publishNote } from '../support/actors.js';
 import {
@@ -2877,3 +2878,93 @@ Then('the card for {string} shows no YouTube placeholder', async function (title
     0,
   );
 });
+
+// --- YouTube previews: title and thumbnail ----------------------------------
+
+async function waitForEditorText(world, expected) {
+  await world.page.waitForFunction(
+    (text) => document.querySelector('[data-testid="editor-text"]')?.value === text,
+    expected,
+  );
+}
+
+Then('the editor text becomes {string}', async function (expected) {
+  await waitForEditorText(this, expected);
+});
+
+Then('the editor text is still {string}', async function (expected) {
+  // Long enough for a title to have been filled in, had the editor meant to.
+  await this.page.waitForTimeout(1500);
+  const { editor } = await browserPages(this);
+  assert.equal(await editor.bodyText(), expected);
+});
+
+// Under Given the preview is made to exist; under Then it must already.
+Given('the platform holds a preview of the YouTube video {string}', async function (videoId) {
+  if (this.stepType === 'Context') {
+    const person = this.lastActor ?? 'Priya';
+    await ensureSignedIn(this, person);
+    const { response, body } = await this.post(person, `/video-previews/youtube/${videoId}`);
+    assert.equal(response.status, 200, JSON.stringify(body));
+    return;
+  }
+  const deadline = Date.now() + 5000;
+  let status = 0;
+  while (Date.now() < deadline) {
+    ({ status } = (await this.anonymous('GET', `/video-previews/youtube/${videoId}`)).response);
+    if (status === 200) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.equal(status, 200, `no preview stored for ${videoId}`);
+});
+
+Then('the editor has asked for a preview of the YouTube video {string}', async function (videoId) {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline && timesAskedAbout(videoId) === 0) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(timesAskedAbout(videoId) >= 1, `the platform never asked about ${videoId}`);
+});
+
+function placeholderFor(world, label) {
+  return youTubeMedia(world.mediaScope, label, 'false');
+}
+
+Then(
+  'the YouTube placeholder labelled {string} shows a thumbnail served by the platform',
+  async function (label) {
+    const image = placeholderFor(this, label).getByTestId('youtube-thumbnail');
+    await image.waitFor();
+    // Decoded by the browser, not merely present in the page.
+    await this.page.waitForFunction(
+      (element) => element.complete && element.naturalWidth > 0,
+      await image.elementHandle(),
+    );
+    const address = new URL(await image.getAttribute('src'), WEB_BASE_URL);
+    assert.equal(address.origin, WEB_BASE_URL);
+    assert.match(address.pathname, /^\/api\/v1\/video-previews\/youtube\/[\w-]{11}\/thumbnail$/);
+  },
+);
+
+Then('the YouTube placeholder labelled {string} shows no thumbnail', async function (label) {
+  const placeholder = placeholderFor(this, label);
+  await placeholder.waitFor();
+  await this.page.waitForTimeout(500);
+  assert.equal(await placeholder.getByTestId('youtube-thumbnail').count(), 0);
+});
+
+Then(
+  'the YouTube placeholder labelled {string} shows no text about loading from YouTube',
+  async function (label) {
+    assert.equal(await placeholderFor(this, label).getByTestId('youtube-notice').count(), 0);
+  },
+);
+
+Then(
+  'the YouTube placeholder labelled {string} says that playing loads the video from YouTube',
+  async function (label) {
+    const notice = placeholderFor(this, label).getByTestId('youtube-notice');
+    await notice.waitFor();
+    assert.match((await notice.textContent()) ?? '', /loads this video from YouTube/);
+  },
+);

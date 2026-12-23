@@ -60,6 +60,51 @@ function youTubeVideo(url: URL): Extract<NoteMediaTarget, { type: 'youtube' }> |
   return { type: 'youtube', id, upright, startSeconds: start?.[1] ? Number(start[1]) : null };
 }
 
+// One image form: the label, then the address up to a space or the closing
+// bracket (a quoted title may follow the address and is left alone).
+const IMAGE_FORM = /!\[((?:\\.|[^\]\\])*)\]\(\s*<?([^\s)>]+)>?/g;
+
+/** The ids of the YouTube videos embedded in `text` with the image form, each once. */
+export function embeddedYouTubeIds(text: string, pageOrigin: string): string[] {
+  const ids = new Set<string>();
+  for (const match of text.matchAll(IMAGE_FORM)) {
+    const target = classifyNoteMedia(match[2], pageOrigin);
+    if (target.type === 'youtube') {
+      ids.add(target.id);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * Writes `title` into every image form of the video `id` whose label is empty.
+ * A label the author wrote is left exactly as it is. Answers the new text and
+ * where text was inserted, so a caret can be kept in place.
+ */
+export function fillEmptyYouTubeLabels(
+  text: string,
+  id: string,
+  title: string,
+  pageOrigin: string,
+): { text: string; insertions: Array<{ at: number; length: number }> } {
+  // Square brackets and backslashes would end or bend the label.
+  const label = title.replace(/[\\[\]]/g, '\\$&');
+  const insertions: Array<{ at: number; length: number }> = [];
+  let result = '';
+  let copied = 0;
+  for (const match of text.matchAll(IMAGE_FORM)) {
+    const target = classifyNoteMedia(match[2], pageOrigin);
+    if (match[1] !== '' || target.type !== 'youtube' || target.id !== id) {
+      continue;
+    }
+    const at = match.index + 2; // just inside "!["
+    result += text.slice(copied, at) + label;
+    copied = at;
+    insertions.push({ at, length: label.length });
+  }
+  return { text: result + text.slice(copied), insertions };
+}
+
 export function classifyNoteMedia(address: string | undefined, pageOrigin: string): NoteMediaTarget {
   if (!address) {
     return { type: 'picture' };
