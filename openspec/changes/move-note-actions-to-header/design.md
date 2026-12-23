@@ -27,7 +27,7 @@ A card is clickable as a whole; `shouldNavigateOnCardClick` already ignores clic
 ```
 
 - **Boundary**: web client only, two files.
-- **Assumption**: `NoteActionsMenu` positions its popup relative to its trigger, so it opens correctly from the header; the implementation checks that the popup is not clipped by the card.
+- **Finding**: `NoteActionsMenu` opened its popup upwards, which suited the footer. From the header that put the popup behind the navigation bar, so it now opens downwards (decision 4).
 - **Open questions**: none.
 
 ## Goals / Non-Goals
@@ -47,7 +47,7 @@ A card is clickable as a whole; `shouldNavigateOnCardClick` already ignores clic
 
 ### 1. The button joins the existing badge group
 
-In both components the menu is rendered as the last child of the header's badge group, so "right of the badges" follows from document order and the group's existing flex layout, with no positioning of its own. The group keeps `shrink-0` and wrapping, so on a narrow header the title gives way first and the badges and button stay together.
+In both components the menu is rendered as the last child of the header's badge group, so "right of the badges" follows from document order and the group's existing flex layout, with no positioning of its own. The group keeps `shrink-0` and wrapping, so the badges and button stay together. On the note page the title is given room to shrink down to 16rem before the group moves below it, so a long title wraps its own text first; a card's title already behaved that way.
 
 Alternative considered: absolutely positioning the button in the header's top-right corner. It would overlap a long title and needs its own reserved space.
 
@@ -59,9 +59,13 @@ Alternative considered: absolutely positioning the button in the header's top-ri
 
 The trigger keeps `note-detail-actions` and `note-row-actions`, and the menu keeps `note-actions-menu`, so the existing scenarios and page objects that open the menu need no change. The new scenarios compare the bounding boxes of the button and the badges, and check which region contains the button.
 
+### 4. The menu opens downwards
+
+The popup of `NoteActionsMenu` is anchored below its trigger, right-aligned, instead of above it. Both places that use the menu are now headers, so there is one direction and no setting for it. On a card low in the list the popup extends past the card and the page scrolls to it as for any other content.
+
 ## Risks / Trade-offs
 
-- **The popup could be clipped or open off-screen near the right edge** → checked visually at 320 and 1280 pixels; the menu already opens near the right edge in the footer today.
+- **The popup could be clipped or open off-screen** → it did, upwards behind the navigation bar, which an existing scenario caught; resolved by decision 4 and checked visually at 320 and 1280 pixels.
 - **A card header gets one more element**, leaving less room for the title → the title wraps; the button is small.
 - **Cards without Tags become shorter** → intended; the grid already handles cards of different heights.
 
