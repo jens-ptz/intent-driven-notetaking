@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1130" width="1720" height="1130" role="img" aria-labelledby="arch-title arch-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1214" width="1720" height="1214" role="img" aria-labelledby="arch-title arch-desc">
   <title id="arch-title">Architecture Diagram — Intent-Driven Note-Taking Platform</title>
-  <desc id="arch-desc">Container view of the platform: visitors, users and administrators use a React single-page application served by Vite, which calls a NestJS API under /api/v1 with httpOnly session cookies. The API persists everything, including media bytes, in PostgreSQL 16 through Prisma. A shared package supplies DTO types to both sides, and a cucumber-js and Playwright acceptance suite executes the OpenSpec specifications against the running application.</desc>
+  <desc id="arch-desc">Container view of the platform: visitors, users and administrators use a React single-page application served by Vite, which calls a NestJS API under /api/v1 with httpOnly session cookies. The API is the only part that contacts YouTube, to fetch a video title and thumbnail while a note is edited. The API persists everything, including media bytes, in PostgreSQL 16 through Prisma. A shared package supplies DTO types to both sides, and a cucumber-js and Playwright acceptance suite executes the OpenSpec specifications against the running application.</desc>
 
   <defs>
     <style>
@@ -11,6 +11,7 @@
       .web-head { fill: #3d2163; }
       .api-head { fill: #583b80; }
       .db-head { fill: #244b63; }
+      .ext-head { fill: #6b6258; }
       .actor-bg { fill: #ffffff; stroke: #3d2163; stroke-width: 1.5; }
       .panel-head { fill: #ebe5dc; }
       .inner { fill: #faf8f4; stroke: #dfd8cd; stroke-width: 1; }
@@ -52,7 +53,7 @@
     </marker>
   </defs>
 
-  <rect class="bg" width="1720" height="1130"/>
+  <rect class="bg" width="1720" height="1214"/>
 
   <!-- Title bar -->
   <rect class="header-bar" width="1720" height="84"/>
@@ -63,7 +64,7 @@
   <text class="t-subhead" x="40" y="118">PEOPLE</text>
   <text class="t-subhead" x="320" y="118">BROWSER</text>
   <text class="t-subhead" x="800" y="118">SERVER</text>
-  <text class="t-subhead" x="1460" y="118">DATA STORE</text>
+  <text class="t-subhead" x="1460" y="118">DATA STORE AND EXTERNAL SERVICE</text>
 
   <!-- ============ Actors ============ -->
   <g class="card-shadow">
@@ -99,7 +100,7 @@
 
   <!-- ============ Web client ============ -->
   <g class="card-shadow">
-    <rect class="card-bg" x="320" y="130" width="360" height="630" rx="10"/>
+    <rect class="card-bg" x="320" y="130" width="360" height="714" rx="10"/>
   </g>
   <path class="web-head" d="M320,140 a10,10 0 0 1 10,-10 h340 a10,10 0 0 1 10,10 v46 h-360 z"/>
   <text class="t-head" x="336" y="155">Web client — React SPA</text>
@@ -128,6 +129,13 @@
   <text class="t-body" x="348" y="516">react-markdown with rehype-sanitize; raw HTML is</text>
   <text class="t-body" x="348" y="530">never enabled (ADR-0006).</text>
 
+  <rect class="inner" x="336" y="552" width="328" height="72" rx="6"/>
+  <text class="t-name" x="348" y="572">Media in notes</text>
+  <text class="t-body" x="348" y="591">Pictures, audio and video from the asset library.</text>
+  <text class="t-body" x="348" y="605">A YouTube video shows a stored preview; the player</text>
+  <text class="t-body" x="348" y="618">loads from YouTube only after a click.</text>
+
+  <g transform="translate(0,84)">
   <rect class="inner" x="336" y="552" width="328" height="64" rx="6"/>
   <text class="t-name" x="348" y="573">UI kit</text>
   <text class="t-body" x="348" y="592">Tailwind CSS 4, shadcn/ui components on Radix,</text>
@@ -141,6 +149,8 @@
   <text class="t-body" x="348" y="706">same-site and the SameSite=Lax session cookie</text>
   <text class="t-body" x="348" y="721">works (ADR-0002).</text>
 
+  </g>
+
   <!-- Web -> API -->
   <path class="flow" d="M680,432 L798,432"/>
   <text class="t-edge" x="740" y="406" text-anchor="middle">JSON over HTTP</text>
@@ -150,7 +160,7 @@
 
   <!-- ============ API ============ -->
   <g class="card-shadow">
-    <rect class="card-bg" x="800" y="130" width="540" height="630" rx="10"/>
+    <rect class="card-bg" x="800" y="130" width="540" height="714" rx="10"/>
   </g>
   <path class="api-head" d="M800,140 a10,10 0 0 1 10,-10 h520 a10,10 0 0 1 10,10 v46 h-540 z"/>
   <text class="t-head" x="816" y="155">API — NestJS</text>
@@ -212,6 +222,13 @@
   <text class="t-code mono" x="1176" y="517">GET /api/v1/health</text>
   <text class="t-body" x="1176" y="532">reports database reachability</text>
 
+  <!-- row 4 -->
+  <rect class="inner" x="816" y="562" width="508" height="72" rx="6"/>
+  <text class="t-name" x="828" y="582">Video previews</text>
+  <text class="t-body" x="828" y="601">Fetches a YouTube video's title and thumbnail when a signed-in author's editor asks,</text>
+  <text class="t-body" x="828" y="616">stores one copy per video, and serves readers that copy (ADR-0014).</text>
+
+  <g transform="translate(0,84)">
   <text class="t-subhead" x="816" y="574">PERSISTENCE</text>
 
   <rect class="inner-accent" x="816" y="584" width="247" height="72" rx="6"/>
@@ -228,6 +245,8 @@
   <text class="t-name" x="828" y="688">Session model</text>
   <text class="t-body" x="828" y="707">Access JWT (2 h) plus a rotating refresh token (30 days), both in httpOnly cookies (ADR-0009).</text>
   <text class="t-body" x="828" y="723">AuthGuard reloads the account on every request, so a ban or deletion applies at once (ADR-0003).</text>
+
+  </g>
 
   <!-- API -> DB -->
   <path class="flow" d="M1340,432 L1458,432"/>
@@ -251,8 +270,8 @@
   <text class="t-subhead" x="1476" y="346">PRISMA MODELS</text>
   <text class="t-model mono" x="1476" y="368">User · RefreshToken</text>
   <text class="t-model mono" x="1476" y="388">Note · NoteAccess</text>
-  <text class="t-model mono" x="1476" y="408">NoteType</text>
-  <text class="t-model mono" x="1476" y="428">NoteTypeTemplate</text>
+  <text class="t-model mono" x="1476" y="408">NoteType · NoteTypeTemplate</text>
+  <text class="t-model mono" x="1476" y="428">VideoPreview</text>
   <text class="t-model mono" x="1476" y="448">Tag · NoteTag</text>
   <text class="t-model mono" x="1476" y="468">Category · NoteCategory</text>
   <text class="t-model mono" x="1476" y="488">Asset · NoteAsset</text>
@@ -266,15 +285,32 @@
   <text class="t-body" x="1476" y="617">dump is a complete backup.</text>
   <text class="t-body" x="1476" y="646">Full schema: <tspan class="t-code mono">docs/erd.svg</tspan></text>
 
+  <!-- ============ External service ============ -->
+  <g class="card-shadow">
+    <rect class="card-bg" x="1460" y="712" width="180" height="122" rx="10"/>
+  </g>
+  <path class="ext-head" d="M1460,722 a10,10 0 0 1 10,-10 h160 a10,10 0 0 1 10,10 v28 h-180 z"/>
+  <text class="t-head" x="1476" y="730">YouTube</text>
+  <text class="t-db-sub mono" x="1476" y="744" style="fill:#e6e0d8">external service</text>
+  <text class="t-body" x="1476" y="770">Asked only by the API, while</text>
+  <text class="t-body" x="1476" y="785">an author edits (ADR-0014).</text>
+  <text class="t-body" x="1476" y="805">Readers reach it only by</text>
+  <text class="t-body" x="1476" y="820">pressing play.</text>
+
+  <path class="flow" d="M1340,598 L1400,598 L1400,773 L1458,773"/>
+  <text class="t-edge" x="1408" y="690">HTTPS: title</text>
+  <text class="t-edge" x="1408" y="704">and thumbnail</text>
+
   <!-- ============ Build- and test-time dependencies ============ -->
+  <g transform="translate(0,84)">
   <path class="dep" d="M580,830 L580,763"/>
   <text class="t-edge-dep" x="590" y="801">imports DTO types</text>
   <path class="dep" d="M880,830 L880,763"/>
   <text class="t-edge-dep" x="890" y="801">imports DTO types</text>
   <path class="dep" d="M1170,830 L1170,763"/>
   <text class="t-edge-dep" x="1180" y="801">boots and tests over HTTP</text>
-  <path class="dep" d="M1570,830 L1570,673"/>
-  <text class="t-edge-dep" x="1562" y="801" text-anchor="end">own notes_test database</text>
+  <path class="dep" d="M1660,830 L1660,589"/>
+  <text class="t-edge-dep" x="1652" y="801" text-anchor="end">own notes_test database</text>
 
   <!-- Key decisions -->
   <g class="card-shadow">
@@ -282,14 +318,15 @@
   </g>
   <path class="panel-head" d="M40,840 a10,10 0 0 1 10,-10 h380 a10,10 0 0 1 10,10 v26 h-400 z"/>
   <text class="t-panel-title" x="56" y="853">Key decisions — adr/</text>
-  <text class="t-panel-body" x="56" y="888"><tspan class="t-code mono">0001</tspan>  API and SPA in one pnpm workspace</text>
-  <text class="t-panel-body" x="56" y="911"><tspan class="t-code mono">0003</tspan>  Account revalidated on every request</text>
-  <text class="t-panel-body" x="56" y="934"><tspan class="t-code mono">0004</tspan>  Soft delete is the only removal</text>
-  <text class="t-panel-body" x="56" y="957"><tspan class="t-code mono">0005</tspan>  Publication is a moderated state machine</text>
-  <text class="t-panel-body" x="56" y="980"><tspan class="t-code mono">0006</tspan>  Markdown sanitized, raw HTML never enabled</text>
-  <text class="t-panel-body" x="56" y="1003"><tspan class="t-code mono">0009</tspan>  Access JWT with rotating refresh token</text>
-  <text class="t-panel-body" x="56" y="1026"><tspan class="t-code mono">0012</tspan>  Media bytes in PostgreSQL behind a port</text>
-  <text class="t-panel-body" x="56" y="1049"><tspan class="t-code mono">0013</tspan>  Asset read access follows the notes using it</text>
+  <text class="t-panel-body" x="56" y="886"><tspan class="t-code mono">0001</tspan>  API and SPA in one pnpm workspace</text>
+  <text class="t-panel-body" x="56" y="906"><tspan class="t-code mono">0003</tspan>  Account revalidated on every request</text>
+  <text class="t-panel-body" x="56" y="926"><tspan class="t-code mono">0004</tspan>  Soft delete is the only removal</text>
+  <text class="t-panel-body" x="56" y="946"><tspan class="t-code mono">0005</tspan>  Publication is a moderated state machine</text>
+  <text class="t-panel-body" x="56" y="966"><tspan class="t-code mono">0006</tspan>  Markdown sanitized, raw HTML never enabled</text>
+  <text class="t-panel-body" x="56" y="986"><tspan class="t-code mono">0009</tspan>  Access JWT with rotating refresh token</text>
+  <text class="t-panel-body" x="56" y="1006"><tspan class="t-code mono">0012</tspan>  Media bytes in PostgreSQL behind a port</text>
+  <text class="t-panel-body" x="56" y="1026"><tspan class="t-code mono">0013</tspan>  Asset read access follows the notes using it</text>
+  <text class="t-panel-body" x="56" y="1046"><tspan class="t-code mono">0014</tspan>  Third-party previews fetched by the API only</text>
 
   <!-- Shared package -->
   <g class="card-shadow">
@@ -330,4 +367,5 @@
   <rect class="inner-dashed" x="500" y="1099" width="26" height="18" rx="4"/>
   <text class="t-footer" x="536" y="1112">development-only process</text>
   <text class="t-footer" x="1680" y="1112" text-anchor="end">Ports are the .env.example defaults · sources: apps/, packages/, docker-compose.yml, adr/</text>
+</g>
 </svg>
