@@ -6,7 +6,7 @@
 
 **Reason**: Its scenario "A visitor reading a published note is told the owner's asset is not available" states the opposite of the new behaviour: readers of a published **Note** now see and hear its **Owner**'s **Assets**.
 
-**Migration**: Replaced by `Show Media In Note`, which keeps the other nine scenarios unchanged, turns that one around, and adds the case of an **Asset** a **Note** cannot share.
+**Migration**: Replaced by `Show Media In Note`, which turns that one around, adds the case of an **Asset** a **Note** cannot share, and in the deleted-**Asset** scenario deletes the **Asset** before the **Note** embeds it, because an **Asset** in use can no longer be deleted. The other eight scenarios are unchanged.
 
 ## ADDED Requirements
 
@@ -108,8 +108,8 @@ And the note shows no player
 ```gherkin
 Given Priya holds an account
 And Priya's asset library holds the sample file "clip.mp3"
-And Priya owns a note titled "Nine" embedding her asset "clip.mp3" with the label "jiu"
 And Priya deletes her asset "clip.mp3"
+And Priya owns a note titled "Nine" embedding her asset "clip.mp3" with the label "jiu"
 When Priya opens her note "Nine"
 Then the note says the media labelled "jiu" is not available
 When Priya restores her asset "clip.mp3"

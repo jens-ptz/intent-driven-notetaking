@@ -81,9 +81,9 @@ Constraints set with the requester: visibility is derived from the **Notes**, ne
 
 ### 1. Usage is recorded in a table, rewritten whenever a Note is saved
 
-`note_assets (note_id, asset_id)`, primary key on both, foreign keys to `notes` and `assets` with cascade on hard deletes. When a **Note** is created or its text or abstract is updated, the service extracts every address of the form `/api/v1/assets/<uuid>/content` from the image forms in both fields, keeps those whose **Asset** is live and owned by the **Note**'s **Owner**, and replaces the **Note**'s rows in the same transaction. Ownership transfer rewrites the rows for the new **Owner**, which drops the former owner's **Assets**. Soft-deleting a **Note** leaves its rows; every reader of the table joins live **Notes** only (ADR-0004).
+`note_assets (note_id, asset_id)`, primary key on both, foreign keys to `notes` and `assets` with cascade on hard deletes. When a **Note** is created or its text or abstract is updated, the repository extracts every address of the form `/api/v1/assets/<uuid>/content` that appears in either field, keeps those whose **Asset** is owned by the **Note**'s **Owner**, and replaces the **Note**'s rows in the same transaction. Any occurrence of the address counts, not only inside the image form: it is the owner's own file in the owner's own **Note** either way, and it spares the server a markdown parser. A deleted **Asset** is recorded too; it is unreadable while deleted (decision 2) and in use again the moment it is restored, without the **Note** having to be saved. Ownership transfer rewrites the rows for the new **Owner**, which drops the former owner's **Assets**. Soft-deleting a **Note** leaves its rows; every reader of the table joins live **Notes** only (ADR-0004).
 
-The extraction uses the same pattern as the web client's classification (`apps/web/src/lib/note-media.ts`); it moves to `packages/shared` so both sides agree on what counts as an embedded **Asset**. Absolute addresses are not recognised: an embedded **Asset** is always written root-relative, as the library's "Copy embed code" produces it.
+The extraction lives in `packages/shared` and is used by the API. The web client keeps its own copy of the pattern in `apps/web/src/lib/note-media.ts`, as it does for every runtime constant of the shared package; the two are stated to mirror each other. Absolute addresses are not recognised: an embedded **Asset** is always written root-relative, as the library's "Copy embed code" produces it.
 
 Existing **Notes** are filled in once by a start-up step that is idempotent (it rewrites the rows of **Notes** that have none and whose text mentions `/api/v1/assets/`), so the migration itself stays plain SQL.
 
@@ -103,7 +103,7 @@ A reader who is not the owner receives from the description endpoint only `id`, 
 
 ### 3. The session guard gains an optional mode
 
-A new decorator marks the two **Asset** read routes as "session optional". The guard then behaves as for a protected route when a valid session cookie is present (the account is revalidated, a banned account is refused, as ADR-0003 requires), and lets the request through anonymously when there is no cookie or it is no longer valid.
+A new decorator marks the two **Asset** read routes as "session optional". The guard then behaves as for a protected route when a valid session cookie is present (the account is revalidated, as ADR-0003 requires), and lets the request through as a visitor's when there is no cookie, it is no longer valid, or the account is banned. A banned account thus keeps reading what the public may read and nothing more.
 
 Consequence for the web client: an owner whose session has just expired would be treated as a visitor and see the notice for media of their private **Notes**. The media lookup therefore renews the session once and asks again when the first answer is "not found" and the page knows a signed-in user. Visitors never trigger a renewal.
 
@@ -131,7 +131,7 @@ Alternatives considered: an EXIF library (a dependency for reading two tags); st
 
 ### 7. The location guard sits where a Note becomes or stays public
 
-`requestPublication` refuses with `422` and the code `NOTE_ASSET_HAS_LOCATION` when the **Note**'s usage rows include an **Asset** with `has_location`, listing the **Asset** names. The same check runs when a pending or published **Note** is saved, on the usage the save would produce, and refuses the save. A private **Note** is never checked. Only the **Owner**'s **Assets** can be in the usage rows, so the names disclosed are the owner's own.
+Publication requests refuse with `422` and the code `NOTE_ASSET_HAS_LOCATION` when the **Note**'s usage rows include an **Asset** with `has_location`, listing the **Asset** names. The same check runs when a pending or published **Note** is saved, on the usage the save would produce, and refuses the save. A private **Note** is never checked. Only the **Owner**'s **Assets** can be in the usage rows, so the names disclosed are the owner's own.
 
 ### 8. Library and editor additions in the web client
 
@@ -139,6 +139,7 @@ Alternatives considered: an EXIF library (a dependency for reading two tags); st
 - Each library entry shows "Used in N notes" when N is at least 1 and a "Location" mark when `hasLocation` is true.
 - A refused deletion and a refused **Publication Request** are shown in the page with the names the API returned.
 - `NoteMedia` treats the reduced description (no deletion time) as readable, and applies the renewal of decision 3.
+- The **Moderation Queue** listed only titles and owners, so an **Administrator** could not read a **Note** before deciding. Each entry's title now opens the **Note**'s abstract and text inside the queue, rendered like anywhere else; its media loads through the same rule as for any reader.
 
 ## Risks / Trade-offs
 
