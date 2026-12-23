@@ -144,11 +144,11 @@ Then she is redirected to the sign-in page
 
 ### Requirement: Manage Notes - A Registered User works with their own Notes in the browser
 
-The note list SHALL show only the signed-in **Registered User**'s **Notes** in the shared **List** /
-**Cards** layout with a **Note Type** filter dropdown and view switcher, showing title, **Publication
-State**, **Note Type**, updated date, abstract or ≤ 140-char snippet, and linked **Tags**. Clicking a
-card or title SHALL open `/notes/:id` in view mode. A bottom-right `⋮` action menu SHALL offer **Edit**,
-**Request publication** (when private), **Withdraw** (when published), and **Delete**.
+The note list SHALL show only the **Registered User**'s **Notes** in the shared **List** / **Cards**
+layout with a **Note Type** filter and view switcher, showing title, **Publication State**, **Note
+Type**, updated date, abstract or ≤ 140-char snippet, and linked **Tags**. Clicking a card or title
+SHALL open `/notes/:id` in view mode. A `⋮` menu in the card header, right of the badges, SHALL offer
+**Edit**, **Request publication** (when private), **Withdraw** (when published), and **Delete**.
 
 #### Scenario: The note list shows publication state
 
@@ -209,13 +209,25 @@ When Priya chooses "Withdraw" from the action menu of "Rust notes"
 Then "Rust notes" is shown as private
 ```
 
+#### Scenario: The action menu button of a note card sits in its header, right of the badges
+
+```gherkin
+Given Priya owns a private note titled "Draft essay"
+When Priya opens her note list
+Then the action menu button of "Draft essay" is in the card header to the right of its badges
+And the footer of "Draft essay" holds no action menu button
+When Priya switches her note list to the cards view
+Then the action menu button of "Draft essay" is in the card header to the right of its badges
+```
+
 ### Requirement: View Owned Note - An Owner reads a Note in view mode and invokes its actions
 
 The `/notes/:id` route SHALL require a session and show the **Owner**'s **Note** in a read-only card:
-title, **Publication State**, **Note Type**, updated date, rejection reason (if any), optional sanitized
-abstract, sanitized markdown body, and linked **Tags** (plus **Categories** when enabled). Its `⋮` menu
-SHALL offer **Edit**, **Duplicate** (creating a private `"<title> copy"` ≤ 200 chars and opening its
-editor), **Request publication**, **Withdraw**, and **Delete**.
+title, **Publication State**, **Note Type**, updated date, any rejection reason, optional sanitized
+abstract, sanitized markdown body, and linked **Tags** (plus **Categories** when enabled). Its `⋮`
+menu, in the header right of the badges, SHALL offer **Edit**, **Duplicate** (a private
+`"<title> copy"` ≤ 200 chars, opened in the editor), **Request publication**, **Withdraw**, and
+**Delete**.
 
 #### Scenario: An owner reads their note in view mode
 
@@ -245,6 +257,24 @@ When Priya opens the owner note detail page for "Temporary draft"
 And Priya chooses "Delete" from the detail action menu
 Then her note list is shown
 And "Temporary draft" is no longer listed
+```
+
+#### Scenario: The action menu button of a note page sits in its header, right of the badges
+
+```gherkin
+Given Priya owns a private note titled "Draft essay"
+When Priya opens her note "Draft essay"
+Then the detail action menu button is in the header to the right of the badges
+And the note page shows no footer
+```
+
+#### Scenario: The header keeps the action menu button on a narrow viewport
+
+```gherkin
+Given Priya owns a private note titled "A rather long title for a narrow phone screen"
+When Priya opens her note "A rather long title for a narrow phone screen" on a 320 pixel wide viewport
+Then the detail action menu button is in the header to the right of the badges
+And the page does not scroll horizontally
 ```
 
 ### Requirement: Edit Note - The editor writes markdown, Tags and Publication Requests
