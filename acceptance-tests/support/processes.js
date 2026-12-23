@@ -101,3 +101,33 @@ export async function stopAll() {
   }
   await delay(200);
 }
+
+/**
+ * Flushes database connections the API still holds from before a restart.
+ *
+ * When a scenario stops the database, the API's pooled connections die with
+ * it, and each dead one fails exactly one later query ("Server has closed the
+ * connection") before it is replaced. Left alone, that single 500 lands on
+ * whichever unrelated scenario runs next. Sending batches of concurrent
+ * database-backed requests until two batches in a row succeed uses up every
+ * dead connection here instead.
+ */
+export async function flushStaleApiConnections() {
+  const batchSize = 40;
+  const deadline = Date.now() + 30_000;
+  let cleanBatches = 0;
+  while (cleanBatches < 2) {
+    const statuses = await Promise.all(
+      Array.from({ length: batchSize }, () =>
+        fetch(`${API_BASE_URL}/public/note-types`).then(
+          (response) => response.status,
+          () => 0,
+        ),
+      ),
+    );
+    cleanBatches = statuses.every((status) => status === 200) ? cleanBatches + 1 : 0;
+    if (cleanBatches < 2 && Date.now() > deadline) {
+      throw new Error('The API never recovered its database connections after the restart');
+    }
+  }
+}

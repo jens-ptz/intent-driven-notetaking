@@ -9,7 +9,7 @@ import {
   resetToSeededState,
   startDatabase,
 } from './database.js';
-import { exec, startApi, startWeb, stopAll } from './processes.js';
+import { exec, flushStaleApiConnections, startApi, startWeb, stopAll } from './processes.js';
 
 // Booting the database, building the API and launching a browser all happen
 // inside the suite, so one command runs everything from nothing.
@@ -65,6 +65,7 @@ After(async function () {
   // scenario's reset finds something to reset.
   if (this.databaseStopped) {
     await startDatabase();
+    await flushStaleApiConnections();
     this.databaseStopped = false;
   }
   await closeScenarioBrowser(this);
