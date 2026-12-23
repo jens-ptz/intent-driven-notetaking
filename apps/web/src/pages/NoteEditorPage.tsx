@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   useBlocker,
   useLocation,
@@ -12,6 +11,7 @@ import type { NoteView } from '@notes/shared';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryDropdownPicker } from '@/components/CategoryDropdownPicker';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
@@ -94,6 +94,10 @@ export function NoteEditorPage(): JSX.Element {
   const queryClient = useQueryClient();
   // Set just before the editor navigates on its own behalf; see the guard below.
   const allowNavigationRef = useRef(false);
+  // Set while a save was started by "Save and view".
+  const viewAfterSaveRef = useRef(false);
+  const [confirmingView, setConfirmingView] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const { data } = useQuery({
     queryKey: ['note', noteId],
@@ -250,7 +254,6 @@ export function NoteEditorPage(): JSX.Element {
   const [error, setError] = useState<string | undefined>();
   // Refs sit on plain wrapper elements: the shared Button does not forward refs.
   const backWrapRef = useRef<HTMLDivElement>(null);
-  const discardDialogRef = useRef<HTMLDivElement>(null);
 
   function focusBackButton(): void {
     backWrapRef.current?.querySelector('button')?.focus();
@@ -326,8 +329,6 @@ export function NoteEditorPage(): JSX.Element {
     blocker.reset?.();
     focusBackButton();
   }
-  const keepEditingRef = useRef(keepEditing);
-  keepEditingRef.current = keepEditing;
 
   function discardAndLeave(): void {
     blocker.proceed?.();
@@ -351,28 +352,6 @@ export function NoteEditorPage(): JSX.Element {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isDirty]);
 
-  // While the discard prompt is open: focus starts on the safe choice, Escape
-  // keeps editing, and Tab stays within the prompt's two buttons.
-  useEffect(() => {
-    if (!confirmingDiscard) return;
-    const buttons = Array.from(discardDialogRef.current?.querySelectorAll('button') ?? []);
-    buttons[0]?.focus();
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        keepEditingRef.current();
-      } else if (event.key === 'Tab' && buttons.length > 0) {
-        event.preventDefault();
-        const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        const step = event.shiftKey ? -1 : 1;
-        buttons[(current + step + buttons.length) % buttons.length]?.focus();
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [confirmingDiscard]);
 
   function toggleCategory(categoryId: number): void {
     setSelectedCategoryIds((prev) =>
@@ -419,13 +398,37 @@ export function NoteEditorPage(): JSX.Element {
       setSelectedCategoryIds(saved.categories.map((category) => category.id));
       queryClient.setQueryData(['note', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
+      if (viewAfterSaveRef.current) {
+        // "Save and view": straight to the display page, also for a note this
+        // save created, instead of to its editor.
+        viewAfterSaveRef.current = false;
+        allowNavigationRef.current = true;
+        navigate(noteDetailPath('private', saved, selectedTags));
+        return;
+      }
       if (isNew || idSlug !== formatNoteSlug(saved)) {
         allowNavigationRef.current = true;
         navigate(noteEditPath(saved, selectedTags), { replace: true });
       }
     },
+    onError: (caught: unknown) => {
+      viewAfterSaveRef.current = false;
+      setError(caught instanceof Error ? caught.message : 'Could not save');
+    },
+  });
+
+  // Deleting from the editor: the same deletion as from the note page. The
+  // leave guard is told to stand aside, since the question was already asked.
+  const remove = useMutation({
+    mutationFn: () => api.deleteNote(noteId!),
+    onSuccess: async () => {
+      allowNavigationRef.current = true;
+      queryClient.removeQueries({ queryKey: ['note', noteId] });
+      await queryClient.invalidateQueries();
+      navigate(notesListPath('private', selectedTags));
+    },
     onError: (caught: unknown) =>
-      setError(caught instanceof Error ? caught.message : 'Could not save'),
+      setError(caught instanceof Error ? caught.message : 'Could not delete the note'),
   });
 
   const requestPublication = useMutation({
@@ -456,6 +459,24 @@ export function NoteEditorPage(): JSX.Element {
 
   const charsLeft = ABSTRACT_MAX_LENGTH - abstract.length;
   const canSave = isDirty && !save.isPending && (!isNew || title.trim().length > 0);
+  // Viewing shows the saved note: with unsaved changes it must be savable.
+  const canView = isDirty ? canSave : !isNew;
+  const canDelete = !isNew && Boolean(data?.myRights?.includes('DELETE'));
+
+  function view(): void {
+    if (isDirty) {
+      setConfirmingView(true);
+    } else if (data) {
+      navigate(noteDetailPath('private', data, selectedTags));
+    }
+  }
+
+  function saveAndView(): void {
+    setConfirmingView(false);
+    viewAfterSaveRef.current = true;
+    save.mutate();
+  }
+
 
   return (
     <section data-testid="note-editor" data-dirty={isDirty ? 'true' : 'false'} className="space-y-6">
@@ -473,53 +494,48 @@ export function NoteEditorPage(): JSX.Element {
         </Button>
       </div>
 
-      {/* Portalled to the body so the backdrop also covers the header and sidebar. */}
-      {confirmingDiscard
-        ? createPortal(
-            <div
-              data-testid="editor-discard-backdrop"
-              onClick={keepEditing}
-              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
-            >
-              <div
-                ref={discardDialogRef}
-                role="alertdialog"
-                aria-modal="true"
-                aria-labelledby="editor-discard-title"
-                aria-describedby="editor-discard-description"
-                data-testid="editor-discard-dialog"
-                onClick={(event) => event.stopPropagation()}
-                className="w-full max-w-sm rounded-lg border bg-popover p-5 text-popover-foreground shadow-lg"
-              >
-                <h2 id="editor-discard-title" className="text-base font-semibold">
-                  Discard changes?
-                </h2>
-                <p id="editor-discard-description" className="mt-1.5 text-sm text-muted-foreground">
-                  Your unsaved changes to this note will be lost.
-                </p>
-                <div className="mt-5 flex flex-wrap justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    data-testid="editor-discard-cancel"
-                    onClick={keepEditing}
-                  >
-                    Keep editing
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    data-testid="editor-discard-confirm"
-                    onClick={discardAndLeave}
-                  >
-                    Discard changes
-                  </Button>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      {confirmingDiscard ? (
+        <ConfirmDialog
+          testId="editor-discard"
+          title="Discard changes?"
+          description="Your unsaved changes to this note will be lost."
+          cancelLabel="Keep editing"
+          confirmLabel="Discard changes"
+          destructive
+          onCancel={keepEditing}
+          onConfirm={discardAndLeave}
+        />
+      ) : null}
+      {confirmingView ? (
+        <ConfirmDialog
+          testId="editor-view"
+          title="Save changes?"
+          description="The note is shown as it was last saved. Save your changes to see them."
+          cancelLabel="Keep editing"
+          confirmLabel="Save and view"
+          onCancel={() => setConfirmingView(false)}
+          onConfirm={saveAndView}
+        />
+      ) : null}
+      {confirmingDelete && data ? (
+        <ConfirmDialog
+          testId="editor-delete"
+          title={`Delete "${data.title}"?`}
+          description={
+            isDirty
+              ? 'The note will be deleted, and your unsaved changes will be lost with it.'
+              : 'The note will be deleted.'
+          }
+          cancelLabel="Keep note"
+          confirmLabel="Delete note"
+          destructive
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            remove.mutate();
+          }}
+        />
+      ) : null}
 
       <PageHeader
         title={isNew ? 'New note' : 'Edit note'}
@@ -759,6 +775,15 @@ export function NoteEditorPage(): JSX.Element {
           >
             {save.isPending ? 'Saving...' : 'Save'}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="editor-view"
+            disabled={!canView}
+            onClick={view}
+          >
+            View
+          </Button>
           {!isNew && data?.publicationState === 'PRIVATE' ? (
             <Button
               type="button"
@@ -773,8 +798,28 @@ export function NoteEditorPage(): JSX.Element {
             </Button>
           ) : null}
           {isDirty ? (
-            <span className="ml-auto text-xs text-muted-foreground">You have unsaved changes</span>
+            <span className="text-xs text-muted-foreground">You have unsaved changes</span>
           ) : null}
+          {/* The two that lose something sit apart from the two that keep it. */}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" data-testid="editor-cancel" onClick={goBack}>
+              Cancel
+            </Button>
+            {canDelete ? (
+              <Button
+                type="button"
+                variant="destructive"
+                data-testid="editor-delete"
+                disabled={remove.isPending}
+                onClick={() => {
+                  setError(undefined);
+                  setConfirmingDelete(true);
+                }}
+              >
+                Delete
+              </Button>
+            ) : null}
+          </div>
         </CardFooter>
       </Card>
 

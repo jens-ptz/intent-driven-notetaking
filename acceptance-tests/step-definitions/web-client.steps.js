@@ -2968,3 +2968,135 @@ Then(
     assert.match((await notice.textContent()) ?? '', /loads this video from YouTube/);
   },
 );
+
+// --- the editor's command bar -----------------------------------------------
+
+const EDITOR_COMMANDS = { Cancel: 'editor-cancel', Delete: 'editor-delete', View: 'editor-view' };
+
+function editorCommand(world, label) {
+  const testId = EDITOR_COMMANDS[label];
+  assert.ok(testId, `unknown editor command "${label}"`);
+  return world.page.getByTestId(testId);
+}
+
+Given('{word} owns a note titled {string} tagged {string}', async function (person, title, tag) {
+  await createNote(this, person, title, { tags: [tag] });
+});
+
+When('{word} opens the editor for {string}', async function (person, title) {
+  await signInBrowser(this, person);
+  const { editor } = await browserPages(this);
+  await editor.openById(noteId(this, title));
+});
+
+When('{word} opens the editor for {string} from the note list', async function (_person, title) {
+  const { noteList } = await browserPages(this);
+  // The address changes a moment before the list re-renders with the tag
+  // selection; the list's own heading tells when it has caught up.
+  await this.page.waitForFunction(() => {
+    const tags = (new URLSearchParams(window.location.search).get('tags') ?? '')
+      .split(',')
+      .filter(Boolean);
+    return tags.every((tag) => document.title.includes(`#${tag}`));
+  });
+  await noteList.openEditor(title);
+});
+
+When('{word} chooses {string} in the editor command bar', async function (_person, label) {
+  await editorCommand(this, label).click();
+});
+
+Then('the editor command bar offers {string}', async function (label) {
+  await editorCommand(this, label).waitFor();
+});
+
+Then('the editor command bar offers no {string}', async function (label) {
+  await this.page.getByTestId('editor-save').waitFor();
+  assert.equal(await editorCommand(this, label).count(), 0);
+});
+
+Then('the editor command bar does not allow {string}', async function (label) {
+  const button = editorCommand(this, label);
+  await button.waitFor();
+  assert.equal(await button.isDisabled(), true);
+});
+
+Then('the editor asks whether to discard the changes', async function () {
+  await this.page.getByTestId('editor-discard-dialog').waitFor();
+});
+
+When('{word} discards the changes', async function (_person) {
+  await this.page.getByTestId('editor-discard-confirm').click();
+});
+
+When('{word} keeps editing', async function (_person) {
+  await this.page.getByTestId('editor-discard-cancel').click();
+  await this.page.getByTestId('editor-discard-dialog').waitFor({ state: 'detached' });
+});
+
+Then('the editor asks whether to delete {string}', async function (title) {
+  const dialog = this.page.getByTestId('editor-delete-dialog');
+  await dialog.waitFor();
+  assert.ok(((await dialog.textContent()) ?? '').includes(title));
+});
+
+Then('the question says that unsaved changes will be lost', async function () {
+  const text = (await this.page.getByTestId('editor-delete-dialog').textContent()) ?? '';
+  assert.match(text, /unsaved changes/i);
+});
+
+When('{word} confirms the deletion', async function (_person) {
+  await this.page.getByTestId('editor-delete-confirm').click();
+});
+
+When('{word} declines the deletion', async function (_person) {
+  await this.page.getByTestId('editor-delete-cancel').click();
+  await this.page.getByTestId('editor-delete-dialog').waitFor({ state: 'detached' });
+});
+
+Then('the editor asks whether to save the changes', async function () {
+  await this.page.getByTestId('editor-view-dialog').waitFor();
+});
+
+When('{word} saves and views', async function (_person) {
+  await this.page.getByTestId('editor-view-confirm').click();
+});
+
+When('{word} keeps editing instead of viewing', async function (_person) {
+  await this.page.getByTestId('editor-view-cancel').click();
+  await this.page.getByTestId('editor-view-dialog').waitFor({ state: 'detached' });
+});
+
+Then('the note page for {string} is shown', async function (title) {
+  const page = this.page.getByTestId('owner-note');
+  await page.waitFor();
+  assert.equal(((await page.getByTestId('note-title').textContent()) ?? '').trim(), title);
+});
+
+Then('the note page shows the text {string}', async function (text) {
+  const body = this.page.locator('[data-testid="owner-note"] [data-testid="markdown"]').last();
+  await body.waitFor();
+  assert.equal(((await body.textContent()) ?? '').trim(), text);
+});
+
+Then('her note list for the tag {string} is shown', async function (tag) {
+  await this.page.getByTestId('note-list').waitFor();
+  await this.page.waitForFunction(() => window.location.pathname === '/notes');
+  const address = new URL(this.page.url());
+  assert.ok(
+    decodeURIComponent(address.search + address.pathname).includes(tag),
+    `the list is not filtered by "${tag}": ${address.href}`,
+  );
+});
+
+Then('{word} still owns a note titled {string}', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { body } = await this.get(person, '/notes?limit=100');
+  const titles = (body.items ?? []).map((note) => note.title);
+  assert.ok(titles.includes(title), `"${title}" is gone: ${JSON.stringify(titles)}`);
+});
+
+Then('her note list shows {string}', async function (title) {
+  const { noteList } = await browserPages(this);
+  await noteList.row(title).waitFor();
+});
