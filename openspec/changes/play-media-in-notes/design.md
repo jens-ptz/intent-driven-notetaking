@@ -92,7 +92,7 @@ Outside audio and video are rendered with `preload="none"`, so the browser reque
 
 ### 6. Card abstracts opt out of players
 
-`Markdown` takes a `media` setting, `players` by default and `label` for the abstract on note cards. With `label`, audio and video are rendered as their label text and no request is made; pictures are unchanged. A card is one large link, and controls inside a link cannot be operated reliably.
+`Markdown` takes a `media` setting, `players` by default and `label` for the abstract on note cards. With `label`, audio and video are rendered as their label text and pictures are unchanged. A file on another site causes no request. An **Asset** is still looked up as in decision 3, because without its kind a library picture could not be told from library audio; the notice applies as everywhere else. A card is one large link, and controls inside a link cannot be operated reliably.
 
 ## Risks / Trade-offs
 
