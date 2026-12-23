@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { api } from '@/api/client';
 import { classifyNoteMedia } from '@/lib/note-media';
 import { useSession } from '@/session';
@@ -146,6 +147,94 @@ function AssetMedia({
   );
 }
 
+/**
+ * A YouTube video. Nothing is asked of YouTube until the reader presses play:
+ * until then this is a block of our own with the label and a link. The player
+ * that replaces it comes from YouTube's privacy-enhanced address and is built
+ * from the recognised video id alone, in a frame that may play a video and
+ * nothing else (it cannot navigate this page).
+ */
+function YouTubeEmbed({
+  id,
+  upright,
+  startSeconds,
+  label,
+}: {
+  id: string;
+  upright: boolean;
+  startSeconds: number | null;
+  label: string;
+}): JSX.Element {
+  const [started, setStarted] = useState(false);
+  const watchUrl = upright
+    ? `https://www.youtube.com/shorts/${id}`
+    : `https://www.youtube.com/watch?v=${id}`;
+  const playerUrl = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1${
+    startSeconds === null ? '' : `&start=${startSeconds}`
+  }`;
+  // The video's own shape from the start, so the text does not jump when the
+  // player arrives. A short is upright and kept narrow.
+  const shape = upright ? 'aspect-[9/16] w-full max-w-64' : 'aspect-video w-full max-w-2xl';
+
+  return (
+    <span
+      data-testid="note-media"
+      data-media-kind="youtube"
+      data-media-label={label}
+      data-video-id={id}
+      data-started={started ? 'true' : 'false'}
+      className={PLAYER_WRAPPER}
+    >
+      <span
+        data-testid="youtube-frame"
+        className={`relative block overflow-hidden rounded-md border bg-muted ${shape}`}
+      >
+        {started ? (
+          <iframe
+            src={playerUrl}
+            title={label || 'YouTube video'}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+            referrerPolicy="strict-origin-when-cross-origin"
+            loading="lazy"
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        ) : (
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
+            <button
+              type="button"
+              data-testid="youtube-play"
+              aria-label={label ? `Play "${label}" from YouTube` : 'Play video from YouTube'}
+              onClick={() => setStarted(true)}
+              className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-0.5 size-6 fill-current">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+            <span className="text-xs text-muted-foreground">
+              Playing loads this video from YouTube.
+            </span>
+          </span>
+        )}
+      </span>
+      <span className={CAPTION}>
+        {label ? `${label} · ` : ''}
+        <a
+          href={watchUrl}
+          data-testid="youtube-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-4"
+        >
+          Open on YouTube
+        </a>
+      </span>
+    </span>
+  );
+}
+
 /** What one image form in a Note becomes: a picture, a player, or a notice. */
 export function NoteMedia({ src, label, title, mode }: NoteMediaProps): JSX.Element | null {
   if (!src) {
@@ -154,6 +243,21 @@ export function NoteMedia({ src, label, title, mode }: NoteMediaProps): JSX.Elem
   const target = classifyNoteMedia(src, window.location.origin);
   if (target.type === 'asset') {
     return <AssetMedia id={target.id} src={src} label={label} title={title} mode={mode} />;
+  }
+  if (target.type === 'youtube') {
+    // Where a Note is only summarised there is no room for a player.
+    return mode === 'label' ? (
+      <span data-testid="note-media" data-media-kind="label" data-media-label={label}>
+        {label}
+      </span>
+    ) : (
+      <YouTubeEmbed
+        id={target.id}
+        upright={target.upright}
+        startSeconds={target.startSeconds}
+        label={label}
+      />
+    );
   }
   // A file on another site: nothing is requested from it until the reader
   // presses play. Pictures keep loading at once, as before.

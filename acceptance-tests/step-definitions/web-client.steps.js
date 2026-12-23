@@ -2423,6 +2423,21 @@ function recordRequests(world) {
   if (!world.recordingRequests) {
     world.recordingRequests = true;
     world.page.on('request', (request) => world.requestedUrls.push(request.url()));
+    // The suite never contacts YouTube: whatever the page asks of it is
+    // recorded above and answered here with an empty page.
+    world.context.route(isYouTubeAddress, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title></title>' }),
+    );
+  }
+}
+
+const YOUTUBE_HOSTS = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|ytimg\.com)$/;
+
+function isYouTubeAddress(address) {
+  try {
+    return YOUTUBE_HOSTS.test(new URL(String(address)).hostname);
+  } catch {
+    return false;
   }
 }
 
@@ -2765,3 +2780,100 @@ When(
     await noteDetail.openById(noteId(this, title));
   },
 );
+
+// --- YouTube videos in notes ------------------------------------------------
+
+function youTubeMedia(scope, label, started) {
+  return scope.locator(
+    `[data-testid="note-media"][data-media-kind="youtube"][data-media-label="${label}"][data-started="${started}"]`,
+  );
+}
+
+Then('the note shows a YouTube placeholder labelled {string}', async function (label) {
+  const placeholder = youTubeMedia(this.mediaScope, label, 'false');
+  await placeholder.waitFor();
+  assert.equal(await placeholder.locator('iframe').count(), 0);
+  await placeholder.getByTestId('youtube-play').waitFor();
+  this.lastPlaceholder = placeholder;
+});
+
+Then('the note shows no YouTube placeholder', async function () {
+  await mediaSettled(this.mediaScope);
+  assert.equal(
+    await this.mediaScope.locator('[data-testid="note-media"][data-media-kind="youtube"]').count(),
+    0,
+  );
+});
+
+Then('the placeholder links to {string}', async function (address) {
+  const link = this.lastPlaceholder.getByTestId('youtube-link');
+  assert.equal(await link.getAttribute('href'), address);
+});
+
+Then('the note shows no picture labelled {string}', async function (label) {
+  assert.equal(await noteMedia(this.mediaScope, 'image', label).count(), 0);
+});
+
+Then('the browser has requested nothing from YouTube', async function () {
+  // Time enough for anything that loads on its own to have started.
+  await this.page.waitForTimeout(500);
+  assert.deepEqual(this.requestedUrls.filter(isYouTubeAddress), []);
+});
+
+When('{word} plays the YouTube video labelled {string}', async function (_person, label) {
+  await youTubeMedia(this.mediaScope, label, 'false').getByTestId('youtube-play').click();
+});
+
+async function playerAddress(world, label) {
+  const frame = youTubeMedia(world.mediaScope, label, 'true').locator('iframe');
+  await frame.waitFor();
+  return new URL(await frame.getAttribute('src'));
+}
+
+Then(
+  'the note shows a YouTube player for the video {string} labelled {string}',
+  async function (videoId, label) {
+    this.lastPlayerAddress = await playerAddress(this, label);
+    assert.equal(this.lastPlayerAddress.pathname, `/embed/${videoId}`);
+    assert.equal(await youTubeMedia(this.mediaScope, label, 'false').count(), 0);
+  },
+);
+
+Then('that player is loaded from {string}', function (host) {
+  assert.equal(this.lastPlayerAddress.protocol, 'https:');
+  assert.equal(this.lastPlayerAddress.hostname, host);
+});
+
+async function placeholderShape(world, label) {
+  const placeholder = youTubeMedia(world.mediaScope, label, 'false');
+  await placeholder.waitFor();
+  return placeholder.getByTestId('youtube-frame').boundingBox();
+}
+
+Then('the YouTube placeholder labelled {string} is taller than wide', async function (label) {
+  const box = await placeholderShape(this, label);
+  assert.ok(box.height > box.width, JSON.stringify(box));
+});
+
+Then('the YouTube placeholder labelled {string} is wider than tall', async function (label) {
+  const box = await placeholderShape(this, label);
+  assert.ok(box.width > box.height, JSON.stringify(box));
+});
+
+Then('the YouTube player labelled {string} starts at second {int}', async function (label, second) {
+  const address = await playerAddress(this, label);
+  assert.equal(address.searchParams.get('start'), String(second));
+});
+
+Then('the preview shows a YouTube placeholder labelled {string}', async function (label) {
+  await this.page.getByTestId('editor-tab-preview').click();
+  await youTubeMedia(this.page.getByTestId('editor-preview'), label, 'false').waitFor();
+});
+
+Then('the card for {string} shows no YouTube placeholder', async function (title) {
+  const { noteList } = await browserPages(this);
+  assert.equal(
+    await noteList.row(title).locator('[data-media-kind="youtube"], iframe').count(),
+    0,
+  );
+});
