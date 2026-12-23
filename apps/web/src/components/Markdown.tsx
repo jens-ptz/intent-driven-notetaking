@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 import type { Universe } from '@/components/Layout';
+import { NoteMedia, type NoteMediaMode } from '@/components/NoteMedia';
 import { notesListPath } from '@/lib/note-url';
 import { parseSelectedTags } from '@/lib/tag-selection';
 
@@ -51,8 +52,18 @@ function resolveInternalRoute(href: string, universe: Universe): string | undefi
  * `rehype-sanitize` runs with its default schema, so author-supplied HTML and
  * scripts can never reach the page (ADR-0006). Sanitization happens here at
  * render time, so the stored note stays exactly what its author typed.
+ *
+ * The image form is the one way to embed media: `NoteMedia` turns it into a
+ * picture, an audio player or a video player. Those elements are produced
+ * here from the sanitized image, never from anything the author wrote as HTML.
  */
-export function Markdown({ children }: { children: string }): JSX.Element {
+export function Markdown({
+  children,
+  media = 'players',
+}: {
+  children: string;
+  media?: NoteMediaMode;
+}): JSX.Element {
   const { pathname } = useLocation();
   const universe: Universe =
     pathname === '/notes' || pathname.startsWith('/notes/') ? 'private' : 'public';
@@ -83,8 +94,11 @@ export function Markdown({ children }: { children: string }): JSX.Element {
           </a>
         );
       },
+      img({ node: _node, src, alt, title }) {
+        return <NoteMedia src={src} label={alt ?? ''} title={title} mode={media} />;
+      },
     }),
-    [universe],
+    [universe, media],
   );
 
   return (

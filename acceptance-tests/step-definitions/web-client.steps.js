@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { randomUUID } from 'node:crypto';
-import { generatedFile, sampleBytes, samplePath } from '../support/assets.js';
+import {
+  findAsset,
+  generatedFile,
+  sampleBytes,
+  samplePath,
+  uploadAsset,
+} from '../support/assets.js';
 import { WEB_BASE_URL } from '../support/config.js';
 import { db } from '../support/database.js';
 import { ADMIN, createNote, ensureSignedIn, noteId, publishNote } from '../support/actors.js';
@@ -2379,4 +2385,194 @@ Then('no script from the asset runs and it makes no request', async function () 
   assert.equal(ran, null, 'a script inside the asset ran');
   const outbound = this.assetRequests.filter((url) => url.includes('via='));
   assert.deepEqual(outbound, [], 'the asset made requests of its own');
+});
+
+// --- media in notes ---------------------------------------------------------
+
+/** The image form an author writes to embed one of her assets. */
+async function assetEmbed(world, person, assetName, label) {
+  const asset = await findAsset(world, person, assetName);
+  return `![${label}](/api/v1/assets/${asset.id}/content)`;
+}
+
+/** One embedded medium inside `scope`, found by the label its author gave it. */
+function noteMedia(scope, kind, label) {
+  return scope.locator(
+    `[data-testid="note-media"][data-media-kind="${kind}"][data-media-label="${label}"]`,
+  );
+}
+
+function players(scope) {
+  return scope.locator(
+    '[data-testid="note-media"][data-media-kind="audio"], [data-testid="note-media"][data-media-kind="video"], audio, video',
+  );
+}
+
+/** Waits until no embedded medium is still deciding what it is. */
+async function mediaSettled(scope) {
+  await scope
+    .locator('[data-testid="note-media"][data-media-kind="pending"]')
+    .first()
+    .waitFor({ state: 'detached' });
+}
+
+/** Records every address the browser asks for from here on. */
+function recordRequests(world) {
+  world.requestedUrls = [];
+  if (!world.recordingRequests) {
+    world.recordingRequests = true;
+    world.page.on('request', (request) => world.requestedUrls.push(request.url()));
+  }
+}
+
+Given("{word}'s asset library holds the sample file {string}", async function (person, name) {
+  const { response, body } = await uploadAsset(this, person, sampleBytes(name), name);
+  assert.equal(response.status, 201, JSON.stringify(body));
+});
+
+Given(
+  '{word} owns a note titled {string} embedding her asset {string} with the label {string}',
+  async function (person, title, assetName, label) {
+    await createNote(this, person, title, {
+      text: await assetEmbed(this, person, assetName, label),
+    });
+  },
+);
+
+Given(
+  '{word} owns a published note titled {string} embedding her asset {string} with the label {string}',
+  async function (person, title, assetName, label) {
+    await createNote(this, person, title, {
+      text: await assetEmbed(this, person, assetName, label),
+    });
+    await publishNote(this, person, title);
+  },
+);
+
+Given('{word} owns a note titled {string} whose text is {string}', async function (person, title, text) {
+  await createNote(this, person, title, { text: unescape(text) });
+});
+
+Given(
+  '{word} owns a note titled {string} whose abstract is {string}',
+  async function (person, title, abstract) {
+    await createNote(this, person, title, { abstract });
+  },
+);
+
+When('{word} opens her note {string}', async function (person, title) {
+  await signInBrowser(this, person);
+  const { noteDetail } = await browserPages(this);
+  recordRequests(this);
+  await noteDetail.openById(noteId(this, title));
+  this.mediaScope = this.page.getByTestId('owner-note');
+  await mediaSettled(this.mediaScope);
+});
+
+When('a visitor opens the published note {string}', async function (title) {
+  const { publicNote } = await browserPages(this);
+  await signOutBrowser(this);
+  recordRequests(this);
+  await publicNote.openById(noteId(this, title));
+  await this.page.getByTestId('note-title').waitFor();
+  this.mediaScope = this.page.locator('main');
+  await mediaSettled(this.mediaScope);
+});
+
+Then('the note shows an audio player labelled {string}', async function (label) {
+  const media = noteMedia(this.mediaScope, 'audio', label);
+  await media.waitFor();
+  assert.equal(await media.locator('audio[controls]').count(), 1);
+  this.lastPlayer = media.locator('audio');
+});
+
+Then('the note shows a video player labelled {string}', async function (label) {
+  const media = noteMedia(this.mediaScope, 'video', label);
+  await media.waitFor();
+  assert.equal(await media.locator('video[controls]').count(), 1);
+  this.lastPlayer = media.locator('video');
+});
+
+Then("that player plays {word}'s asset {string}", async function (person, assetName) {
+  const asset = await findAsset(this, person, assetName);
+  const src = await this.lastPlayer.getAttribute('src');
+  assert.equal(src, `/api/v1/assets/${asset.id}/content`);
+  // The browser really gets the audio: it knows the clip's length.
+  await this.lastPlayer.evaluate(
+    (element) =>
+      new Promise((resolve, reject) => {
+        if (element.readyState >= 1) return resolve();
+        element.addEventListener('loadedmetadata', () => resolve(), { once: true });
+        element.addEventListener('error', () => reject(new Error('the audio failed to load')), {
+          once: true,
+        });
+        element.load();
+      }),
+  );
+});
+
+Then('the note shows a picture labelled {string}', async function (label) {
+  const media = noteMedia(this.mediaScope, 'image', label);
+  await media.waitFor();
+  assert.equal(await media.evaluate((element) => element.tagName), 'IMG');
+});
+
+Then('the note shows no player', async function () {
+  await mediaSettled(this.mediaScope);
+  assert.equal(await players(this.mediaScope).count(), 0);
+});
+
+Then('the browser has requested nothing from {string}', async function (host) {
+  // Give a preloading player the time it would need to start a request.
+  await this.page.waitForTimeout(500);
+  const asked = this.requestedUrls.filter((url) => new URL(url).hostname === host);
+  assert.deepEqual(asked, []);
+});
+
+Then('the note says the media labelled {string} is not available', async function (label) {
+  const media = noteMedia(this.mediaScope, 'unavailable', label);
+  await media.waitFor();
+  const text = (await media.textContent()) ?? '';
+  assert.match(text, /Media not available/);
+  assert.ok(text.includes(label), `expected the label "${label}" in "${text}"`);
+});
+
+When(
+  '{word} starts a new note and types text embedding her asset {string} with the label {string}',
+  async function (person, assetName, label) {
+    await signInBrowser(this, person);
+    const { editor } = await browserPages(this);
+    await editor.goto('/notes/new');
+    await this.page.getByTestId('note-editor').waitFor();
+    await editor.typeBody(await assetEmbed(this, person, assetName, label));
+  },
+);
+
+Then('the preview shows an audio player labelled {string}', async function (label) {
+  // The preview is the editor's second tab.
+  await this.page.getByTestId('editor-tab-preview').click();
+  const media = noteMedia(this.page.getByTestId('editor-preview'), 'audio', label);
+  await media.waitFor();
+  assert.equal(await media.locator('audio[controls]').count(), 1);
+});
+
+When('{word} opens her note list in the cards view', async function (person) {
+  await signInBrowser(this, person);
+  const { noteList } = await browserPages(this);
+  await noteList.open();
+  if ((await noteList.viewMode()) !== 'cards') {
+    await noteList.switchViewMode('cards');
+  }
+});
+
+Then('the card for {string} shows the text {string}', async function (title, expected) {
+  const { noteList } = await browserPages(this);
+  const summary = noteList.row(title).getByTestId('note-row-summary');
+  await summary.waitFor();
+  assert.equal(((await summary.textContent()) ?? '').trim(), expected);
+});
+
+Then('the card for {string} shows no player', async function (title) {
+  const { noteList } = await browserPages(this);
+  assert.equal(await players(noteList.row(title)).count(), 0);
 });

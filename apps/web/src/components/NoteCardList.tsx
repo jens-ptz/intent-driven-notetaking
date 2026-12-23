@@ -238,7 +238,7 @@ export function NoteCardList<T extends NoteCardItem>({
                         data-summary-source="abstract"
                         className="prose-sm max-w-none [&_p]:m-0 [&_p]:leading-relaxed"
                       >
-                        <Markdown>{note.abstract!}</Markdown>
+                        <Markdown media="label">{note.abstract!}</Markdown>
                       </div>
                     ) : (
                       <p

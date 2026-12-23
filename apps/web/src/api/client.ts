@@ -98,6 +98,21 @@ export type AssetUploadResult =
   | { ok: false; status: number; code?: string; message: string; details: Record<string, unknown> };
 
 /**
+ * Describes one Asset, or answers `null` when this reader may not read it.
+ *
+ * Asked for every Asset embedded in a Note, also on public pages. It is a
+ * plain request on purpose: a visitor has no session to renew, so the usual
+ * renewal attempt on "sign in required" would only add a second failing call.
+ */
+async function describeAsset(id: string): Promise<AssetView | null> {
+  const response = await fetch(`${BASE}/assets/${id}`, { credentials: 'same-origin' });
+  if (!response.ok) {
+    return null;
+  }
+  return (await response.json()) as AssetView;
+}
+
+/**
  * Uploads one file to the Asset Library. A refusal is an ordinary outcome
  * here, not an exception: several files are uploaded one after another and
  * each reports its own result, with the size and limit the server gives.
@@ -245,6 +260,7 @@ export const api = {
   assets: (deleted = false) =>
     request<AssetList>('GET', `/assets${deleted ? '?deleted=true' : ''}`),
   uploadAsset,
+  describeAsset,
   /** Where an Asset's bytes are served; for the `src` of a media element. */
   assetContentUrl: (id: string) => `${BASE}/assets/${id}/content`,
   renameAsset: (id: string, name: string) => request<AssetView>('PATCH', `/assets/${id}`, { name }),
