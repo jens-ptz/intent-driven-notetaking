@@ -11,4 +11,5 @@
 | Owner Page | `glossary/business.md` | One of the public lists whose cards change. |
 | Tag Page | `glossary/business.md` | One of the public lists whose cards change. |
 | Category Page | `glossary/business.md` | One of the public lists whose cards change. |
+| Asset | `glossary/business.md` | A picture or video Asset supplies a card's picture. |
 | Acceptance Suite | `glossary/technical.md` | Executes the new scenarios; its page objects reveal details before reading them. |
