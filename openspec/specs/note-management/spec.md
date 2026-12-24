@@ -13,7 +13,7 @@ A signed-in **Registered User** SHALL create a **Note** with a title, body text,
 (trimmed; blank -> `null`; max 140 chars), and optional `noteTypeId` (defaulting to `standard`). Unknown or
 soft-deleted `noteTypeId` values MUST be refused. The creator MUST become its initial **Owner** with all
 five rights (`READ`, `EDIT`, `DELETE`, `SHARE`, `TRANSFER_OWNERSHIP`), and the **Note** MUST start private.
-Creation MUST be refused when the title is empty or over 200 chars, or when the abstract exceeds 140 chars.
+Creation MUST be refused when the title is empty or over 100 chars, or when the abstract exceeds 140 chars.
 
 #### Scenario: A user creates a note
 
@@ -64,6 +64,22 @@ Then reading the note shows the note type "Person"
 Given Priya is signed in
 When Priya tries to create a note titled "Invalid" with an unknown note type
 Then creation is refused because the note type is invalid
+```
+
+#### Scenario: Creation is refused when the title exceeds 100 characters
+
+```gherkin
+Given Priya is signed in
+When Priya tries to create a note with a title of 101 characters
+Then creation is refused because the title is too long
+```
+
+#### Scenario: A title of exactly 100 characters is accepted
+
+```gherkin
+Given Priya is signed in
+When Priya creates a note with a title of 100 characters
+Then Priya owns a note with a title of 100 characters
 ```
 
 ### Requirement: List Notes - A Registered User lists and reads only their own Notes
