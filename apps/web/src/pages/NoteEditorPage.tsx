@@ -27,6 +27,7 @@ import {
   parseNoteIdParam,
   parseTagsParam,
 } from '@/lib/note-url';
+import { TITLE_MAX_LENGTH } from '@/lib/note-actions';
 import { embeddedYouTubeIds, fillEmptyYouTubeLabels } from '@/lib/note-media';
 import { composeTemplate } from '@/lib/note-template';
 import { usePageMeta } from '@/lib/use-page-meta';
@@ -592,6 +593,8 @@ export function NoteEditorPage(): JSX.Element {
                   data-testid="editor-title"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
+                  // Stops at the limit while typing, so saving is not what refuses it.
+                  maxLength={TITLE_MAX_LENGTH}
                   placeholder="Note title"
                 />
               </FormField>

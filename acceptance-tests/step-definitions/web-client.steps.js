@@ -11,6 +11,7 @@ import {
 } from '../support/assets.js';
 import { WEB_BASE_URL } from '../support/config.js';
 import { timesAskedAbout } from '../support/youtube-stub.js';
+import { titleOfLength } from '../support/titles.js';
 import { db } from '../support/database.js';
 import { ADMIN, createNote, ensureSignedIn, noteId, publishNote } from '../support/actors.js';
 import {
@@ -1006,6 +1007,7 @@ Then('the editor shows the note type {string} as fixed', async function (typeNam
 Then('{string} shows the note type badge {string}', async function (title, typeName) {
   const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
   await card.waitFor();
+  await card.hover();
   const badge = card.getByTestId('feed-item-note-type');
   assert.equal((await badge.textContent())?.trim(), typeName);
 });
@@ -1161,6 +1163,7 @@ Then('{string} shows the summary {string}', async function (title, expected) {
 Then('{string} shows its updated date', async function (title) {
   const card = this.page.locator(`[data-testid="feed-item"][data-title="${title}"]`);
   await card.waitFor();
+  await card.hover();
   const updated = card.getByTestId('feed-item-updated');
   await updated.waitFor();
   const dateTime = await updated.getAttribute('datetime');
@@ -2576,6 +2579,7 @@ Then('the preview shows an audio player labelled {string}', async function (labe
 When('{word} opens her note list in the cards view', async function (person) {
   await signInBrowser(this, person);
   const { noteList } = await browserPages(this);
+  recordRequests(this);
   await noteList.open();
   if ((await noteList.viewMode()) !== 'cards') {
     await noteList.switchViewMode('cards');
@@ -2729,6 +2733,7 @@ Then(
   'the action menu button of {string} is in the card header to the right of its badges',
   async function (title) {
     const { noteList } = await browserPages(this);
+    await noteList.row(title).hover();
     const placement = await actionsPlacement(noteList.row(title), 'note-row-actions', [
       'note-row-state',
       'note-row-note-type',
@@ -2999,6 +3004,18 @@ When('{word} opens the editor for {string} from the note list', async function (
       .filter(Boolean);
     return tags.every((tag) => document.title.includes(`#${tag}`));
   });
+  // Filtering re-lays the list out; the card must have stopped moving before
+  // anything on it is clicked.
+  const row = noteList.row(title);
+  await row.waitFor();
+  let previous = null;
+  for (let settled = 0; settled < 3; ) {
+    const box = await row.boundingBox();
+    const now = box ? `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.height)}` : null;
+    settled = now !== null && now === previous ? settled + 1 : 0;
+    previous = now;
+    await this.page.waitForTimeout(100);
+  }
   await noteList.openEditor(title);
 });
 
@@ -3112,4 +3129,400 @@ When('{word} double-clicks the text of the note', async function (_person) {
 When('{word} double-clicks the action menu button of the note', async function (_person) {
   await this.page.getByTestId('note-detail-actions').dblclick();
   await this.page.waitForTimeout(400);
+});
+
+// --- note cards: at rest and with details -----------------------------------
+
+const OWN_CARD = { item: 'note-row', state: 'note-row-state', actions: 'note-row-actions' };
+const PUBLIC_CARD = { item: 'feed-item' };
+
+function cardLocator(world, kind, title) {
+  return world.page.locator(`[data-testid="${kind.item}"][data-title="${title}"]`);
+}
+
+function cardPart(card, kind, part) {
+  return card.getByTestId(`${kind.item}-${part}`);
+}
+
+async function assertHidden(locator, what) {
+  const count = await locator.count();
+  for (let index = 0; index < count; index += 1) {
+    assert.equal(await locator.nth(index).isVisible(), false, `${what} is visible`);
+  }
+}
+
+async function showsTitleAndText(world, kind, title) {
+  const card = cardLocator(world, kind, title);
+  await card.waitFor();
+  assert.ok(await cardPart(card, kind, 'title').isVisible(), 'the title is not visible');
+  assert.ok(await cardPart(card, kind, 'summary').isVisible(), 'the text is not visible');
+}
+
+async function hidesDetails(world, kind, title) {
+  const card = cardLocator(world, kind, title);
+  // A fade-out takes a moment to finish.
+  await world.page.waitForTimeout(350);
+  for (const part of ['note-type', 'owner', 'updated', 'tag']) {
+    await assertHidden(cardPart(card, kind, part), `${part} of "${title}"`);
+  }
+  if (kind.state) {
+    await assertHidden(card.getByTestId(kind.state), `publication state of "${title}"`);
+    await assertHidden(card.getByTestId(kind.actions), `action menu button of "${title}"`);
+  }
+}
+
+/** Where every card is, so that a later step can tell whether anything moved. */
+async function recordCardBoxes(world, kind) {
+  world.cardBoxesAtRest = await world.page
+    .locator(`[data-testid="${kind.item}"]`)
+    .evaluateAll((cards) =>
+      Object.fromEntries(
+        cards.map((card) => {
+          const box = card.getBoundingClientRect();
+          return [card.getAttribute('data-title'), [box.x, box.y, box.width, box.height].map(Math.round)];
+        }),
+      ),
+    );
+}
+
+async function pointAt(world, kind, title) {
+  const card = cardLocator(world, kind, title);
+  await card.waitFor();
+  await recordCardBoxes(world, kind);
+  await card.hover();
+  await cardPart(card, kind, 'note-type').waitFor();
+  await world.page.waitForTimeout(250);
+}
+
+async function currentBox(world, kind, title) {
+  const box = await cardLocator(world, kind, title).boundingBox();
+  return [box.x, box.y, box.width, box.height].map(Math.round);
+}
+
+Then('the card for {string} shows its title and its text', async function (title) {
+  await showsTitleAndText(this, OWN_CARD, title);
+});
+
+Then('the card for {string} still shows its text', async function (title) {
+  assert.ok(await cardPart(cardLocator(this, OWN_CARD, title), OWN_CARD, 'summary').isVisible());
+});
+
+Then(
+  'the card for {string} hides its publication state, note type, menu, owner, date and tags',
+  async function (title) {
+    await cardLocator(this, OWN_CARD, title).waitFor();
+    await hidesDetails(this, OWN_CARD, title);
+  },
+);
+
+Then('the title of the card for {string} is as wide as the card\'s text', async function (title) {
+  const card = cardLocator(this, OWN_CARD, title);
+  await card.waitFor();
+  const widths = await card.evaluate((element) => {
+    const heading = element.querySelector('[data-testid="note-row-title"]').parentElement;
+    const text = element.querySelector('[data-testid="note-row-summary"]');
+    return [heading.getBoundingClientRect().width, text.getBoundingClientRect().width];
+  });
+  assert.ok(Math.abs(widths[0] - widths[1]) <= 1, `title ${widths[0]}px, text ${widths[1]}px`);
+});
+
+When('{word} points at the card for {string}', async function (_person, title) {
+  await pointAt(this, OWN_CARD, title);
+});
+
+When('{word} moves the pointer off the cards', async function (_person) {
+  await this.page.mouse.move(4, 4);
+});
+
+Then(
+  'the top band of the card for {string} shows {string}, its note type and the action menu button',
+  async function (title, state) {
+    const band = cardLocator(this, OWN_CARD, title).locator('[data-card-region="header"]');
+    const badge = band.getByTestId('note-row-state');
+    await badge.waitFor();
+    assert.match((await badge.textContent()) ?? '', new RegExp(state));
+    await band.getByTestId('note-row-note-type').waitFor();
+    await band.getByTestId('note-row-actions').waitFor();
+  },
+);
+
+Then(
+  'the bottom band of the card for {string} shows its owner and its updated date',
+  async function (title) {
+    const band = cardLocator(this, OWN_CARD, title).locator('[data-card-region="footer"]');
+    await band.getByTestId('note-row-owner').waitFor();
+    await band.getByTestId('note-row-updated').waitFor();
+  },
+);
+
+Then('the bottom band of the card for {string} shows the tag {string}', async function (title, tag) {
+  const band = cardLocator(this, OWN_CARD, title).locator('[data-card-region="footer"]');
+  await band.getByTestId('note-row-tag').filter({ hasText: tag }).waitFor();
+});
+
+Then('the card for {string} has the size it had at rest', async function (title) {
+  assert.deepEqual((await currentBox(this, OWN_CARD, title)).slice(2), this.cardBoxesAtRest[title].slice(2));
+});
+
+Then('the card for {string} has not moved', async function (title) {
+  assert.deepEqual(await currentBox(this, OWN_CARD, title), this.cardBoxesAtRest[title]);
+});
+
+When(
+  '{word} moves keyboard focus to the title of the card for {string}',
+  async function (_person, title) {
+    await this.page.mouse.move(4, 4);
+    await cardLocator(this, OWN_CARD, title).getByTestId('note-row-title').focus();
+  },
+);
+
+When('{word} opens the action menu of the card for {string}', async function (_person, title) {
+  const card = cardLocator(this, OWN_CARD, title);
+  await card.hover();
+  await card.getByTestId('note-row-actions').click();
+  await card.getByTestId('note-actions-menu').waitFor();
+});
+
+Then('the action menu of the card for {string} is still open', async function (title) {
+  await this.page.waitForTimeout(350);
+  const menu = cardLocator(this, OWN_CARD, title).getByTestId('note-actions-menu');
+  assert.ok(await menu.isVisible(), 'the menu is no longer shown');
+});
+
+When('{word} opens her note list on a touch screen', async function (person) {
+  this.touchScreen = true;
+  await signInBrowser(this, person);
+  const { noteList } = await browserPages(this);
+  await noteList.open();
+});
+
+// A finger held on the card: touch pointer events, and the click browsers send
+// when the finger lifts. Whether that click opens the note is the point.
+When('{word} long-presses the card for {string}', async function (_person, title) {
+  const target = cardLocator(this, OWN_CARD, title).getByTestId('note-row-summary');
+  await target.waitFor();
+  const box = await target.boundingBox();
+  const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, ...at };
+  await target.dispatchEvent('pointerdown', touch);
+  await this.page.waitForTimeout(750);
+  await target.dispatchEvent('pointerup', touch);
+  await target.dispatchEvent('click', { bubbles: true, cancelable: true, ...at });
+  await this.page.waitForTimeout(300);
+});
+
+When('{word} taps the card for {string}', async function (_person, title) {
+  await cardLocator(this, OWN_CARD, title).getByTestId('note-row-summary').tap();
+});
+
+Then('her note list is still shown', async function () {
+  await this.page.getByTestId('note-list').waitFor();
+  assert.equal(new URL(this.page.url()).pathname, '/notes');
+});
+
+Then('the public card for {string} shows its title and its text', async function (title) {
+  await showsTitleAndText(this, PUBLIC_CARD, title);
+});
+
+Then('the public card for {string} hides its note type, owner, date and tags', async function (title) {
+  await hidesDetails(this, PUBLIC_CARD, title);
+});
+
+When('the visitor points at the public card for {string}', async function (title) {
+  await pointAt(this, PUBLIC_CARD, title);
+});
+
+Then(
+  'the public card for {string} shows its note type, its owner, its updated date and the tag {string}',
+  async function (title, tag) {
+    const card = cardLocator(this, PUBLIC_CARD, title);
+    for (const part of ['note-type', 'owner', 'updated']) {
+      await cardPart(card, PUBLIC_CARD, part).waitFor();
+    }
+    await cardPart(card, PUBLIC_CARD, 'tag').filter({ hasText: tag }).waitFor();
+  },
+);
+
+Then(
+  'the public card for {string} has no publication state and no action menu button',
+  async function (title) {
+    const card = cardLocator(this, PUBLIC_CARD, title);
+    assert.equal(await card.locator('[data-testid$="-state"], [data-testid$="-actions"]').count(), 0);
+  },
+);
+
+// --- title length and clamping ----------------------------------------------
+
+When('{word} types a title of {int} characters', async function (_person, length) {
+  const field = this.page.getByTestId('editor-title');
+  await field.click();
+  // Typed key by key: a field's length limit applies to typing, not to a script setting its value.
+  await field.pressSequentially(titleOfLength(length));
+});
+
+Then('the editor title holds {int} characters', async function (length) {
+  assert.equal((await this.page.getByTestId('editor-title').inputValue()).length, length);
+});
+
+/** How many lines of its title an element shows, and whether more was cut off. */
+async function titleLines(locator) {
+  await locator.waitFor();
+  return locator.evaluate((element) => {
+    const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+    return {
+      lines: Math.round(element.clientHeight / lineHeight),
+      cutOff: element.scrollHeight > element.clientHeight + 1,
+    };
+  });
+}
+
+function clampedCardTitle(world) {
+  return cardLocator(world, OWN_CARD, lastNoteTitle(world)).locator('[data-slot="card-title"]');
+}
+
+Then('the card for that note shows at most two lines of its title', async function () {
+  const { lines } = await titleLines(clampedCardTitle(this));
+  assert.ok(lines <= 2, `the title takes ${lines} lines`);
+});
+
+Then('the card for that note cuts the rest of its title off', async function () {
+  const { cutOff } = await titleLines(clampedCardTitle(this));
+  assert.ok(cutOff, 'the whole title fits; nothing was cut off');
+});
+
+Then('the sidebar entry for that note shows at most two lines of its title', async function () {
+  // In the Private universe the notes list is a column of its own, always there.
+  const entry = this.page
+    .getByTestId('sidebar-note-title')
+    .filter({ hasText: lastNoteTitle(this).slice(0, 30) })
+    .first();
+  const { lines } = await titleLines(entry);
+  assert.ok(lines <= 2, `the title takes ${lines} lines`);
+});
+
+When("{word} opens that note's page", async function (person) {
+  await signInBrowser(this, person);
+  const { noteDetail } = await browserPages(this);
+  await noteDetail.openById(noteId(this, lastNoteTitle(this)));
+});
+
+Then('the note page shows all {int} characters of the title', async function (length) {
+  const title = this.page.locator('[data-testid="owner-note"] [data-testid="note-title"]');
+  await title.waitFor();
+  const text = ((await title.textContent()) ?? '').trim();
+  assert.equal(text.length, length);
+  // Not limited to a number of lines, unlike on a card.
+  const clamp = await title.evaluate((element) => getComputedStyle(element).webkitLineClamp);
+  assert.equal(clamp, 'none', 'the title is limited to a number of lines on its own page');
+});
+
+// --- the picture on a card --------------------------------------------------
+
+Then('the card for {string} shows a picture no taller than {int} pixels', async function (title, max) {
+  const picture = cardLocator(this, OWN_CARD, title).locator(
+    '[data-testid="note-row-picture"][data-visual="picture"]',
+  );
+  await picture.waitFor();
+  // Decoded by the browser, not merely present in the page.
+  await this.page.waitForFunction(
+    (element) => element.complete && element.naturalWidth > 0,
+    await picture.elementHandle(),
+  );
+  const { height, limit } = await picture.evaluate((element) => ({
+    height: element.getBoundingClientRect().height,
+    limit: getComputedStyle(element).maxHeight,
+  }));
+  assert.ok(height <= max, `the picture is ${height}px tall`);
+  assert.equal(limit, `${max}px`);
+});
+
+Then('the card for {string} shows no picture', async function (title) {
+  const card = cardLocator(this, OWN_CARD, title);
+  await card.waitFor();
+  await this.page.waitForTimeout(500);
+  assert.equal(await card.locator('img, video').count(), 0);
+});
+
+async function cardVisual(world, title, kind, max) {
+  const visual = cardLocator(world, OWN_CARD, title).locator(
+    `[data-testid="note-row-picture"][data-visual="${kind}"]`,
+  );
+  await visual.waitFor();
+  const { height, limit } = await visual.evaluate((element) => ({
+    height: element.getBoundingClientRect().height,
+    limit: getComputedStyle(element).maxHeight,
+  }));
+  assert.ok(height <= max, `the ${kind} still is ${height}px tall`);
+  assert.equal(limit, `${max}px`);
+  return visual;
+}
+
+Then('the card for {string} shows a video still no taller than {int} pixels', async function (title, max) {
+  const still = await cardVisual(this, title, 'video', max);
+  assert.equal(await still.evaluate((element) => element.tagName), 'VIDEO');
+  // A still, not a player: no controls, and it does not play by itself.
+  assert.equal(await still.getAttribute('controls'), null);
+});
+
+Then(
+  'the card for {string} shows a YouTube thumbnail no taller than {int} pixels',
+  async function (title, max) {
+    const thumbnail = await cardVisual(this, title, 'youtube', max);
+    await this.page.waitForFunction(
+      (element) => element.complete && element.naturalWidth > 0,
+      await thumbnail.elementHandle(),
+    );
+    const address = new URL(await thumbnail.getAttribute('src'), WEB_BASE_URL);
+    assert.equal(address.origin, WEB_BASE_URL);
+  },
+);
+
+Given(
+  '{word} owns a note titled {string} embedding her assets {string} and {string}',
+  async function (person, title, first, second) {
+    const text = `${await embedCode(this, person, first)}\n\n${await embedCode(this, person, second)}`;
+    await createNote(this, person, title, { text });
+  },
+);
+
+// --- the media square on a wide card ----------------------------------------
+
+async function mediaSquare(world, title) {
+  const square = cardLocator(world, OWN_CARD, title).getByTestId('note-row-media');
+  await square.waitFor();
+  return square;
+}
+
+Then('the card for {string} shows its medium in a square at the left', async function (title) {
+  const card = cardLocator(this, OWN_CARD, title);
+  const square = await mediaSquare(this, title);
+  await square.getByTestId('note-row-picture').waitFor();
+  const box = await square.boundingBox();
+  const cardBox = await card.boundingBox();
+  assert.ok(Math.abs(box.width - box.height) <= 1, `not a square: ${box.width} x ${box.height}`);
+  assert.ok(box.x - cardBox.x < 40, 'the square is not at the left of the card');
+  assert.ok(box.height >= 100, `the square is only ${box.height}px tall`);
+});
+
+Then('the title of the card for {string} spans the card above the square', async function (title) {
+  const card = cardLocator(this, OWN_CARD, title);
+  const square = await (await mediaSquare(this, title)).boundingBox();
+  const heading = await card.locator('[data-slot="card-title"]').boundingBox();
+  const cardBox = await card.boundingBox();
+  assert.ok(heading.y + heading.height <= square.y + 1, 'the title is not above the square');
+  assert.ok(Math.abs(heading.x - square.x) <= 1, 'the title does not start at the card\'s left');
+  assert.ok(heading.width >= cardBox.width - 60, 'the title does not span the card');
+});
+
+Then('the text of the card for {string} is to the right of the square', async function (title) {
+  const card = cardLocator(this, OWN_CARD, title);
+  const square = await (await mediaSquare(this, title)).boundingBox();
+  const text = await cardPart(card, OWN_CARD, 'summary').boundingBox();
+  assert.ok(text.x >= square.x + square.width + 8, 'the text is not right of the square');
+  assert.ok(text.y >= square.y - 1 && text.y < square.y + square.height, 'the text is not beside the square');
+});
+
+Then('the square of the card for {string} shows an audio symbol', async function (title) {
+  const square = await mediaSquare(this, title);
+  await square.locator('[data-visual="audio"]').waitFor();
 });

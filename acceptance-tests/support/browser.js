@@ -11,7 +11,8 @@ export async function browserFor(world) {
   if (!browser) {
     browser = await chromium.launch();
   }
-  const context = await browser.newContext();
+  // A scenario about touch asks for a touch screen before its first page opens.
+  const context = await browser.newContext({ hasTouch: world.touchScreen === true });
   world.context = context;
   world.page = await context.newPage();
   return world.page;

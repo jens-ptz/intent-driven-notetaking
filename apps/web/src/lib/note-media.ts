@@ -76,6 +76,47 @@ export function embeddedYouTubeIds(text: string, pageOrigin: string): string[] {
   return [...ids];
 }
 
+/** Something embedded in a Note that a card might show small: see `cardVisualCandidates`. */
+export type CardVisualCandidate =
+  | { type: 'picture'; src: string; label: string }
+  | { type: 'asset'; src: string; label: string; id: string }
+  | { type: 'youtube'; label: string; id: string; upright: boolean }
+  | { type: 'symbol'; label: string; kind: 'audio' | 'video' };
+
+/**
+ * What a note card might show as its small picture, in the order it is
+ * embedded in `text`: pictures, Assets (a picture or a video; which, only the
+ * library knows) and YouTube videos (the platform's stored thumbnail). Audio
+ * and video files on other sites have no picture the platform could show
+ * without contacting that site just to draw a list: they are passed over,
+ * or, with `symbols`, stand in as a symbol of their kind.
+ */
+export function cardVisualCandidates(
+  text: string,
+  pageOrigin: string,
+  { symbols = false, limit = 5 }: { symbols?: boolean; limit?: number } = {},
+): CardVisualCandidate[] {
+  const candidates: CardVisualCandidate[] = [];
+  for (const match of text.matchAll(IMAGE_FORM)) {
+    const src = match[2];
+    if (!src || candidates.length >= limit) {
+      continue;
+    }
+    const label = match[1] ?? '';
+    const target = classifyNoteMedia(src, pageOrigin);
+    if (target.type === 'picture') {
+      candidates.push({ type: 'picture', src, label });
+    } else if (target.type === 'asset') {
+      candidates.push({ type: 'asset', src, label, id: target.id });
+    } else if (target.type === 'youtube') {
+      candidates.push({ type: 'youtube', label, id: target.id, upright: target.upright });
+    } else if (symbols) {
+      candidates.push({ type: 'symbol', label, kind: target.type });
+    }
+  }
+  return candidates;
+}
+
 /**
  * Writes `title` into every image form of the video `id` whose label is empty.
  * A label the author wrote is left exactly as it is. Answers the new text and

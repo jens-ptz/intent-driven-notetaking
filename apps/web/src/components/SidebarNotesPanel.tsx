@@ -228,7 +228,8 @@ export function SidebarNotesPanel({
                 }`}
               >
                 <span
-                  className="block line-clamp-2 text-sm leading-snug"
+                  // No "block" here: it would switch the two-line clamp off.
+                  className="line-clamp-2 text-sm leading-snug"
                   data-testid="sidebar-note-title"
                 >
                   {note.title}

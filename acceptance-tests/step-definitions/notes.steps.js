@@ -10,6 +10,7 @@ import {
   publishNote,
 } from '../support/actors.js';
 import { signInBrowser } from '../support/browser-session.js';
+import { titleOfLength } from '../support/titles.js';
 
 // --- fixtures ---------------------------------------------------------------
 
@@ -591,4 +592,34 @@ Then('{string} is pending publication', async function (title) {
   await ensureSignedIn(this, ADMIN);
   const { body } = await this.get(ADMIN, `/admin/notes/${noteId(this, title)}`);
   assert.equal(body.publicationState, 'PENDING', JSON.stringify(body));
+});
+
+// --- title length -----------------------------------------------------------
+
+When('{word} tries to create a note with a title of {int} characters', async function (person, length) {
+  await ensureSignedIn(this, person);
+  await this.post(person, '/notes', { title: titleOfLength(length), text: 'body' });
+});
+
+Then('creation is refused because the title is too long', function () {
+  assert.equal(this.lastResponse.status, 400, JSON.stringify(this.lastBody));
+});
+
+// Under Given and When the note is created; under Then it must exist.
+Given('{word} creates a note with a title of {int} characters', async function (person, length) {
+  this.lastActor = person;
+  await createNote(this, person, titleOfLength(length));
+});
+
+Given('{word} owns a note with a title of {int} characters', async function (person, length) {
+  const title = titleOfLength(length);
+  if (this.stepType === 'Context') {
+    this.lastActor = person;
+    await createNote(this, person, title);
+    return;
+  }
+  await ensureSignedIn(this, person);
+  const { body } = await this.get(person, '/notes?limit=100');
+  const titles = (body.items ?? []).map((note) => note.title);
+  assert.ok(titles.includes(title), `no note with that ${length}-character title: ${JSON.stringify(titles)}`);
 });

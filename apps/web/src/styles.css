@@ -143,6 +143,73 @@
   );
 }
 
+/*
+ * A note card's details: two bands laid over its face. Hidden at rest - not
+ * visible, not focusable, not in the way of the pointer - and shown while the
+ * card is pointed at, has focus inside it, has its menu open, or was
+ * long-pressed on a touch screen (data-details="shown"). Being overlays, they
+ * never change the card's size.
+ */
+.note-card-band {
+  visibility: hidden;
+  opacity: 0;
+  z-index: 10;
+  /* The title link and the card stay clickable through a band; only a band's
+     own links and controls take the pointer. */
+  pointer-events: none;
+  transition:
+    opacity 150ms ease-out,
+    visibility 0s linear 150ms;
+}
+
+/* The menu opens from the top band and must lie over the bottom one. */
+.note-card-band[data-card-region="header"] {
+  z-index: 20;
+}
+
+.note-card-band a,
+.note-card-band button,
+.note-card-band [role="menu"] {
+  pointer-events: auto;
+}
+
+.note-card:focus-within .note-card-band,
+.note-card:has([role="menu"]) .note-card-band,
+.note-card[data-details="shown"] .note-card-band {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* Only for pointers that can hover: a touch screen's sticky hover does not count. */
+/* The pointer has to rest on a card for half a second before its details
+   blend in, so that moving across a list does not make every card flicker.
+   Focus, an open menu and a long press show them at once. */
+@media (hover: hover) {
+  .note-card:hover:not(:focus-within):not(:has([role="menu"])):not([data-details="shown"])
+    .note-card-band {
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity 250ms ease-out 500ms,
+      visibility 0s linear 500ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-card-band {
+    transition: none;
+  }
+
+  /* Still waits, but appears without blending. */
+  @media (hover: hover) {
+    .note-card:hover:not(:focus-within):not(:has([role="menu"])):not([data-details="shown"])
+      .note-card-band {
+      transition: visibility 0s linear 500ms;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

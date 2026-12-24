@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 
 /** Mirrors the API's maximum Note title length (kept local because @notes/shared is CJS). */
-export const TITLE_MAX_LENGTH = 200;
+export const TITLE_MAX_LENGTH = 100;
 
 const DUPLICATE_SUFFIX = ' copy';
 

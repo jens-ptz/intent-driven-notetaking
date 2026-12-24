@@ -334,7 +334,7 @@ export const NOTE_TEMPLATE_BODY_MAX_LENGTH = 10000;
 /** Marks, in a Note Template body, where text the author already wrote belongs. */
 export const NOTE_TEMPLATE_CONTENT_MARKER = '{{content}}';
 export const DEFAULT_NOTE_TYPE_SLUG = 'standard';
-export const TITLE_MAX_LENGTH = 200;
+export const TITLE_MAX_LENGTH = 100;
 export const ABSTRACT_MAX_LENGTH = 140;
 export const PASSWORD_MIN_LENGTH = 8;
 export const DEFAULT_PAGE_LIMIT = 20;

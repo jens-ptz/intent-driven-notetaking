@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client';
-import { classifyNoteMedia } from '@/lib/note-media';
+import { classifyNoteMedia, type CardVisualCandidate } from '@/lib/note-media';
 import { useSession } from '@/session';
 
 /**
@@ -252,6 +252,200 @@ function YouTubeEmbed({
         </a>
       </span>
     </span>
+  );
+}
+
+const CARD_VISUAL = '!m-0 block max-h-[100px] w-auto max-w-full rounded-md object-contain';
+// In a tile the medium fills the square it is given.
+const CARD_TILE = '!m-0 block h-full w-full object-cover';
+
+/**
+ * `thumb`: a small picture between a card's title and text, at most 100 pixels
+ * tall. `tile`: the square at the left of a wide card, which also stands in for
+ * media that has no picture, such as audio.
+ */
+export type CardVisualVariant = 'thumb' | 'tile';
+
+/** Audio, or a video the platform has no still of: a symbol in place of a picture. */
+function MediaSymbol({
+  kind,
+  label,
+  testId,
+}: {
+  kind: 'audio' | 'video';
+  label: string;
+  testId: string;
+}): JSX.Element {
+  return (
+    <span
+      role="img"
+      aria-label={label || (kind === 'audio' ? 'Audio' : 'Video')}
+      data-testid={testId}
+      data-visual={kind === 'audio' ? 'audio' : 'video-symbol'}
+      className="flex h-full w-full items-center justify-center text-muted-foreground"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-10 fill-current">
+        {kind === 'audio' ? (
+          <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
+        ) : (
+          <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z" />
+        )}
+      </svg>
+    </span>
+  );
+}
+
+/** A small play mark over a still, so a video is not taken for a picture. */
+function PlayMark(): JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
+      <span className="flex size-8 items-center justify-center rounded-full bg-black/55 text-white">
+        <svg viewBox="0 0 24 24" className="ml-0.5 size-4 fill-current">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One candidate for a card's small picture. Renders it, or calls `onNone` when
+ * it turns out there is nothing to show: an Asset that is audio or that this
+ * reader may not see, a picture that fails to load, a video the platform holds
+ * no thumbnail for.
+ */
+function CardVisualCandidateView({
+  candidate,
+  variant,
+  testId,
+  onNone,
+}: {
+  candidate: CardVisualCandidate;
+  variant: CardVisualVariant;
+  testId: string;
+  onNone: () => void;
+}): JSX.Element | null {
+  const tile = variant === 'tile';
+  const { user } = useSession();
+  const signedIn = Boolean(user);
+  const assetId = candidate.type === 'asset' ? candidate.id : null;
+  const { data, isPending } = useQuery({
+    queryKey: ['asset-description', assetId, signedIn],
+    queryFn: () => api.describeAsset(assetId!, signedIn),
+    enabled: assetId !== null,
+    retry: false,
+  });
+
+  const deleted = Boolean(data && 'deletedAt' in data && data.deletedAt !== null);
+  const assetKind = data && !deleted ? data.kind : null;
+  // A tile also shows audio, as a symbol; a thumb has no place for it.
+  const showable = assetKind === 'image' || assetKind === 'video' || (tile && assetKind === 'audio');
+  const nothing = candidate.type === 'asset' && !isPending && !showable;
+  useEffect(() => {
+    if (nothing) {
+      onNone();
+    }
+  }, [nothing, onNone]);
+
+  if (candidate.type === 'symbol') {
+    return <MediaSymbol kind={candidate.kind} label={candidate.label} testId={testId} />;
+  }
+  if (candidate.type === 'asset' && !showable) {
+    return null;
+  }
+  if (candidate.type === 'asset' && assetKind === 'audio') {
+    return <MediaSymbol kind="audio" label={candidate.label} testId={testId} />;
+  }
+  if (candidate.type === 'youtube') {
+    return (
+      <span className={tile ? 'relative block h-full w-full' : 'relative inline-block max-w-full'}>
+        <img
+          src={api.videoThumbnailUrl(candidate.id)}
+          alt={candidate.label}
+          loading="lazy"
+          data-testid={testId}
+          data-visual="youtube"
+          onError={onNone}
+          // YouTube's still is landscape; a short is shown as an upright cut of it.
+          className={
+            tile
+              ? CARD_TILE
+              : `${CARD_VISUAL} ${candidate.upright ? 'aspect-[9/16] object-cover' : 'aspect-video object-cover'} h-[100px]`
+          }
+        />
+        <PlayMark />
+      </span>
+    );
+  }
+  if (candidate.type === 'asset' && assetKind === 'video') {
+    return (
+      <span className={tile ? 'relative block h-full w-full' : 'relative inline-block max-w-full'}>
+        {/* The first frame, from the platform's own copy. Never plays here. */}
+        <video
+          src={`${candidate.src}#t=0.1`}
+          preload="metadata"
+          muted
+          playsInline
+          aria-label={candidate.label}
+          data-testid={testId}
+          data-visual="video"
+          onError={onNone}
+          className={tile ? CARD_TILE : `${CARD_VISUAL} min-h-[56px] min-w-[100px] bg-muted`}
+        />
+        <PlayMark />
+      </span>
+    );
+  }
+  return (
+    <img
+      src={candidate.src}
+      alt={candidate.label}
+      loading="lazy"
+      data-testid={testId}
+      data-visual="picture"
+      onError={onNone}
+      className={tile ? CARD_TILE : CARD_VISUAL}
+    />
+  );
+}
+
+/**
+ * The small picture on a note card, never taller than 100 pixels: the first
+ * thing embedded in the Note that can be shown as one. A candidate that turns
+ * out to have nothing to show gives way to the next; with none left the card
+ * simply has no picture.
+ */
+export function CardVisual({
+  candidates,
+  variant = 'thumb',
+  testId,
+}: {
+  candidates: CardVisualCandidate[];
+  variant?: CardVisualVariant;
+  testId: string;
+}): JSX.Element | null {
+  const [index, setIndex] = useState(0);
+  // Moves on from this candidate only: told twice about the same one (React
+  // runs effects twice in development), it still advances by one.
+  const next = useCallback(
+    () => setIndex((current) => (current === index ? index + 1 : current)),
+    [index],
+  );
+  const candidate = candidates[index];
+  if (!candidate) {
+    return null;
+  }
+  return (
+    <CardVisualCandidateView
+      key={index}
+      candidate={candidate}
+      variant={variant}
+      testId={testId}
+      onNone={next}
+    />
   );
 }
 

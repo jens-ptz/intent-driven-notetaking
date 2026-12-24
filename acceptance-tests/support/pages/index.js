@@ -104,6 +104,8 @@ export class PublicFeedPage extends BasePage {
 
   async followOwner(title) {
     await this.testId('public-feed').waitFor();
+    // The owner is among a card's details, shown when the card is pointed at.
+    await this.entry(title).hover();
     await this.entry(title).getByTestId('feed-item-owner').click();
   }
 
@@ -157,6 +159,8 @@ class PublicNoteListPage extends BasePage {
   }
 
   async followOwner(title) {
+    // The owner is among a card's details, shown when the card is pointed at.
+    await this.entry(title).hover();
     await this.entry(title).getByTestId('feed-item-owner').click();
   }
 }
@@ -376,12 +380,15 @@ export class NoteListPage extends BasePage {
   }
 
   async waitForState(title, expectedText) {
+    // The state is among a card's details, shown when the card is pointed at.
+    await this.row(title).hover();
     await this.row(title).getByTestId('note-row-state').filter({ hasText: expectedText }).waitFor();
   }
 
   async chooseAction(title, label) {
     const row = this.row(title);
     await row.waitFor();
+    await row.hover();
     await row.getByTestId('note-row-actions').click();
     const menu = row.getByTestId('note-actions-menu');
     await menu.waitFor();
@@ -401,7 +408,8 @@ export class NoteListPage extends BasePage {
   async openCard(title) {
     const row = this.row(title);
     await row.waitFor();
-    await row.getByTestId('note-row-updated').click();
+    // Anywhere on the card that is not a link of its own.
+    await row.getByTestId('note-row-summary').click();
     await this.testId('owner-note').waitFor();
   }
 
