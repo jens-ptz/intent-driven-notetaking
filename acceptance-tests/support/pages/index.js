@@ -296,6 +296,18 @@ export class PublicNotePage extends BasePage {
     await this.goto(`/public/notes/${id}`);
   }
 
+  async waitForLoaded() {
+    await this.testId('public-note').waitFor();
+  }
+
+  backToListLink() {
+    return this.testId('note-back-to-list');
+  }
+
+  async followBackToList() {
+    await this.backToListLink().click();
+  }
+
   async title() {
     return this.testId('note-title').textContent();
   }
@@ -848,6 +860,14 @@ export class SidebarPage extends BasePage {
       .locator(`[data-testid="sidebar-note-item"][data-title="${title}"] [data-testid="sidebar-note-link"]`)
       .click();
     await this.testId('owner-note').waitFor();
+  }
+
+  notesListLink() {
+    return this.testId('sidebar-notes-list-link');
+  }
+
+  async followNotesListLink() {
+    await this.notesListLink().click();
   }
 
   async showMoreNotes() {

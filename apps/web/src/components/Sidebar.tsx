@@ -97,8 +97,11 @@ export function Sidebar({
 
   const isPrivate = universe === 'private';
   const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
+  const noteTypeParam = searchParams.get('noteType') ?? undefined;
   const isPublicTagFiltered = !isPrivate && isPublicListRoute && selectedTags.length > 0;
   const currentNoteId = isPrivate ? currentOwnerNoteId : currentPublicNoteId;
+  const isNoteRoute = isPrivate ? isOwnerNoteRoute : isPublicNoteRoute;
+  const notesListHref = notesListPath(universe, selectedTags, noteTypeParam);
 
   const showCategoriesTab = FEATURES.categories && !isPrivate;
   const [tab, setTab] = useState<SidebarTab>(() =>
@@ -418,10 +421,28 @@ export function Sidebar({
               </div>
 
               <div data-testid="sidebar-pane-right" className="relative flex min-h-0 flex-col">
-                <div className="flex h-10 shrink-0 items-center border-b px-3">
+                <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b px-3">
                   <h2 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Notes
                   </h2>
+                  {isNoteRoute ? (
+                    <Link
+                      to={notesListHref}
+                      data-testid="sidebar-notes-list-link"
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        className="h-3 w-3 fill-none stroke-current stroke-[1.6]"
+                      >
+                        <line x1="2.5" y1="4" x2="13.5" y2="4" strokeLinecap="round" />
+                        <line x1="2.5" y1="8" x2="13.5" y2="8" strokeLinecap="round" />
+                        <line x1="2.5" y1="12" x2="13.5" y2="12" strokeLinecap="round" />
+                      </svg>
+                      <span>List</span>
+                    </Link>
+                  ) : null}
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto">
                   <div id="sidebar-panel-notes">
@@ -490,6 +511,7 @@ export function Sidebar({
                   universe={universe}
                   selectedTags={selectedTags}
                   currentNoteId={currentNoteId}
+                  listHref={isNoteRoute ? notesListHref : undefined}
                   onRemoveTag={handleRemoveTag}
                   onClearTags={handleClearTags}
                   onNavigate={handleNavigate}

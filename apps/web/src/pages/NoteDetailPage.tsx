@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { NoteView } from '@notes/shared';
 import { ApiError, api } from '../api/client';
+import { BackToNotesLink } from '@/components/BackToNotesLink';
 import { CategoryList } from '@/components/CategoryList';
 import { FavoriteHeartButton } from '@/components/FavoriteHeartButton';
 import { Loading } from '@/components/Loading';
@@ -31,6 +32,7 @@ export function NoteDetailPage(): JSX.Element {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
+  const noteType = searchParams.get('noteType') ?? undefined;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const noteId = parseNoteIdParam(idSlug);
@@ -177,6 +179,7 @@ export function NoteDetailPage(): JSX.Element {
 
   return (
     <article data-testid="owner-note" onDoubleClick={openEditorOnDoubleClick}>
+      <BackToNotesLink universe="private" selectedTags={selectedTags} noteType={noteType} />
       <Card>
         <CardHeader data-card-region="header" className="space-y-1.5 border-b pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

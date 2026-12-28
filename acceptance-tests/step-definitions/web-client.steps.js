@@ -3622,3 +3622,51 @@ Then('the admin favorites screen lists {string} favorited by {word}', async func
   await row.waitFor();
   assert.ok(await row.isVisible());
 });
+
+// --- return to filtered note list -------------------------------------------
+
+When('the visitor opens {string} from the public feed', async function (title) {
+  const { feed, publicNote } = await browserPages(this);
+  await feed.openNote(title);
+  await publicNote.waitForLoaded();
+});
+
+When(
+  /^(?:the visitor|[A-Z]\w+) follows the back-to-notes link on the note page$/,
+  async function () {
+    const { publicNote } = await browserPages(this);
+    await publicNote.followBackToList();
+  },
+);
+
+Then(
+  'the sidebar tags tab has selected chips {string} and {string}',
+  async function (first, second) {
+    const { sidebar } = await browserPages(this);
+    const chips = await sidebar.selectedChips();
+    assert.deepEqual(chips, [first, second]);
+  },
+);
+
+When('{word} opens {string} from the sidebar notes list', async function (_person, title) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followPrivateNote(title);
+});
+
+When('{word} follows the list link in the sidebar notes header', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.followNotesListLink();
+});
+
+When('a visitor opens the tag page of {string} on a mobile viewport', async function (name) {
+  const { tag } = await browserPages(this);
+  await signOutBrowser(this);
+  await this.page.setViewportSize(MOBILE_VIEWPORT);
+  await tag.open(name);
+});
+
+When('the visitor opens the sidebar notes tab and follows the sidebar list link', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.showNotesList();
+  await sidebar.followNotesListLink();
+});

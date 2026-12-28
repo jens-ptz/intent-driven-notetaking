@@ -31,6 +31,7 @@ export interface SidebarNotesPanelProps {
   selectedTags: readonly string[];
   currentNoteId: number | undefined;
   showSelectedTags?: boolean;
+  listHref?: string;
   onRemoveTag: (tag: string) => void;
   onClearTags: () => void;
   onNavigate: () => void;
@@ -41,6 +42,7 @@ export function SidebarNotesPanel({
   selectedTags,
   currentNoteId,
   showSelectedTags = true,
+  listHref,
   onRemoveTag,
   onClearTags,
   onNavigate,
@@ -121,6 +123,27 @@ export function SidebarNotesPanel({
       className={`space-y-3 px-3 pt-4 ${isPrivate ? 'pb-4 lg:pb-20' : 'pb-4'}`}
       data-testid="sidebar-panel-notes"
     >
+      {listHref ? (
+        <div className="flex items-center justify-between border-b pb-2.5">
+          <Link
+            to={listHref}
+            data-testid="sidebar-notes-list-link"
+            onClick={onNavigate}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
+            >
+              <line x1="2.5" y1="4" x2="13.5" y2="4" strokeLinecap="round" />
+              <line x1="2.5" y1="8" x2="13.5" y2="8" strokeLinecap="round" />
+              <line x1="2.5" y1="12" x2="13.5" y2="12" strokeLinecap="round" />
+            </svg>
+            <span>Back to list</span>
+          </Link>
+        </div>
+      ) : null}
       {showSelectedTags && hasTags ? (
         <section
           className="space-y-2 border-b pb-3"

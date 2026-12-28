@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
+import { BackToNotesLink } from '@/components/BackToNotesLink';
 import { CategoryList } from '@/components/CategoryList';
 import { FavoriteHeartButton } from '@/components/FavoriteHeartButton';
 import { Loading } from '@/components/Loading';
@@ -13,13 +14,16 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { FEATURES } from '@/lib/features';
 import { formatNoteDate, toPlainTextSnippet } from '@/lib/note-summary';
-import { formatNoteSlug, parseNoteIdParam } from '@/lib/note-url';
+import { formatNoteSlug, parseNoteIdParam, parseTagsParam } from '@/lib/note-url';
 import { usePageMeta } from '@/lib/use-page-meta';
 
 export function PublicNotePage(): JSX.Element {
   const { idSlug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
+  const noteType = searchParams.get('noteType') ?? undefined;
   const noteId = parseNoteIdParam(idSlug);
   const { data, isLoading, isError } = useQuery({
     queryKey: ['public-note', noteId],
@@ -62,6 +66,7 @@ export function PublicNotePage(): JSX.Element {
 
   return (
     <article data-testid="public-note">
+      <BackToNotesLink universe="public" selectedTags={selectedTags} noteType={noteType} />
       <Card>
         <CardHeader className="space-y-1.5 border-b pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
