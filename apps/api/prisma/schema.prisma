@@ -60,6 +60,7 @@ model User {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   noteAccess    NoteAccess[]
+  favorites     NoteFavorite[]
   refreshTokens RefreshToken[]
   assets        Asset[]
 
@@ -97,6 +98,7 @@ model Note {
 
   noteType   NoteType       @relation(fields: [noteTypeId], references: [id], onDelete: Restrict)
   access     NoteAccess[]
+  favorites  NoteFavorite[]
   tags       NoteTag[]
   categories NoteCategory[]
   assets     NoteAsset[]
@@ -190,6 +192,23 @@ model NoteTag {
   @@id([noteId, tagId])
   @@index([tagId])
   @@map("note_tags")
+}
+
+// Personal per-user bookmarks powering the reserved `favorite` pseudo-tag.
+// No soft-delete column (same join-table pattern as NoteTag / NoteAccess);
+// queries filter live Notes and live Users explicitly (ADR-0004).
+model NoteFavorite {
+  userId    Int      @map("user_id")
+  noteId    Int      @map("note_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noteId])
+  @@index([noteId])
+  @@index([createdAt(sort: Desc)])
+  @@map("note_favorites")
 }
 
 // Admin-curated domain taxonomy. Soft-deleted per ADR-0004; slug uniqueness is

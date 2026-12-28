@@ -1,5 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ERROR_CODES, type AdminUserSummary, type NoteView, type Page } from '@notes/shared';
+import {
+  ERROR_CODES,
+  type AdminFavoriteList,
+  type AdminUserSummary,
+  type NoteView,
+  type Page,
+} from '@notes/shared';
 import { RefreshTokensRepository } from '../auth/refresh-tokens.repository';
 import { toNoteView } from '../notes/note.view';
 import { NotesRepository } from '../notes/notes.repository';
@@ -48,6 +54,25 @@ export class AdminService {
       page: options.page,
       limit: options.limit,
       total,
+    };
+  }
+
+  async listFavorites(userName?: string): Promise<AdminFavoriteList> {
+    const rows = await this.notes.listAllFavorites(userName);
+    return {
+      items: rows.map((row) => {
+        const owner = row.note.access.find((entry) => entry.isOwner);
+        return {
+          noteId: row.noteId,
+          noteTitle: row.note.title,
+          publicationState: row.note.publicationState,
+          ownerId: owner?.userId ?? 0,
+          ownerUserName: owner?.user.userName ?? '',
+          userId: row.userId,
+          userName: row.user.userName,
+          createdAt: row.createdAt.toISOString(),
+        };
+      }),
     };
   }
 

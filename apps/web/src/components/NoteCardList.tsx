@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { NoteTypeView, TagView } from '@notes/shared';
+import { FavoriteHeartButton } from '@/components/FavoriteHeartButton';
 import { Markdown } from '@/components/Markdown';
 import { CardVisual } from '@/components/NoteMedia';
 import { TagList } from '@/components/TagList';
@@ -115,6 +116,7 @@ export interface NoteCardItem {
   text: string;
   noteType: NoteTypeView;
   tags: TagView[];
+  isFavorite?: boolean;
   updatedAt: string;
   publishedAt?: string;
 }
@@ -314,6 +316,7 @@ export function NoteCardList<T extends NoteCardItem>({
                   {/* The details in words, for readers who do not see the bands. */}
                   <span id={`${testIds.item}-details-${note.id}`} className="sr-only">
                     {note.noteType.name}, updated {formatNoteDate(updatedAt)}
+                    {note.isFavorite ? ', favorite' : ''}
                     {note.tags.length > 0
                       ? `, tagged ${note.tags.map((tag) => tag.name).join(', ')}`
                       : ''}
@@ -395,7 +398,7 @@ export function NoteCardList<T extends NoteCardItem>({
                 {/* Owner and date, and under them the tags when there are any. */}
                 <div
                   data-card-region="footer"
-                  className="note-card-band absolute inset-x-0 bottom-0 space-y-1.5 rounded-b-xl bg-muted/50 px-6 pt-2.5 pb-4 backdrop-blur-[2px]"
+                  className="note-card-band absolute inset-x-0 bottom-0 space-y-1.5 rounded-b-xl bg-muted/50 py-2.5 pr-12 pb-4 pl-6 backdrop-blur-[2px]"
                 >
                   <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                     {metaPrefix ? (
@@ -408,9 +411,10 @@ export function NoteCardList<T extends NoteCardItem>({
                       {formatNoteDate(updatedAt)}
                     </time>
                   </p>
-                  {note.tags.length > 0 ? (
+                  {note.isFavorite || note.tags.length > 0 ? (
                     <TagList
                       tags={note.tags}
+                      isFavorite={Boolean(note.isFavorite)}
                       data-testid={testIds.tags}
                       itemTestId={testIds.tag}
                       getTagHref={getTagHref}
@@ -418,6 +422,12 @@ export function NoteCardList<T extends NoteCardItem>({
                     />
                   ) : null}
                 </div>
+
+                <FavoriteHeartButton
+                  noteId={note.id}
+                  isFavorite={Boolean(note.isFavorite)}
+                  className="absolute right-3 bottom-2.5 z-30 bg-card/90 shadow-xs backdrop-blur-xs hover:bg-card"
+                />
               </Card>
             </li>
           );

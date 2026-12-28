@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import { useSession } from '../session';
 import {
   cooccurringTags,
+  FAVORITE_PSEUDO_TAG,
   filterNotesByTags,
   privateNotesPath,
   tagCombinationPath,
@@ -32,9 +34,11 @@ export function SidebarTagPanel({
   onClearTags,
   onNavigate,
 }: SidebarTagPanelProps): JSX.Element {
+  const { user } = useSession();
   const isPrivate = universe === 'private';
   const selectionKey = selectedTags.join(',');
   const hasSelection = selectedTags.length > 0;
+  const favoriteSelected = selectedTags.includes(FAVORITE_PSEUDO_TAG);
 
   const [query, setQuery] = useState('');
   const [pages, setPages] = useState(1);
@@ -45,7 +49,7 @@ export function SidebarTagPanel({
   }, [selectionKey, universe]);
 
   const { data: publicTags } = useQuery({
-    queryKey: ['tags'],
+    queryKey: ['tags', user?.id ?? 'anon'],
     queryFn: () => api.publicTags(),
     enabled: !isPrivate && !hasSelection,
   });
@@ -62,6 +66,41 @@ export function SidebarTagPanel({
     enabled: isPrivate,
   });
 
+  const favoriteEntry = useMemo(() => {
+    if (!user || favoriteSelected) {
+      return undefined;
+    }
+    if (isPrivate) {
+      const matched = filterNotesByTags(myNotes?.items ?? [], selectedTags);
+      const count = matched.filter((note) => note.isFavorite).length;
+      if (!hasSelection || count > 0) {
+        return { name: FAVORITE_PSEUDO_TAG, noteCount: count, isPseudo: true as const };
+      }
+      return undefined;
+    }
+    if (!hasSelection) {
+      return {
+        name: FAVORITE_PSEUDO_TAG,
+        noteCount: publicTags?.favoriteCount ?? 0,
+        isPseudo: true as const,
+      };
+    }
+    const count = (matchedPublicNotes?.items ?? []).filter((note) => note.isFavorite).length;
+    if (count > 0) {
+      return { name: FAVORITE_PSEUDO_TAG, noteCount: count, isPseudo: true as const };
+    }
+    return undefined;
+  }, [
+    user,
+    favoriteSelected,
+    isPrivate,
+    myNotes?.items,
+    selectedTags,
+    hasSelection,
+    publicTags?.favoriteCount,
+    matchedPublicNotes?.items,
+  ]);
+
   const available = useMemo(() => {
     if (isPrivate) {
       const matched = filterNotesByTags(myNotes?.items ?? [], selectedTags);
@@ -76,6 +115,16 @@ export function SidebarTagPanel({
   }, [isPrivate, myNotes?.items, hasSelection, matchedPublicNotes?.items, selectedTags, publicTags?.items]);
 
   const trimmedQuery = query.trim().toLowerCase();
+  const pinnedFavorite = useMemo(() => {
+    if (!favoriteEntry) {
+      return undefined;
+    }
+    if (trimmedQuery && !favoriteEntry.name.includes(trimmedQuery)) {
+      return undefined;
+    }
+    return favoriteEntry;
+  }, [favoriteEntry, trimmedQuery]);
+
   const filtered = useMemo(() => {
     if (!trimmedQuery) {
       return available;
@@ -83,8 +132,9 @@ export function SidebarTagPanel({
     return available.filter((tag) => tag.name.toLowerCase().includes(trimmedQuery));
   }, [available, trimmedQuery]);
 
-  const visible = trimmedQuery ? filtered : filtered.slice(0, PAGE_SIZE * pages);
-  const hasMore = !trimmedQuery && filtered.length > visible.length;
+  const visibleRegular = trimmedQuery ? filtered : filtered.slice(0, PAGE_SIZE * pages);
+  const visible = pinnedFavorite ? [pinnedFavorite, ...visibleRegular] : visibleRegular;
+  const hasMore = !trimmedQuery && filtered.length > visibleRegular.length;
 
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key !== 'Enter') {
@@ -158,7 +208,7 @@ export function SidebarTagPanel({
         />
       </div>
 
-      {trimmedQuery && filtered.length === 0 ? (
+      {trimmedQuery && visible.length === 0 ? (
         <p role="status" data-testid="sidebar-tag-no-match" className="px-2 py-1 text-sm text-muted-foreground">
           No matching tags.
         </p>
@@ -169,39 +219,71 @@ export function SidebarTagPanel({
         className="sidebar-list-fade space-y-0.5"
         data-testid="sidebar-tag-list"
       >
-        {visible.map((tag) => (
-          <li key={tag.name} data-testid="sidebar-tag-item" data-tag={tag.name}>
-            {hasSelection ? (
-              <button
-                type="button"
-                data-testid="sidebar-tag-link"
-                onClick={() => onAddTag(tag.name)}
-                className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-foreground/85 hover:bg-accent hover:text-accent-foreground"
-              >
-                <span className="truncate" data-testid="sidebar-tag-name">
-                  {tag.name}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums" data-testid="sidebar-tag-count">
-                  {tag.noteCount}
-                </span>
-              </button>
-            ) : (
-              <Link
-                to={isPrivate ? privateNotesPath([tag.name]) : tagCombinationPath([tag.name])}
-                data-testid="sidebar-tag-link"
-                onClick={onNavigate}
-                className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-foreground/85 hover:bg-accent hover:text-accent-foreground"
-              >
-                <span className="truncate" data-testid="sidebar-tag-name">
-                  {tag.name}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums" data-testid="sidebar-tag-count">
-                  {tag.noteCount}
-                </span>
-              </Link>
-            )}
-          </li>
-        ))}
+        {visible.map((tag) => {
+          const isFavoriteTag = tag.name === FAVORITE_PSEUDO_TAG;
+          const labelContent = (
+            <span className="flex min-w-0 items-center gap-1.5">
+              {isFavoriteTag ? (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                </svg>
+              ) : null}
+              <span className="truncate" data-testid="sidebar-tag-name">
+                {tag.name}
+              </span>
+            </span>
+          );
+          return (
+            <li
+              key={tag.name}
+              data-testid="sidebar-tag-item"
+              data-tag={tag.name}
+              data-pseudo={isFavoriteTag ? 'true' : undefined}
+              className={isFavoriteTag ? 'mb-1 border-b pb-1' : undefined}
+            >
+              {hasSelection ? (
+                <button
+                  type="button"
+                  data-testid="sidebar-tag-link"
+                  onClick={() => onAddTag(tag.name)}
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-foreground/85 hover:bg-accent hover:text-accent-foreground"
+                >
+                  {labelContent}
+                  <span
+                    className="text-xs text-muted-foreground tabular-nums"
+                    data-testid="sidebar-tag-count"
+                  >
+                    {tag.noteCount}
+                  </span>
+                </button>
+              ) : (
+                <Link
+                  to={isPrivate ? privateNotesPath([tag.name]) : tagCombinationPath([tag.name])}
+                  data-testid="sidebar-tag-link"
+                  onClick={onNavigate}
+                  className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-foreground/85 hover:bg-accent hover:text-accent-foreground"
+                >
+                  {labelContent}
+                  <span
+                    className="text-xs text-muted-foreground tabular-nums"
+                    data-testid="sidebar-tag-count"
+                  >
+                    {tag.noteCount}
+                  </span>
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {hasMore ? (

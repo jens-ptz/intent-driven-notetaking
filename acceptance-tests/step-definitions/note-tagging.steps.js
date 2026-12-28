@@ -255,3 +255,119 @@ Given('{word} is banned and owns a published note tagged {string}', async functi
 Then('the visitor is shown no notes', function () {
   assert.deepEqual(this.listed, [], `expected nothing, got ${JSON.stringify(this.listed)}`);
 });
+
+// --- favorites --------------------------------------------------------------
+
+Given('{word} marked {string} as a favorite', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.put(person, `/notes/${noteId(this, title)}/favorite`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+});
+
+When('{word} marks {string} as a favorite', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.put(person, `/notes/${noteId(this, title)}/favorite`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+});
+
+When('{word} tries to mark {string} as a favorite', async function (person, title) {
+  await ensureSignedIn(this, person);
+  await this.put(person, `/notes/${noteId(this, title)}/favorite`);
+});
+
+When('{word} removes {string} from her favorites', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.delete(person, `/notes/${noteId(this, title)}/favorite`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+});
+
+Then('reading {string} shows it is a favorite for {word}', async function (title, person) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.isFavorite, true, JSON.stringify(body));
+});
+
+Then('reading {string} shows it is not a favorite for {word}', async function (title, person) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.isFavorite, false, JSON.stringify(body));
+});
+
+Then(
+  'reading {string} on the public feed shows it is a favorite for {word}',
+  async function (title, person) {
+    await ensureSignedIn(this, person);
+    const { response, body } = await this.get(person, `/public/notes/${noteId(this, title)}`);
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(body.isFavorite, true, JSON.stringify(body));
+  },
+);
+
+Then('{string} remains published on the public feed', async function (title) {
+  const { response, body } = await this.anonymous('GET', `/public/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.title, title);
+});
+
+Then('{word} sees {string} as not a favorite', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/public/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.isFavorite, false, JSON.stringify(body));
+});
+
+Then('{word} filtering his public feed by {string} sees no notes', async function (person, tag) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(
+    person,
+    `/public/notes?tags=${encodeURIComponent(tag)}`,
+  );
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.deepEqual(body.items, [], JSON.stringify(body));
+});
+
+Then('the favorite request is refused as not found', function () {
+  assert.equal(this.lastResponse.status, 404, JSON.stringify(this.lastBody));
+});
+
+When(
+  '{word} lists her notes filtered by the tags {string} and {string}',
+  async function (person, first, second) {
+    await ensureSignedIn(this, person);
+    this.listed = await listOwnNotes(
+      this,
+      person,
+      `?tags=${encodeURIComponent(`${first},${second}`)}`,
+    );
+  },
+);
+
+When(
+  '{word} browses the public feed filtered by the tags {string} and {string}',
+  async function (person, first, second) {
+    await ensureSignedIn(this, person);
+    const { response, body } = await this.get(
+      person,
+      `/public/notes?tags=${encodeURIComponent(`${first},${second}`)}`,
+    );
+    assert.equal(response.status, 200, JSON.stringify(body));
+    this.listed = body.items;
+  },
+);
+
+Then('she sees only {string}', function (title) {
+  assert.deepEqual(
+    this.listed.map((note) => note.title),
+    [title],
+    `expected only "${title}", got ${JSON.stringify(this.listed.map((n) => n.title))}`,
+  );
+});
+
+When(
+  'a visitor with no account browses the public feed filtered by the tag {string}',
+  async function (tag) {
+    this.listed = await publicFeed(this, `?tag=${encodeURIComponent(tag)}`);
+  },
+);

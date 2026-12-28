@@ -78,12 +78,90 @@ export class NotesRepository {
     });
   }
 
+  /**
+   * Any live note a signed-in user is allowed to read: either through direct
+   * NoteAccess (owned or shared) or because it is currently on the Public Feed.
+   */
+  findReadableBy(id: number, userId: number): Promise<NoteWithRelations | null> {
+    return this.prisma.note.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        OR: [
+          { access: { some: { userId, rights: { has: NoteRight.READ } } } },
+          publicNoteWhere(),
+        ],
+      },
+      include: withRelations,
+    });
+  }
+
+  async addFavorite(userId: number, noteId: number): Promise<void> {
+    await this.prisma.noteFavorite.upsert({
+      where: { userId_noteId: { userId, noteId } },
+      create: { userId, noteId },
+      update: {},
+    });
+  }
+
+  async removeFavorite(userId: number, noteId: number): Promise<void> {
+    await this.prisma.noteFavorite.deleteMany({
+      where: { userId, noteId },
+    });
+  }
+
+  async findFavoritedNoteIds(userId: number, noteIds: readonly number[]): Promise<Set<number>> {
+    if (noteIds.length === 0) {
+      return new Set();
+    }
+    const rows = await this.prisma.noteFavorite.findMany({
+      where: { userId, noteId: { in: [...noteIds] } },
+      select: { noteId: true },
+    });
+    return new Set(rows.map((row) => row.noteId));
+  }
+
+  listAllFavorites(userName?: string) {
+    const trimmed = userName?.trim();
+    return this.prisma.noteFavorite.findMany({
+      where: {
+        user: {
+          deletedAt: null,
+          ...(trimmed ? { userName: { contains: trimmed, mode: 'insensitive' } } : {}),
+        },
+        note: {
+          deletedAt: null,
+          access: {
+            some: {
+              isOwner: true,
+              user: { deletedAt: null },
+            },
+          },
+        },
+      },
+      include: {
+        user: true,
+        note: {
+          include: {
+            access: {
+              where: { isOwner: true },
+              include: { user: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   listAccessibleBy(
     userId: number,
     options: {
       skip: number;
       take: number;
       tag?: string;
+      tags?: string[];
+      favoriteOnly?: boolean;
       category?: string;
       noteType?: string;
       access?: NoteAccessScope;
@@ -96,10 +174,18 @@ export class NotesRepository {
           ? { userId, isOwner: false, rights: { has: NoteRight.READ } }
           : { userId, rights: { has: NoteRight.READ } };
 
+    const tagList = [
+      ...(options.tag ? [options.tag] : []),
+      ...(options.tags ?? []),
+    ];
+
     const where: Prisma.NoteWhereInput = {
       deletedAt: null,
       access: { some: accessCondition },
-      ...(options.tag ? { tags: { some: { tag: { name: options.tag } } } } : {}),
+      ...(options.favoriteOnly ? { favorites: { some: { userId } } } : {}),
+      ...(tagList.length > 0
+        ? { AND: tagList.map((name) => ({ tags: { some: { tag: { name } } } })) }
+        : {}),
       ...(options.category
         ? { categories: { some: { category: { slug: options.category, deletedAt: null } } } }
         : {}),
@@ -161,6 +247,7 @@ export class NotesRepository {
     take: number;
     tag?: string;
     tags?: string[];
+    favoriteForUserId?: number;
     category?: string;
     noteType?: string;
     ownerUserName?: string;
@@ -181,6 +268,9 @@ export class NotesRepository {
               },
             },
           }
+        : {}),
+      ...(options.favoriteForUserId !== undefined
+        ? { favorites: { some: { userId: options.favoriteForUserId } } }
         : {}),
       ...(tagList.length > 0
         ? { AND: tagList.map((name) => ({ tags: { some: { tag: { name } } } })) }

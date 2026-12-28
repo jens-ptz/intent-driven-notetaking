@@ -70,6 +70,31 @@ export interface TagView {
 /** Every tag the platform holds; small enough to return unpaginated. */
 export interface TagList {
   items: TagView[];
+  /** Number of published notes favorited by the current signed-in reader; omitted for anonymous visitors. */
+  favoriteCount?: number;
+}
+
+export const FAVORITE_PSEUDO_TAG = 'favorite';
+export const RESERVED_TAG_NAMES: ReadonlySet<string> = new Set([FAVORITE_PSEUDO_TAG]);
+
+export interface FavoriteStatusView {
+  noteId: number;
+  isFavorite: boolean;
+}
+
+export interface AdminFavoriteView {
+  noteId: number;
+  noteTitle: string;
+  publicationState: PublicationState;
+  ownerId: number;
+  ownerUserName: string;
+  userId: number;
+  userName: string;
+  createdAt: string;
+}
+
+export interface AdminFavoriteList {
+  items: AdminFavoriteView[];
 }
 
 /** Fixed domain sections organizing curated Categories. */
@@ -239,6 +264,7 @@ export interface NoteView {
   ownerUserName: string;
   isOwner: boolean;
   myRights: NoteRight[];
+  isFavorite?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -253,6 +279,7 @@ export interface PublicNoteView {
   tags: TagView[];
   categories: CategoryView[];
   ownerUserName: string;
+  isFavorite?: boolean;
   publishedAt: string;
   updatedAt: string;
 }

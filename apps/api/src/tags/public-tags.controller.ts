@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import type { TagList } from '@notes/shared';
-import { Public } from '../auth/public.decorator';
+import type { AccountContext } from '../auth/account-context';
+import { OptionalSession, Reader } from '../auth/optional-session.decorator';
 import { TagsService } from './tags.service';
 
 /** The Tag Index's data. Unpaginated: bounded by the tags in public use. */
@@ -8,12 +9,16 @@ import { TagsService } from './tags.service';
 export class PublicTagsController {
   constructor(private readonly tags: TagsService) {}
 
-  @Public()
+  @OptionalSession()
   @Get()
-  async list(): Promise<TagList> {
-    const tags = await this.tags.listPublic();
+  async list(@Reader() reader?: AccountContext): Promise<TagList> {
+    const [tags, favoriteCount] = await Promise.all([
+      this.tags.listPublic(),
+      reader ? this.tags.countPublicFavorites(reader.id) : Promise.resolve(undefined),
+    ]);
     return {
       items: tags.map((tag) => ({ id: tag.id, name: tag.name, noteCount: tag.noteCount })),
+      ...(favoriteCount === undefined ? {} : { favoriteCount }),
     };
   }
 }

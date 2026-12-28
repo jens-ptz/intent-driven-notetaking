@@ -30,7 +30,14 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
     isLoading,
     isAdmin: user?.roles.includes('ADMIN') ?? false,
     refresh: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['session'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['session'] }),
+        queryClient.invalidateQueries({ queryKey: ['tags'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-note'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
+        queryClient.invalidateQueries({ queryKey: ['note'] }),
+      ]);
     },
   };
 

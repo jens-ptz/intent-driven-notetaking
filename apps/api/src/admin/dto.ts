@@ -23,3 +23,9 @@ export class AdminListQuery {
   @IsString()
   category?: string;
 }
+
+export class AdminFavoritesQuery {
+  @IsOptional()
+  @IsString()
+  userName?: string;
+}

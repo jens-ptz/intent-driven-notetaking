@@ -171,3 +171,63 @@ When('{word} replaces its tags with {string} as an administrator', async functio
   assert.equal(response.status, 200, JSON.stringify(body));
   this.taggedNotes = [body];
 });
+
+// --- admin favorites --------------------------------------------------------
+
+When('{word} lists all favorites as an administrator', async function (person) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, '/admin/favorites');
+  assert.equal(response.status, 200, JSON.stringify(body));
+  this.adminFavorites = body.items;
+});
+
+When(
+  '{word} lists all favorites filtered by {string} as an administrator',
+  async function (person, userName) {
+    await ensureSignedIn(this, person);
+    const { response, body } = await this.get(
+      person,
+      `/admin/favorites?userName=${encodeURIComponent(userName)}`,
+    );
+    assert.equal(response.status, 200, JSON.stringify(body));
+    this.adminFavorites = body.items;
+  },
+);
+
+Then('the admin favorites list includes {string} favorited by {word}', function (title, person) {
+  const expectedUser = this.people.get(person)?.userName ?? person.toLowerCase();
+  const match = (this.adminFavorites ?? []).find(
+    (item) => item.noteTitle === title && item.userName === expectedUser,
+  );
+  assert.ok(
+    match,
+    `expected "${title}" favorited by "${expectedUser}" in ${JSON.stringify(this.adminFavorites)}`,
+  );
+});
+
+Then('the admin favorites list does not include favorites by {word}', function (person) {
+  const unexpectedUser = this.people.get(person)?.userName ?? person.toLowerCase();
+  const match = (this.adminFavorites ?? []).find((item) => item.userName === unexpectedUser);
+  assert.equal(
+    match,
+    undefined,
+    `did not expect favorites by "${unexpectedUser}", saw ${JSON.stringify(this.adminFavorites)}`,
+  );
+});
+
+When('{word} tries to list all favorites as an administrator', async function (person) {
+  await ensureSignedIn(this, person);
+  await this.get(person, '/admin/favorites');
+});
+
+When('an unauthenticated visitor tries to list all favorites as an administrator', async function () {
+  await this.anonymous('GET', '/admin/favorites');
+});
+
+Then('the attempt is refused as forbidden', function () {
+  assert.equal(this.lastResponse.status, 403, JSON.stringify(this.lastBody));
+});
+
+Then('the attempt is refused as unauthenticated', function () {
+  assert.equal(this.lastResponse.status, 401, JSON.stringify(this.lastBody));
+});

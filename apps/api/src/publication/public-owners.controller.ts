@@ -1,7 +1,8 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import type { Page, PublicNoteView } from '@notes/shared';
 import { DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT } from '@notes/shared';
-import { Public } from '../auth/public.decorator';
+import type { AccountContext } from '../auth/account-context';
+import { OptionalSession, Reader } from '../auth/optional-session.decorator';
 import { PageQuery } from './dto';
 import { PublicationService } from './publication.service';
 
@@ -10,15 +11,17 @@ import { PublicationService } from './publication.service';
 export class PublicOwnersController {
   constructor(private readonly publication: PublicationService) {}
 
-  @Public()
+  @OptionalSession()
   @Get(':userName/notes')
   notes(
     @Param('userName') userName: string,
     @Query() query: PageQuery,
+    @Reader() reader?: AccountContext,
   ): Promise<Page<PublicNoteView>> {
     return this.publication.ownerFeed(userName, {
       page: query.page ?? 1,
       limit: Math.min(query.limit ?? DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT),
+      viewerUserId: reader?.id,
     });
   }
 }

@@ -47,6 +47,15 @@ export class TagsService {
     return rows.map(({ _count, ...tag }) => ({ ...tag, noteCount: _count.notes }));
   }
 
+  countPublicFavorites(userId: number): Promise<number> {
+    return this.prisma.noteFavorite.count({
+      where: {
+        userId,
+        note: publicNoteWhere(),
+      },
+    });
+  }
+
   findByName(name: string): Promise<Tag | null> {
     return this.prisma.tag.findUnique({ where: { name } });
   }

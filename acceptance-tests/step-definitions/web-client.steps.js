@@ -3526,3 +3526,99 @@ Then('the square of the card for {string} shows an audio symbol', async function
   const square = await mediaSquare(this, title);
   await square.locator('[data-visual="audio"]').waitFor();
 });
+
+// --- favorites (browser) ----------------------------------------------------
+
+Then(
+  'he is offered the moderation queue, the account list, all notes, categories, note types and favorites',
+  async function () {
+    for (const id of [
+      'nav-admin-moderation',
+      'nav-admin-users',
+      'nav-admin-notes',
+      'nav-admin-categories',
+      'nav-admin-note-types',
+      'nav-admin-favorites',
+    ]) {
+      await this.page.getByTestId(id).waitFor();
+      assert.ok(await this.page.getByTestId(id).isVisible(), `${id} is not offered`);
+    }
+  },
+);
+
+Then('the heart button on {string} is not filled red', async function (title) {
+  const { cards } = await browserPages(this);
+  assert.equal(await cards.waitForHeartState(title, false), 'false');
+});
+
+Then('the heart button on {string} is filled red', async function (title) {
+  const { cards } = await browserPages(this);
+  assert.equal(await cards.waitForHeartState(title, true), 'true');
+});
+
+When('{word} clicks the heart button on {string}', async function (_person, title) {
+  const { cards } = await browserPages(this);
+  await cards.clickHeart(title);
+});
+
+Then('the sidebar shows the favorite pseudo-tag with count {int}', async function (expectedCount) {
+  const { sidebar } = await browserPages(this);
+  await this.page.waitForFunction((want) => {
+    const countEl = document.querySelector(
+      '[data-testid="sidebar-tag-item"][data-tag="favorite"] [data-testid="sidebar-tag-count"]',
+    );
+    return countEl && Number(countEl.textContent?.trim()) === want;
+  }, expectedCount);
+  assert.equal(await sidebar.favoriteCount(), expectedCount);
+});
+
+When('{word} selects the favorite pseudo-tag in the sidebar', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.selectTag('favorite');
+});
+
+Then('her note list reports no matching notes', async function () {
+  const { noteList } = await browserPages(this);
+  await noteList.empty().waitFor();
+  assert.ok(await noteList.empty().isVisible());
+});
+
+When('{word} signs in and opens the public feed on a desktop viewport', async function (person) {
+  await signInBrowser(this, person);
+  const { feed } = await browserPages(this);
+  await this.page.setViewportSize(DESKTOP_VIEWPORT);
+  await feed.open();
+});
+
+When('a visitor with no account opens the landing page on a desktop viewport', async function () {
+  const { feed } = await browserPages(this);
+  await signOutBrowser(this);
+  await this.page.setViewportSize(DESKTOP_VIEWPORT);
+  await feed.open();
+});
+
+Then('no heart button is shown on {string}', async function (title) {
+  const { cards } = await browserPages(this);
+  await cards.card(title).waitFor();
+  assert.equal(await cards.heartButton(title).count(), 0);
+});
+
+Then('the sidebar does not show the favorite pseudo-tag', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.sidebar().waitFor();
+  await sidebar.ensureTagsPanel();
+  assert.equal(await sidebar.favoriteItem().count(), 0);
+});
+
+When('{word} opens the admin favorites screen', async function (person) {
+  await signInBrowser(this, person);
+  const { admin } = await browserPages(this);
+  await admin.openFavorites();
+});
+
+Then('the admin favorites screen lists {string} favorited by {word}', async function (title, person) {
+  const { admin } = await browserPages(this);
+  const row = admin.favoriteRow(title, userNameOf(this, person));
+  await row.waitFor();
+  assert.ok(await row.isVisible());
+});

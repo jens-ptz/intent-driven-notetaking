@@ -5,6 +5,8 @@ import {
   type CategoryList,
   type CategoryNotesPage,
 } from '@notes/shared';
+import type { AccountContext } from '../auth/account-context';
+import { OptionalSession, Reader } from '../auth/optional-session.decorator';
 import { Public } from '../auth/public.decorator';
 import { PageQuery } from '../publication/dto';
 import { PublicationService } from '../publication/publication.service';
@@ -23,12 +25,17 @@ export class PublicCategoriesController {
     return this.categories.listPublicIndex();
   }
 
-  @Public()
+  @OptionalSession()
   @Get(':slug/notes')
-  notes(@Param('slug') slug: string, @Query() query: PageQuery): Promise<CategoryNotesPage> {
+  notes(
+    @Param('slug') slug: string,
+    @Query() query: PageQuery,
+    @Reader() reader?: AccountContext,
+  ): Promise<CategoryNotesPage> {
     return this.publication.categoryFeed(slug, {
       page: query.page ?? 1,
       limit: Math.min(query.limit ?? DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT),
+      viewerUserId: reader?.id,
     });
   }
 }

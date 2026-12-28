@@ -1,4 +1,5 @@
 import type {
+  AdminFavoriteList,
   AdminNoteTypeList,
   AdminNoteTypeView,
   AdminUserSummary,
@@ -10,6 +11,7 @@ import type {
   CategoryNotesPage,
   CategoryView,
   CategoryWriteRequest,
+  FavoriteStatusView,
   LoginRequest,
   NoteTemplateList,
   NoteTemplateView,
@@ -258,6 +260,8 @@ export const api = {
   requestPublication: (id: number) =>
     request<NoteView>('POST', `/notes/${id}/publication-request`),
   withdraw: (id: number) => request<NoteView>('DELETE', `/notes/${id}/publication`),
+  favoriteNote: (id: number) => request<FavoriteStatusView>('PUT', `/notes/${id}/favorite`),
+  unfavoriteNote: (id: number) => request<FavoriteStatusView>('DELETE', `/notes/${id}/favorite`),
 
   publicTags: () => request<TagList>('GET', '/public/tags'),
   publicNoteTypes: () => request<NoteTypeList>('GET', '/public/note-types'),
@@ -323,6 +327,11 @@ export const api = {
   adminNotes: () => requestAll<NoteView>('/admin/notes'),
   adminDeleteNote: (id: number) => request<void>('DELETE', `/admin/notes/${id}`),
   adminUsers: () => requestAll<AdminUserSummary>('/admin/users'),
+  adminFavorites: (userName?: string) => {
+    const trimmed = userName?.trim();
+    const qs = trimmed ? `?userName=${encodeURIComponent(trimmed)}` : '';
+    return request<AdminFavoriteList>('GET', `/admin/favorites${qs}`);
+  },
   ban: (id: number) => request<void>('POST', `/admin/users/${id}/ban`),
   unban: (id: number) => request<void>('DELETE', `/admin/users/${id}/ban`),
   adminDeleteUser: (id: number) => request<void>('DELETE', `/admin/users/${id}`),

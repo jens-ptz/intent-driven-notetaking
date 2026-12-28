@@ -12,7 +12,13 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import type { NoteAccessList, NoteAccessView, NoteView, Page } from '@notes/shared';
+import type {
+  FavoriteStatusView,
+  NoteAccessList,
+  NoteAccessView,
+  NoteView,
+  Page,
+} from '@notes/shared';
 import type { AccountContext } from '../auth/account-context';
 import { CurrentUser } from '../common/current-user.decorator';
 import {
@@ -42,6 +48,7 @@ export class NotesController {
       page: query.page ?? 1,
       limit: ListNotesQuery.clampLimit(query.limit),
       tag: query.tag,
+      tags: query.tags,
       category: query.category,
       noteType: query.noteType,
       access: query.access,
@@ -110,5 +117,23 @@ export class NotesController {
     @Body() dto: TransferOwnershipDto,
   ): Promise<NoteView> {
     return this.notes.transferOwnership(id, account.id, dto.targetUserName);
+  }
+
+  @Put(':id/favorite')
+  @HttpCode(HttpStatus.OK)
+  addFavorite(
+    @CurrentUser() account: AccountContext,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<FavoriteStatusView> {
+    return this.notes.addFavorite(id, account.id);
+  }
+
+  @Delete(':id/favorite')
+  @HttpCode(HttpStatus.OK)
+  removeFavorite(
+    @CurrentUser() account: AccountContext,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<FavoriteStatusView> {
+    return this.notes.removeFavorite(id, account.id);
   }
 }

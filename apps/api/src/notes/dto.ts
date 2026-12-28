@@ -106,6 +106,10 @@ export class ListNotesQuery {
 
   @IsOptional()
   @IsString()
+  tags?: string;
+
+  @IsOptional()
+  @IsString()
   category?: string;
 
   @IsOptional()

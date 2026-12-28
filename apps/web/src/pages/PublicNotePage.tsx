@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryList } from '@/components/CategoryList';
+import { FavoriteHeartButton } from '@/components/FavoriteHeartButton';
 import { Loading } from '@/components/Loading';
 import { OwnerLink } from '@/components/PublicNoteList';
 import { TagList } from '@/components/TagList';
@@ -67,9 +68,12 @@ export function PublicNotePage(): JSX.Element {
             <h1 data-testid="note-title" className="text-3xl font-semibold tracking-tight">
               {data.title}
             </h1>
-            <Badge variant="outline" data-testid="note-type" className="shrink-0">
-              {data.noteType.name}
-            </Badge>
+            <div className="flex shrink-0 items-center gap-2">
+              <FavoriteHeartButton noteId={data.id} isFavorite={Boolean(data.isFavorite)} />
+              <Badge variant="outline" data-testid="note-type" className="shrink-0">
+                {data.noteType.name}
+              </Badge>
+            </div>
           </div>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span>
@@ -97,7 +101,9 @@ export function PublicNotePage(): JSX.Element {
           <Markdown>{data.text}</Markdown>
         </CardContent>
 
-        {(FEATURES.categories && data.categories.length > 0) || data.tags.length > 0 ? (
+        {(FEATURES.categories && data.categories.length > 0) ||
+        data.tags.length > 0 ||
+        Boolean(data.isFavorite) ? (
           <CardFooter className="flex flex-col items-start gap-3 border-t pt-5">
             {FEATURES.categories && data.categories.length > 0 ? (
               <CategoryList
@@ -107,8 +113,14 @@ export function PublicNotePage(): JSX.Element {
                 linked
               />
             ) : null}
-            {data.tags.length > 0 ? (
-              <TagList tags={data.tags} data-testid="note-tags" itemTestId="note-tag" linked />
+            {data.isFavorite || data.tags.length > 0 ? (
+              <TagList
+                tags={data.tags}
+                isFavorite={Boolean(data.isFavorite)}
+                data-testid="note-tags"
+                itemTestId="note-tag"
+                linked
+              />
             ) : null}
           </CardFooter>
         ) : null}

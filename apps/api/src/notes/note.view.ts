@@ -30,7 +30,11 @@ function ownerAccessOf(note: NoteWithRelations) {
   return owner;
 }
 
-export function toNoteView(note: NoteWithRelations, viewerUserId?: number): NoteView {
+export function toNoteView(
+  note: NoteWithRelations,
+  viewerUserId?: number,
+  isFavorite?: boolean,
+): NoteView {
   const owner = ownerAccessOf(note);
   const viewer =
     viewerUserId === undefined
@@ -50,13 +54,14 @@ export function toNoteView(note: NoteWithRelations, viewerUserId?: number): Note
     ownerUserName: owner.user.userName,
     isOwner: viewer?.isOwner ?? false,
     myRights: (viewer?.rights ?? []) as NoteRight[],
+    ...(isFavorite === undefined ? {} : { isFavorite }),
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
   };
 }
 
 /** What an anonymous visitor sees: no owner id, no moderation detail. */
-export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
+export function toPublicNoteView(note: NoteWithRelations, isFavorite = false): PublicNoteView {
   const owner = ownerAccessOf(note);
   return {
     id: note.id,
@@ -67,6 +72,7 @@ export function toPublicNoteView(note: NoteWithRelations): PublicNoteView {
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
     categories: mapCategories(note),
     ownerUserName: owner.user.userName,
+    isFavorite,
     publishedAt: (note.publishedAt ?? note.updatedAt).toISOString(),
     updatedAt: note.updatedAt.toISOString(),
   };

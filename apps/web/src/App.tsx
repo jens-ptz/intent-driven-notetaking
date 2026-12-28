@@ -19,6 +19,7 @@ import { TagPage } from './pages/TagPage';
 import { TagsPage } from './pages/TagsPage';
 import { AdminNotesPage } from './pages/admin/AllNotesPage';
 import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
+import { AdminFavoritesPage } from './pages/admin/FavoritesPage';
 import { ModerationPage } from './pages/admin/ModerationPage';
 import { AdminNoteTypesPage } from './pages/admin/NoteTypesPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
@@ -175,6 +176,14 @@ export function App(): JSX.Element {
           element={
             <RequireAdmin isExiting={isExiting}>
               <AdminNoteTypesPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/favorites"
+          element={
+            <RequireAdmin isExiting={isExiting}>
+              <AdminFavoritesPage />
             </RequireAdmin>
           }
         />

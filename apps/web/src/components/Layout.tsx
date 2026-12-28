@@ -209,6 +209,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                 ]
               : []),
             { label: 'Note types', testId: 'nav-menu-admin-note-types', to: '/admin/note-types' },
+            { label: 'Favorites', testId: 'nav-menu-admin-favorites', to: '/admin/favorites' },
           ]
         : [],
     },
@@ -365,6 +366,9 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                   ) : null}
                   <AdminNavLink to="/admin/note-types" data-testid="nav-admin-note-types">
                     Note types
+                  </AdminNavLink>
+                  <AdminNavLink to="/admin/favorites" data-testid="nav-admin-favorites">
+                    Favorites
                   </AdminNavLink>
                 </span>
               ) : null}

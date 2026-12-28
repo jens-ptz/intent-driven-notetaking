@@ -1,5 +1,8 @@
 import { notesListPath, parseTagsParam } from './note-url';
 
+// Mirrored locally so Vite/Rollup never imports runtime CommonJS from @notes/shared.
+export const FAVORITE_PSEUDO_TAG = 'favorite';
+
 /**
  * Extracts the ordered, deduplicated tag selection from legacy `/tags/:name?with=a,b`.
  */
@@ -41,17 +44,19 @@ export function privateNotesPath(selection: readonly string[], noteType?: string
 
 /**
  * Filters a list of notes to those carrying every tag in `selected` (AND semantics).
+ * The reserved `favorite` pseudo-tag is evaluated against `note.isFavorite`.
  */
-export function filterNotesByTags<T extends { tags: readonly { name: string }[] }>(
-  notes: readonly T[],
-  selected: readonly string[],
-): T[] {
+export function filterNotesByTags<
+  T extends { tags: readonly { name: string }[]; isFavorite?: boolean },
+>(notes: readonly T[], selected: readonly string[]): T[] {
   if (selected.length === 0) {
     return [...notes];
   }
   return notes.filter((note) => {
     const names = new Set(note.tags.map((tag) => tag.name));
-    return selected.every((required) => names.has(required));
+    return selected.every((required) =>
+      required === FAVORITE_PSEUDO_TAG ? note.isFavorite === true : names.has(required),
+    );
   });
 }
 

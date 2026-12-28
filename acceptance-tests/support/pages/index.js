@@ -436,6 +436,10 @@ export class NoteListPage extends BasePage {
   isOffered() {
     return this.testId('universe-private').isVisible();
   }
+
+  empty() {
+    return this.testId('note-list-empty');
+  }
 }
 
 export class NoteDetailPage extends BasePage {
@@ -561,6 +565,17 @@ export class AdminPage extends BasePage {
   async openCategories() {
     await this.goto('/admin/categories');
     await this.testId('admin-categories').waitFor();
+  }
+
+  async openFavorites() {
+    await this.goto('/admin/favorites');
+    await this.testId('admin-favorites').waitFor();
+  }
+
+  favoriteRow(title, userName) {
+    return this.page.locator(
+      `[data-testid="admin-favorite-row"][data-note-title="${title}"][data-user-name="${userName}"]`,
+    );
   }
 
   categoryRow(name) {
@@ -754,10 +769,31 @@ export class SidebarPage extends BasePage {
     };
   }
 
+  async ensureTagsPanel() {
+    const tagsTab = this.testId('sidebar-tab-tags');
+    if ((await tagsTab.count()) > 0 && (await tagsTab.isVisible())) {
+      if ((await tagsTab.getAttribute('aria-selected')) !== 'true') {
+        await tagsTab.click();
+      }
+    }
+    await this.testId('sidebar-panel-tags').waitFor();
+  }
+
   async selectTag(name) {
+    await this.ensureTagsPanel();
     await this.page
       .locator(`[data-testid="sidebar-tag-item"][data-tag="${name}"] [data-testid="sidebar-tag-link"]`)
       .click();
+  }
+
+  favoriteItem() {
+    return this.page.locator('[data-testid="sidebar-tag-item"][data-tag="favorite"]');
+  }
+
+  async favoriteCount() {
+    const item = this.favoriteItem();
+    await item.waitFor();
+    return Number((await item.getByTestId('sidebar-tag-count').textContent())?.trim());
   }
 
   async showMoreTags() {
@@ -1091,6 +1127,54 @@ export class AssetLibraryPage extends BasePage {
   }
 }
 
+export class NoteCardsPage extends BasePage {
+  card(title) {
+    return this.page.locator(
+      `[data-testid="note-row"][data-title="${title}"], [data-testid="feed-item"][data-title="${title}"]`,
+    );
+  }
+
+  heartButton(title) {
+    return this.card(title).getByTestId('favorite-toggle');
+  }
+
+  async waitForHeartState(title, favorited) {
+    const expected = favorited ? 'true' : 'false';
+    const button = this.heartButton(title);
+    await button.waitFor();
+    await this.page.waitForFunction(
+      ({ noteTitle, want }) => {
+        const card = document.querySelector(
+          `[data-testid="note-row"][data-title="${noteTitle}"], [data-testid="feed-item"][data-title="${noteTitle}"]`,
+        );
+        const btn = card?.querySelector('[data-testid="favorite-toggle"]');
+        return btn?.getAttribute('data-favorited') === want;
+      },
+      { noteTitle: title, want: expected },
+    );
+    return button.getAttribute('data-favorited');
+  }
+
+  async clickHeart(title) {
+    const button = this.heartButton(title);
+    await button.waitFor();
+    const before = await button.getAttribute('data-favorited');
+    await button.click();
+    // Wait until either the state flips or the card disappears (when filtered by favorite).
+    await this.page.waitForFunction(
+      ({ noteTitle, prev }) => {
+        const card = document.querySelector(
+          `[data-testid="note-row"][data-title="${noteTitle}"], [data-testid="feed-item"][data-title="${noteTitle}"]`,
+        );
+        if (!card) return true;
+        const btn = card.querySelector('[data-testid="favorite-toggle"]');
+        return btn?.getAttribute('data-favorited') !== prev;
+      },
+      { noteTitle: title, prev: before },
+    );
+  }
+}
+
 export function pagesFor(page) {
   return {
     feed: new PublicFeedPage(page),
@@ -1109,5 +1193,6 @@ export function pagesFor(page) {
     sidebar: new SidebarPage(page),
     navigation: new NavigationBar(page),
     library: new AssetLibraryPage(page),
+    cards: new NoteCardsPage(page),
   };
 }

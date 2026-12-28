@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { PublicationState } from '@prisma/client';
 import {
   ERROR_CODES,
+  FAVORITE_PSEUDO_TAG,
   type CategoryNotesPage,
   type NoteView,
   type Page,
@@ -126,7 +127,7 @@ export class PublicationService {
    */
   async ownerFeed(
     userName: string,
-    options: { page: number; limit: number },
+    options: { page: number; limit: number; viewerUserId?: number },
   ): Promise<Page<PublicNoteView>> {
     const [items, total] = await this.notes.listPublic({
       skip: (options.page - 1) * options.limit,
@@ -136,7 +137,19 @@ export class PublicationService {
     if (total === 0) {
       throw new NotFoundException('That page does not exist');
     }
-    return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };
+    const favIds =
+      options.viewerUserId !== undefined
+        ? await this.notes.findFavoritedNoteIds(
+            options.viewerUserId,
+            items.map((note) => note.id),
+          )
+        : new Set<number>();
+    return {
+      items: items.map((note) => toPublicNoteView(note, favIds.has(note.id))),
+      page: options.page,
+      limit: options.limit,
+      total,
+    };
   }
 
   async feed(options: {
@@ -146,23 +159,43 @@ export class PublicationService {
     tags?: string;
     category?: string;
     noteType?: string;
+    viewerUserId?: number;
   }): Promise<Page<PublicNoteView>> {
     const requestedTags = [
       ...(options.tag ? [options.tag] : []),
       ...(options.tags ? options.tags.split(',') : []),
     ]
-      .map((name) => name.trim())
+      .map((name) => name.trim().toLowerCase())
       .filter((name) => name.length > 0);
     const uniqueTags = [...new Set(requestedTags)];
+    const favoriteOnly = uniqueTags.includes(FAVORITE_PSEUDO_TAG);
+    const regularTags = uniqueTags.filter((name) => name !== FAVORITE_PSEUDO_TAG);
+
+    if (favoriteOnly && options.viewerUserId === undefined) {
+      return { items: [], page: options.page, limit: options.limit, total: 0 };
+    }
 
     const [items, total] = await this.notes.listPublic({
       skip: (options.page - 1) * options.limit,
       take: options.limit,
-      tags: uniqueTags.length > 0 ? uniqueTags : undefined,
+      tags: regularTags.length > 0 ? regularTags : undefined,
+      favoriteForUserId: favoriteOnly ? options.viewerUserId : undefined,
       category: options.category,
       noteType: options.noteType,
     });
-    return { items: items.map(toPublicNoteView), page: options.page, limit: options.limit, total };
+    const favIds =
+      options.viewerUserId !== undefined
+        ? await this.notes.findFavoritedNoteIds(
+            options.viewerUserId,
+            items.map((note) => note.id),
+          )
+        : new Set<number>();
+    return {
+      items: items.map((note) => toPublicNoteView(note, favIds.has(note.id))),
+      page: options.page,
+      limit: options.limit,
+      total,
+    };
   }
 
   /**
@@ -172,7 +205,7 @@ export class PublicationService {
    */
   async categoryFeed(
     slug: string,
-    options: { page: number; limit: number },
+    options: { page: number; limit: number; viewerUserId?: number },
   ): Promise<CategoryNotesPage> {
     const category = await this.categories.requireLiveBySlug(slug);
     const [items, total] = await this.notes.listPublic({
@@ -180,23 +213,34 @@ export class PublicationService {
       take: options.limit,
       category: category.slug,
     });
+    const favIds =
+      options.viewerUserId !== undefined
+        ? await this.notes.findFavoritedNoteIds(
+            options.viewerUserId,
+            items.map((note) => note.id),
+          )
+        : new Set<number>();
     return {
       category: toCategoryView(category),
-      items: items.map(toPublicNoteView),
+      items: items.map((note) => toPublicNoteView(note, favIds.has(note.id))),
       page: options.page,
       limit: options.limit,
       total,
     };
   }
 
-  async readPublic(id: number): Promise<PublicNoteView> {
+  async readPublic(id: number, viewerUserId?: number): Promise<PublicNoteView> {
     const note = await this.notes.findPublicById(id);
     if (!note) {
       // A private, pending, deleted, banned-owner or deleted-owner note is
       // indistinguishable from one that never existed.
       throw new NotFoundException('That note does not exist');
     }
-    return toPublicNoteView(note);
+    const isFavorite =
+      viewerUserId !== undefined
+        ? (await this.notes.findFavoritedNoteIds(viewerUserId, [note.id])).has(note.id)
+        : false;
+    return toPublicNoteView(note, isFavorite);
   }
 
   async queue(options: { page: number; limit: number }): Promise<Page<NoteView>> {

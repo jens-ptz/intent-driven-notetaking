@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import type { NoteView } from '@notes/shared';
 import { ApiError, api } from '../api/client';
 import { CategoryList } from '@/components/CategoryList';
+import { FavoriteHeartButton } from '@/components/FavoriteHeartButton';
 import { Loading } from '@/components/Loading';
 import { Markdown } from '@/components/Markdown';
 import { NoteActionsMenu } from '@/components/NoteActionsMenu';
@@ -149,7 +150,9 @@ export function NoteDetailPage(): JSX.Element {
     duplicate.isPending || requestPublication.isPending || withdraw.isPending || remove.isPending;
 
   const hasFooter =
-    data.tags.length > 0 || (FEATURES.categories && data.categories.length > 0);
+    data.tags.length > 0 ||
+    Boolean(data.isFavorite) ||
+    (FEATURES.categories && data.categories.length > 0);
 
   // Double-clicking the note opens its editor for a user who may edit it.
   // Whatever has a function of its own keeps it: links, controls, players.
@@ -186,6 +189,7 @@ export function NoteDetailPage(): JSX.Element {
               {data.title}
             </h1>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <FavoriteHeartButton noteId={data.id} isFavorite={Boolean(data.isFavorite)} />
               <PublicationBadge state={data.publicationState} data-testid="note-state" />
               <Badge variant="outline" data-testid="note-type" className="shrink-0">
                 {data.noteType.name}
@@ -257,9 +261,10 @@ export function NoteDetailPage(): JSX.Element {
                   linked
                 />
               ) : null}
-              {data.tags.length > 0 ? (
+              {data.isFavorite || data.tags.length > 0 ? (
                 <TagList
                   tags={data.tags}
+                  isFavorite={Boolean(data.isFavorite)}
                   data-testid="note-tags"
                   itemTestId="note-tag"
                   getTagHref={(tagName) => privateNotesPath([tagName])}

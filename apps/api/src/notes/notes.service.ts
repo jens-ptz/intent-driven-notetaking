@@ -10,8 +10,10 @@ import {
   ABSTRACT_MAX_LENGTH,
   COLLABORATOR_RIGHTS,
   ERROR_CODES,
+  FAVORITE_PSEUDO_TAG,
   NOTE_RIGHTS,
   READER_RIGHTS,
+  type FavoriteStatusView,
   type NoteAccessList,
   type NoteAccessScope,
   type NoteAccessView,
@@ -128,12 +130,32 @@ export class NotesService {
         categoryIds,
       }),
       ownerId,
+      false,
     );
   }
 
   async read(id: number, userId: number): Promise<NoteView> {
     const { note } = await this.requireAccess(id, userId);
-    return toNoteView(note, userId);
+    const favIds = await this.notes.findFavoritedNoteIds(userId, [note.id]);
+    return toNoteView(note, userId, favIds.has(note.id));
+  }
+
+  async addFavorite(id: number, userId: number): Promise<FavoriteStatusView> {
+    const note = await this.notes.findReadableBy(id, userId);
+    if (!note) {
+      throw new NotFoundException('That note does not exist');
+    }
+    await this.notes.addFavorite(userId, id);
+    return { noteId: id, isFavorite: true };
+  }
+
+  async removeFavorite(id: number, userId: number): Promise<FavoriteStatusView> {
+    const note = await this.notes.findReadableBy(id, userId);
+    if (!note) {
+      throw new NotFoundException('That note does not exist');
+    }
+    await this.notes.removeFavorite(userId, id);
+    return { noteId: id, isFavorite: false };
   }
 
   /**
@@ -175,25 +197,27 @@ export class NotesService {
     const returnsToModeration =
       contentChanged && existing.publicationState === PublicationState.PUBLISHED;
 
-    return toNoteView(
-      await this.notes.update(
-        existing.id,
-        {
-          ...(dto.title === undefined ? {} : { title: dto.title }),
-          ...(nextAbstract === undefined ? {} : { abstract: nextAbstract }),
-          ...(dto.text === undefined ? {} : { text: dto.text }),
-          ...(returnsToModeration
-            ? { publicationState: PublicationState.PENDING, publishedAt: null }
-            : {}),
-        },
-        tagIds,
-        categoryIds,
-        // A note that is pending or published stays within the public's reach
-        // (or one decision away from it), so its pictures are checked on save.
-        { guardLocation: existing.publicationState !== PublicationState.PRIVATE },
-      ),
-      viewerUserId,
+    const updated = await this.notes.update(
+      existing.id,
+      {
+        ...(dto.title === undefined ? {} : { title: dto.title }),
+        ...(nextAbstract === undefined ? {} : { abstract: nextAbstract }),
+        ...(dto.text === undefined ? {} : { text: dto.text }),
+        ...(returnsToModeration
+          ? { publicationState: PublicationState.PENDING, publishedAt: null }
+          : {}),
+      },
+      tagIds,
+      categoryIds,
+      // A note that is pending or published stays within the public's reach
+      // (or one decision away from it), so its pictures are checked on save.
+      { guardLocation: existing.publicationState !== PublicationState.PRIVATE },
     );
+    const isFavorite =
+      viewerUserId === undefined
+        ? undefined
+        : (await this.notes.findFavoritedNoteIds(viewerUserId, [updated.id])).has(updated.id);
+    return toNoteView(updated, viewerUserId, isFavorite);
   }
 
   async deleteAccessible(id: number, userId: number): Promise<void> {
@@ -207,21 +231,37 @@ export class NotesService {
       page: number;
       limit: number;
       tag?: string;
+      tags?: string;
       category?: string;
       noteType?: string;
       access?: NoteAccessScope;
     },
   ): Promise<Page<NoteView>> {
+    const requestedTags = [
+      ...(options.tag ? [options.tag] : []),
+      ...(options.tags ? options.tags.split(',') : []),
+    ]
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name.length > 0);
+    const uniqueTags = [...new Set(requestedTags)];
+    const favoriteOnly = uniqueTags.includes(FAVORITE_PSEUDO_TAG);
+    const regularTags = uniqueTags.filter((name) => name !== FAVORITE_PSEUDO_TAG);
+
     const [items, total] = await this.notes.listAccessibleBy(userId, {
       skip: (options.page - 1) * options.limit,
       take: options.limit,
-      tag: options.tag,
+      tags: regularTags.length > 0 ? regularTags : undefined,
+      favoriteOnly,
       category: options.category,
       noteType: options.noteType,
       access: options.access,
     });
+    const favIds = await this.notes.findFavoritedNoteIds(
+      userId,
+      items.map((note) => note.id),
+    );
     return {
-      items: items.map((note) => toNoteView(note, userId)),
+      items: items.map((note) => toNoteView(note, userId, favIds.has(note.id))),
       page: options.page,
       limit: options.limit,
       total,

@@ -16,6 +16,7 @@ import { Role } from '@prisma/client';
 import {
   DEFAULT_PAGE_LIMIT,
   MAX_PAGE_LIMIT,
+  type AdminFavoriteList,
   type AdminUserSummary,
   type NoteView,
   type Page,
@@ -29,7 +30,7 @@ import { NotesService } from '../notes/notes.service';
 import { RejectNoteDto } from '../publication/dto';
 import { PublicationService } from '../publication/publication.service';
 import { AdminService } from './admin.service';
-import { AdminListQuery } from './dto';
+import { AdminFavoritesQuery, AdminListQuery } from './dto';
 
 /**
  * Everything here requires the admin role. The class-level decorators mean a
@@ -105,6 +106,11 @@ export class AdminController {
   @Get('users')
   listUsers(@Query() query: AdminListQuery): Promise<Page<AdminUserSummary>> {
     return this.admin.listUsers(AdminController.paging(query));
+  }
+
+  @Get('favorites')
+  listFavorites(@Query() query: AdminFavoritesQuery): Promise<AdminFavoriteList> {
+    return this.admin.listFavorites(query.userName);
   }
 
   @Post('users/:id/ban')
