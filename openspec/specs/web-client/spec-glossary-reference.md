@@ -23,3 +23,4 @@
 | Sidebar Menu | `glossary/business.md` | Left push/overlay drawer holding Tags, Notes, and (when enabled) Categories tabs. |
 | Note Type | `glossary/business.md` | Admin-curated content kind shown as a badge on cards and detail pages and used as a feed/list filter. |
 | Note Template | `glossary/business.md` | Managed on the note types screen and applied in the new-note editor. |
+| Favorite | `glossary/business.md` | Toggled with heart buttons, filtered via the pinned `favorite` sidebar pseudo-tag, and inspected on the admin Favorites screen. |

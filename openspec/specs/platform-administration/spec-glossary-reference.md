@@ -14,3 +14,4 @@
 | Role | `glossary/technical.md` | The admin role gating every operation here. |
 | Soft Delete | `glossary/technical.md` | The semantic of an administrator's delete. |
 | Category | `glossary/business.md` | Admin-only resource guarded by admin Role and replaceable on any Note. |
+| Favorite | `glossary/business.md` | Personal per-user bookmarks inspected across all live Accounts by Administrators. |

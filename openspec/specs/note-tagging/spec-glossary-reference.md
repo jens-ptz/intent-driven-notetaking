@@ -10,3 +10,5 @@
 | Tag Index | `glossary/business.md` | the public list this requirement defines. |
 | Owner | `glossary/business.md` | A banned or deleted Owner's Notes do not count towards the index. |
 | Account | `glossary/business.md` | What the visitor reading the index does not hold. |
+| Favorite | `glossary/business.md` | Personal per-user bookmark queried via the reserved `favorite` pseudo-tag. |
+| Publication State | `glossary/business.md` | Unchanged when a Registered User marks or unmarks a Note as a Favorite. |
