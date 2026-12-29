@@ -7,18 +7,20 @@ export interface BackToNotesLinkProps {
   universe: Universe;
   selectedTags: readonly string[];
   noteType?: string;
+  status?: string;
 }
 
 /**
  * Ghost navigation link shown above a Note detail card, returning the reader
- * straight to the list view carrying the active tag (and note-type) filters.
+ * straight to the list view carrying the active tag (and note-type/status) filters.
  */
 export function BackToNotesLink({
   universe,
   selectedTags,
   noteType,
+  status,
 }: BackToNotesLinkProps): JSX.Element {
-  const href = notesListPath(universe, selectedTags, noteType);
+  const href = notesListPath(universe, selectedTags, noteType, status);
   const tagSummary = selectedTags.map((tag) => `#${tag}`).join(', ');
 
   return (

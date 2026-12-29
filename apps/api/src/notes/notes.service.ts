@@ -5,10 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { NoteRight, PublicationState } from '@prisma/client';
+import { EditorialStatus, NoteRight, PublicationState } from '@prisma/client';
 import {
   ABSTRACT_MAX_LENGTH,
   COLLABORATOR_RIGHTS,
+  EDITORIAL_STATUS_SLUGS,
   ERROR_CODES,
   FAVORITE_PSEUDO_TAG,
   NOTE_RIGHTS,
@@ -30,6 +31,41 @@ import { UsersRepository } from '../users/users.repository';
 import type { CreateNoteDto, GrantNoteAccessDto, UpdateNoteDto } from './dto';
 import { toNoteAccessViews, toNoteView } from './note.view';
 import { NotesRepository, type NoteWithRelations } from './notes.repository';
+
+const STATUS_TOKEN_MAP: Record<string, EditorialStatus> = Object.entries(
+  EDITORIAL_STATUS_SLUGS,
+).reduce<Record<string, EditorialStatus>>((acc, [enumKey, slug]) => {
+  const value = enumKey as EditorialStatus;
+  acc[slug] = value;
+  acc[enumKey.toLowerCase()] = value;
+  return acc;
+}, {});
+
+function parseEditorialStatusFilter(raw: string | undefined): EditorialStatus[] | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+  if (trimmed === 'none') {
+    return [];
+  }
+  const result = new Set<EditorialStatus>();
+  for (const part of trimmed.split(',')) {
+    const token = part.trim();
+    if (!token) {
+      continue;
+    }
+    const mapped = STATUS_TOKEN_MAP[token];
+    if (!mapped) {
+      throw new BadRequestException(`Unknown editorial status "${token}"`);
+    }
+    result.add(mapped);
+  }
+  return [...result];
+}
 
 @Injectable()
 export class NotesService {
@@ -128,6 +164,7 @@ export class NotesService {
         text: dto.text,
         ownerId,
         noteTypeId,
+        editorialStatus: dto.editorialStatus as EditorialStatus | undefined,
         tagIds,
         categoryIds,
       }),
@@ -211,6 +248,9 @@ export class NotesService {
         ...(dto.title === undefined ? {} : { title: dto.title }),
         ...(nextAbstract === undefined ? {} : { abstract: nextAbstract }),
         ...(dto.text === undefined ? {} : { text: dto.text }),
+        ...(dto.editorialStatus === undefined
+          ? {}
+          : { editorialStatus: dto.editorialStatus as EditorialStatus }),
         ...(returnsToModeration
           ? { publicationState: PublicationState.PENDING, publishedAt: null }
           : {}),
@@ -242,9 +282,15 @@ export class NotesService {
       tags?: string;
       category?: string;
       noteType?: string;
+      status?: string;
       access?: NoteAccessScope;
     },
   ): Promise<Page<NoteView>> {
+    const editorialStatuses = parseEditorialStatusFilter(options.status);
+    if (editorialStatuses && editorialStatuses.length === 0) {
+      return { items: [], page: options.page, limit: options.limit, total: 0 };
+    }
+
     const requestedTags = [
       ...(options.tag ? [options.tag] : []),
       ...(options.tags ? options.tags.split(',') : []),
@@ -272,6 +318,7 @@ export class NotesService {
       noteIds: recentIds,
       category: options.category,
       noteType: options.noteType,
+      editorialStatuses,
       access: options.access,
     });
 

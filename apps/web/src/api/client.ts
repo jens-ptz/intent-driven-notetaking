@@ -11,6 +11,7 @@ import type {
   CategoryNotesPage,
   CategoryView,
   CategoryWriteRequest,
+  EditorialStatus,
   FavoriteStatusView,
   LoginRequest,
   NoteTemplateList,
@@ -229,10 +230,13 @@ export const api = {
     requestAll<PublicNoteView>(`/public/owners/${encodeURIComponent(userName)}/notes`),
   publicNote: (id: number) => request<PublicNoteView>('GET', `/public/notes/${id}`),
 
-  myNotes: (filter?: { noteType?: string }) => {
+  myNotes: (filter?: { noteType?: string; status?: string }) => {
     const params = new URLSearchParams();
     if (filter?.noteType) {
       params.set('noteType', filter.noteType);
+    }
+    if (filter?.status) {
+      params.set('status', filter.status);
     }
     const qs = params.toString();
     return requestAll<NoteView>(`/notes${qs ? `?${qs}` : ''}`);
@@ -243,6 +247,7 @@ export const api = {
     abstract?: string | null;
     text: string;
     noteTypeId?: number;
+    editorialStatus?: EditorialStatus;
     tags?: string[];
     categoryIds?: number[];
   }) => request<NoteView>('POST', '/notes', body),
@@ -252,6 +257,7 @@ export const api = {
       title?: string;
       abstract?: string | null;
       text?: string;
+      editorialStatus?: EditorialStatus;
       tags?: string[];
       categoryIds?: number[];
     },

@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { NoteTypeView, PublicationState } from '@notes/shared';
+import type { EditorialStatus, NoteTypeView, PublicationState } from '@notes/shared';
 import { api } from '../api/client';
 import { Input } from '@/components/ui/input';
+import { matchesEditorialStatus } from '@/lib/editorial-status';
 import { formatNoteDate } from '@/lib/note-summary';
 import { noteDetailPath } from '@/lib/note-url';
 import { filterNotesByTags, RECENT_PSEUDO_TAG, sortNotesByRecent } from '@/lib/tag-selection';
@@ -24,12 +25,15 @@ interface SidebarNoteRow {
   updatedAt: string;
   publishedAt?: string;
   publicationState?: PublicationState;
+  editorialStatus?: EditorialStatus;
   lastViewedAt?: string | null;
 }
 
 export interface SidebarNotesPanelProps {
   universe: Universe;
   selectedTags: readonly string[];
+  selectedStatuses?: readonly EditorialStatus[];
+  statusParam?: string;
   currentNoteId: number | undefined;
   showSelectedTags?: boolean;
   listHref?: string;
@@ -41,6 +45,8 @@ export interface SidebarNotesPanelProps {
 export function SidebarNotesPanel({
   universe,
   selectedTags,
+  selectedStatuses,
+  statusParam,
   currentNoteId,
   showSelectedTags = true,
   listHref,
@@ -77,7 +83,9 @@ export function SidebarNotesPanel({
 
   const sorted = useMemo<SidebarNoteRow[]>(() => {
     const items: SidebarNoteRow[] = isPrivate
-      ? filterNotesByTags(privateQuery.data?.items ?? [], selectedTags)
+      ? filterNotesByTags(privateQuery.data?.items ?? [], selectedTags).filter((note) =>
+          selectedStatuses ? matchesEditorialStatus(note, selectedStatuses) : true,
+        )
       : [...(publicQuery.data?.items ?? [])];
     if (selectedTags.includes(RECENT_PSEUDO_TAG)) {
       return sortNotesByRecent(items);
@@ -90,7 +98,7 @@ export function SidebarNotesPanel({
       }
       return b.id - a.id;
     });
-  }, [isPrivate, privateQuery.data?.items, publicQuery.data?.items, selectedTags]);
+  }, [isPrivate, privateQuery.data?.items, publicQuery.data?.items, selectedTags, selectedStatuses]);
 
   const trimmedQuery = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -104,7 +112,7 @@ export function SidebarNotesPanel({
   const hasMore = !trimmedQuery && filtered.length > visible.length;
 
   function noteHref(note: { id: number; title: string }): string {
-    return noteDetailPath(universe, note, selectedTags);
+    return noteDetailPath(universe, note, selectedTags, isPrivate ? statusParam : undefined);
   }
 
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>): void {

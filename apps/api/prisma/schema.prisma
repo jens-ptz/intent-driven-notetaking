@@ -26,6 +26,14 @@ enum PublicationState {
   PUBLISHED
 }
 
+enum EditorialStatus {
+  DRAFT
+  IN_PROGRESS
+  IN_REVIEW
+  NEEDS_REVIEW
+  DONE
+}
+
 enum AssetKind {
   IMAGE
   AUDIO
@@ -90,6 +98,7 @@ model Note {
   abstract         String?
   text             String
   publicationState PublicationState @default(PRIVATE) @map("publication_state")
+  editorialStatus  EditorialStatus  @default(DRAFT) @map("editorial_status")
   rejectionReason  String?          @map("rejection_reason")
   publishedAt      DateTime?        @map("published_at")
   noteTypeId       Int              @map("note_type_id")
@@ -106,6 +115,7 @@ model Note {
   assets     NoteAsset[]
 
   @@index([publicationState, deletedAt])
+  @@index([editorialStatus, deletedAt])
   @@index([noteTypeId, deletedAt])
   @@map("notes")
 }

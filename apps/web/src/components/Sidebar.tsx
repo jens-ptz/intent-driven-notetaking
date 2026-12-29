@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { groupCategories } from '@/lib/category-groups';
+import { formatStatusParam, parseStatusParam } from '@/lib/editorial-status';
 import { FEATURES } from '@/lib/features';
 import { notesListPath, parseNoteIdParam, parseTagsParam } from '@/lib/note-url';
 import type { Universe } from './Layout';
@@ -97,11 +98,16 @@ export function Sidebar({
 
   const isPrivate = universe === 'private';
   const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
+  const selectedStatuses = useMemo(
+    () => (isPrivate ? parseStatusParam(searchParams) : undefined),
+    [isPrivate, searchParams],
+  );
+  const statusParam = selectedStatuses ? formatStatusParam(selectedStatuses) : undefined;
   const noteTypeParam = searchParams.get('noteType') ?? undefined;
   const isPublicTagFiltered = !isPrivate && isPublicListRoute && selectedTags.length > 0;
   const currentNoteId = isPrivate ? currentOwnerNoteId : currentPublicNoteId;
   const isNoteRoute = isPrivate ? isOwnerNoteRoute : isPublicNoteRoute;
-  const notesListHref = notesListPath(universe, selectedTags, noteTypeParam);
+  const notesListHref = notesListPath(universe, selectedTags, noteTypeParam, statusParam);
 
   const showCategoriesTab = FEATURES.categories && !isPrivate;
   const [tab, setTab] = useState<SidebarTab>(() =>
@@ -199,7 +205,7 @@ export function Sidebar({
     const next = selectedTags.includes(tagName) ? selectedTags : [...selectedTags, tagName];
     const onListRoute = isPrivate ? isPrivateListRoute : isPublicListRoute;
     const noteType = onListRoute ? (searchParams.get('noteType') ?? undefined) : undefined;
-    navigate(notesListPath(universe, next, noteType));
+    navigate(notesListPath(universe, next, noteType, statusParam));
     if (!onListRoute) {
       handleNavigate();
     }
@@ -213,7 +219,7 @@ export function Sidebar({
       return;
     }
     const noteType = searchParams.get('noteType') ?? undefined;
-    navigate(notesListPath(universe, remaining, noteType));
+    navigate(notesListPath(universe, remaining, noteType, statusParam));
   }
 
   function handleClearTags(): void {
@@ -223,7 +229,7 @@ export function Sidebar({
       return;
     }
     const noteType = searchParams.get('noteType') ?? undefined;
-    navigate(notesListPath(universe, [], noteType));
+    navigate(notesListPath(universe, [], noteType, statusParam));
   }
 
   const categoriesNav = (
@@ -449,6 +455,8 @@ export function Sidebar({
                     <SidebarNotesPanel
                       universe={universe}
                       selectedTags={selectedTags}
+                      selectedStatuses={selectedStatuses}
+                      statusParam={statusParam}
                       currentNoteId={currentNoteId}
                       showSelectedTags={false}
                       onRemoveTag={handleRemoveTag}
@@ -510,6 +518,8 @@ export function Sidebar({
                 <SidebarNotesPanel
                   universe={universe}
                   selectedTags={selectedTags}
+                  selectedStatuses={selectedStatuses}
+                  statusParam={statusParam}
                   currentNoteId={currentNoteId}
                   listHref={isNoteRoute ? notesListHref : undefined}
                   onRemoveTag={handleRemoveTag}

@@ -623,3 +623,96 @@ Given('{word} owns a note with a title of {int} characters', async function (per
   const titles = (body.items ?? []).map((note) => note.title);
   assert.ok(titles.includes(title), `no note with that ${length}-character title: ${JSON.stringify(titles)}`);
 });
+
+// --- editorial status -------------------------------------------------------
+
+Given(
+  '{word} owns a private note titled {string} with editorial status {string}',
+  async function (person, title, editorialStatus) {
+    this.lastActor = person;
+    await createNote(this, person, title, { editorialStatus });
+  },
+);
+
+Given(
+  '{word} has granted {word} {word} access to {string}',
+  async function (grantor, grantee, preset, title) {
+    await ensureSignedIn(this, grantor);
+    await ensureSignedIn(this, grantee);
+    const { response, body } = await this.put(
+      grantor,
+      `/notes/${noteId(this, title)}/access/${encodeURIComponent(userNameOf(this, grantee))}`,
+      { preset },
+    );
+    assert.equal(
+      response.status,
+      200,
+      `granting ${preset} to ${grantee} on "${title}" failed: ${JSON.stringify(body)}`,
+    );
+  },
+);
+
+When(
+  '{word} creates a note titled {string} with editorial status {string}',
+  async function (person, title, editorialStatus) {
+    this.lastActor = person;
+    await createNote(this, person, title, { editorialStatus });
+  },
+);
+
+When(
+  '{word} changes the editorial status of {string} to {string}',
+  async function (person, title, editorialStatus) {
+    await ensureSignedIn(this, person);
+    this.lastActor = person;
+    const { response, body } = await this.patch(person, `/notes/${noteId(this, title)}`, {
+      editorialStatus,
+    });
+    assert.equal(
+      response.status,
+      200,
+      `updating editorialStatus on "${title}" failed: ${JSON.stringify(body)}`,
+    );
+  },
+);
+
+When(
+  '{word} tries to change the editorial status of {string} to {string}',
+  async function (person, title, editorialStatus) {
+    await ensureSignedIn(this, person);
+    await this.patch(person, `/notes/${noteId(this, title)}`, { editorialStatus });
+  },
+);
+
+Then('reading the note shows the editorial status {string}', async function (expected) {
+  const actor = this.lastActor ?? [...this.people.keys()].slice(-1)[0];
+  const [title] = [...this.notes.keys()].slice(-1);
+  const { response, body } = await this.get(actor, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.editorialStatus, expected, JSON.stringify(body));
+});
+
+Then('{string} remains published', async function (title) {
+  await ensureSignedIn(this, ADMIN);
+  const { response, body } = await this.get(ADMIN, `/admin/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.publicationState, 'PUBLISHED', JSON.stringify(body));
+});
+
+Then(
+  'the public feed does not expose editorial status on {string}',
+  async function (title) {
+    const items = await publicFeed(this);
+    const entry = items.find((note) => note.title === title);
+    assert.ok(entry, `expected "${title}" in public feed`);
+    assert.equal('editorialStatus' in entry, false, `unexpected editorialStatus in ${JSON.stringify(entry)}`);
+  },
+);
+
+When(
+  '{word} lists her notes filtered by editorial status {string}',
+  async function (person, status) {
+    await ensureSignedIn(this, person);
+    this.listed = await listOwnNotes(this, person, `?status=${encodeURIComponent(status)}`);
+  },
+);

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { NoteView } from '@notes/shared';
+import type { EditorialStatus, NoteView } from '@notes/shared';
 import { ApiError, api } from '../api/client';
 import { BackToNotesLink } from '@/components/BackToNotesLink';
 import { CategoryList } from '@/components/CategoryList';
+import { EditorialStatusBadge } from '@/components/EditorialStatusBadge';
 import { FavoriteHeartButton } from '@/components/FavoriteHeartButton';
 import { Loading } from '@/components/Loading';
 import { Markdown } from '@/components/Markdown';
@@ -14,6 +15,7 @@ import { TagList } from '@/components/TagList';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { EDITORIAL_STATUS_LABELS, EDITORIAL_STATUSES } from '@/lib/editorial-status';
 import { FEATURES } from '@/lib/features';
 import { formatDuplicateTitle } from '@/lib/note-actions';
 import { formatNoteDate } from '@/lib/note-summary';
@@ -33,6 +35,7 @@ export function NoteDetailPage(): JSX.Element {
   const [searchParams] = useSearchParams();
   const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
   const noteType = searchParams.get('noteType') ?? undefined;
+  const statusParam = searchParams.get('status') ?? undefined;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const noteId = parseNoteIdParam(idSlug);
@@ -125,9 +128,20 @@ export function NoteDetailPage(): JSX.Element {
         queryClient.invalidateQueries({ queryKey: ['my-notes'] }),
         queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
       ]);
-      navigate(notesListPath('private', selectedTags));
+      navigate(notesListPath('private', selectedTags, noteType, statusParam));
     },
     onError: (caught) => handleError(caught, 'Could not delete note'),
+  });
+
+  const updateEditorialStatus = useMutation({
+    mutationFn: (editorialStatus: EditorialStatus) =>
+      api.updateNote(noteId!, { editorialStatus }),
+    onMutate: () => setActionError(undefined),
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(['note', noteId], updated);
+      await queryClient.invalidateQueries({ queryKey: ['my-notes'] });
+    },
+    onError: (caught) => handleError(caught, 'Could not update editorial status'),
   });
 
   if (isValidId && isLoading) {
@@ -156,7 +170,11 @@ export function NoteDetailPage(): JSX.Element {
   }
 
   const busy =
-    duplicate.isPending || requestPublication.isPending || withdraw.isPending || remove.isPending;
+    duplicate.isPending ||
+    requestPublication.isPending ||
+    withdraw.isPending ||
+    remove.isPending ||
+    updateEditorialStatus.isPending;
 
   const hasFooter =
     data.tags.length > 0 ||
@@ -181,12 +199,17 @@ export function NoteDetailPage(): JSX.Element {
     }
     // The browser has just selected the word under the pointer; drop that.
     window.getSelection()?.removeAllRanges();
-    navigate(noteEditPath(note, selectedTags));
+    navigate(noteEditPath(note, selectedTags, statusParam));
   }
 
   return (
     <article data-testid="owner-note" onDoubleClick={openEditorOnDoubleClick}>
-      <BackToNotesLink universe="private" selectedTags={selectedTags} noteType={noteType} />
+      <BackToNotesLink
+        universe="private"
+        selectedTags={selectedTags}
+        noteType={noteType}
+        status={statusParam}
+      />
       <Card>
         <CardHeader data-card-region="header" className="space-y-1.5 border-b pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -198,24 +221,51 @@ export function NoteDetailPage(): JSX.Element {
             >
               {data.title}
             </h1>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <FavoriteHeartButton noteId={data.id} isFavorite={Boolean(data.isFavorite)} />
-              <PublicationBadge state={data.publicationState} data-testid="note-state" />
-              <Badge variant="outline" data-testid="note-type" className="shrink-0">
-                {data.noteType.name}
-              </Badge>
-              {/* Last in the group, so it is always right of the badges. */}
-              <NoteActionsMenu
-                noteTitle={data.title}
-                publicationState={data.publicationState}
-                triggerTestId="note-detail-actions"
-                busy={busy}
-                onEdit={() => navigate(noteEditPath(data, selectedTags))}
-                onDuplicate={() => duplicate.mutate(data)}
-                onRequestPublication={() => requestPublication.mutate()}
-                onWithdraw={() => withdraw.mutate()}
-                onDelete={() => remove.mutate()}
-              />
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2">
+                <FavoriteHeartButton noteId={data.id} isFavorite={Boolean(data.isFavorite)} />
+                {canEdit ? (
+                  <select
+                    aria-label="Editorial status"
+                    data-testid="note-detail-editorial-status"
+                    value={data.editorialStatus}
+                    disabled={updateEditorialStatus.isPending}
+                    onChange={(event) =>
+                      updateEditorialStatus.mutate(event.target.value as EditorialStatus)
+                    }
+                    className="h-7 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    {EDITORIAL_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {EDITORIAL_STATUS_LABELS[status]}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <EditorialStatusBadge
+                    status={data.editorialStatus}
+                    data-testid="note-detail-editorial-status"
+                  />
+                )}
+              </div>
+              <div className="inline-flex items-center gap-2">
+                <PublicationBadge state={data.publicationState} data-testid="note-state" />
+                <Badge variant="outline" data-testid="note-type" className="shrink-0">
+                  {data.noteType.name}
+                </Badge>
+                {/* Last in the group, so it is always right of the badges. */}
+                <NoteActionsMenu
+                  noteTitle={data.title}
+                  publicationState={data.publicationState}
+                  triggerTestId="note-detail-actions"
+                  busy={busy}
+                  onEdit={() => navigate(noteEditPath(data, selectedTags, statusParam))}
+                  onDuplicate={() => duplicate.mutate(data)}
+                  onRequestPublication={() => requestPublication.mutate()}
+                  onWithdraw={() => withdraw.mutate()}
+                  onDelete={() => remove.mutate()}
+                />
+              </div>
             </div>
           </div>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

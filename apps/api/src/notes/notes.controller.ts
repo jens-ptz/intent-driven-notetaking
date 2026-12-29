@@ -51,6 +51,7 @@ export class NotesController {
       tags: query.tags,
       category: query.category,
       noteType: query.noteType,
+      status: query.status,
       access: query.access,
     });
   }

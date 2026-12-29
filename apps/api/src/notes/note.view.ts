@@ -50,6 +50,7 @@ export function toNoteView(
     tags: note.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
     categories: mapCategories(note),
     publicationState: note.publicationState,
+    editorialStatus: note.editorialStatus,
     rejectionReason: note.rejectionReason,
     ownerId: owner.userId,
     ownerUserName: owner.user.userName,

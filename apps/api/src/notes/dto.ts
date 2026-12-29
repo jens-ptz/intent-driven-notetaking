@@ -14,11 +14,13 @@ import {
 } from 'class-validator';
 import {
   DEFAULT_PAGE_LIMIT,
+  EDITORIAL_STATUSES,
   MAX_PAGE_LIMIT,
   NOTE_ACCESS_PRESETS,
   NOTE_ACCESS_SCOPES,
   NOTE_RIGHTS,
   TITLE_MAX_LENGTH,
+  type EditorialStatus,
   type NoteAccessPreset,
   type NoteAccessScope,
   type NoteRight,
@@ -41,6 +43,10 @@ export class CreateNoteDto {
   @IsOptional()
   @IsInt()
   noteTypeId?: number;
+
+  @IsOptional()
+  @IsIn(EDITORIAL_STATUSES)
+  editorialStatus?: EditorialStatus;
 
   @IsOptional()
   @IsArray()
@@ -73,6 +79,10 @@ export class UpdateNoteDto {
   @IsOptional()
   @IsString()
   text?: string;
+
+  @IsOptional()
+  @IsIn(EDITORIAL_STATUSES)
+  editorialStatus?: EditorialStatus;
 
   @IsOptional()
   @IsArray()
@@ -115,6 +125,10 @@ export class ListNotesQuery {
   @IsOptional()
   @IsString()
   noteType?: string;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
 
   @IsOptional()
   @IsIn(NOTE_ACCESS_SCOPES)

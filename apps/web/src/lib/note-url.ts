@@ -59,10 +59,13 @@ export function parseTagsParam(searchParams: URLSearchParams): string[] {
   ];
 }
 
-function buildSearch(tags?: readonly string[], noteType?: string): string {
+function buildSearch(tags?: readonly string[], noteType?: string, status?: string): string {
   const params = new URLSearchParams();
   if (noteType) {
     params.set('noteType', noteType);
+  }
+  if (status) {
+    params.set('status', status);
   }
   if (tags && tags.length > 0) {
     params.set('tags', tags.join(','));
@@ -78,9 +81,10 @@ export function notesListPath(
   universe: Universe,
   tags: readonly string[] = [],
   noteType?: string,
+  status?: string,
 ): string {
   const base = universe === 'private' ? '/notes' : '/public/notes';
-  return `${base}${buildSearch(tags, noteType)}`;
+  return `${base}${buildSearch(tags, noteType, universe === 'private' ? status : undefined)}`;
 }
 
 /**
@@ -90,9 +94,10 @@ export function noteDetailPath(
   universe: Universe,
   note: { id: number; title?: string },
   tags: readonly string[] = [],
+  status?: string,
 ): string {
   const base = universe === 'private' ? '/notes' : '/public/notes';
-  return `${base}/${formatNoteSlug(note)}${buildSearch(tags)}`;
+  return `${base}/${formatNoteSlug(note)}${buildSearch(tags, undefined, universe === 'private' ? status : undefined)}`;
 }
 
 /**
@@ -101,6 +106,7 @@ export function noteDetailPath(
 export function noteEditPath(
   note: { id: number; title?: string },
   tags: readonly string[] = [],
+  status?: string,
 ): string {
-  return `/notes/${formatNoteSlug(note)}/edit${buildSearch(tags)}`;
+  return `/notes/${formatNoteSlug(note)}/edit${buildSearch(tags, undefined, status)}`;
 }

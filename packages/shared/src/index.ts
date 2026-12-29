@@ -6,6 +6,24 @@ export type Role = (typeof ROLES)[number];
 export const PUBLICATION_STATES = ['PRIVATE', 'PENDING', 'PUBLISHED'] as const;
 export type PublicationState = (typeof PUBLICATION_STATES)[number];
 
+/** Authoring/curation maturity of a note, orthogonal to PublicationState. */
+export const EDITORIAL_STATUSES = [
+  'DRAFT',
+  'IN_PROGRESS',
+  'IN_REVIEW',
+  'NEEDS_REVIEW',
+  'DONE',
+] as const;
+export type EditorialStatus = (typeof EDITORIAL_STATUSES)[number];
+
+export const EDITORIAL_STATUS_SLUGS: Record<EditorialStatus, string> = {
+  DRAFT: 'draft',
+  IN_PROGRESS: 'in-progress',
+  IN_REVIEW: 'in-review',
+  NEEDS_REVIEW: 'needs-review',
+  DONE: 'done',
+};
+
 /** Granular permissions held on a Note via NoteAccess (ADR-0010). */
 export const NOTE_RIGHTS = ['READ', 'EDIT', 'DELETE', 'SHARE', 'TRANSFER_OWNERSHIP'] as const;
 export type NoteRight = (typeof NOTE_RIGHTS)[number];
@@ -266,6 +284,7 @@ export interface NoteView {
   tags: TagView[];
   categories: CategoryView[];
   publicationState: PublicationState;
+  editorialStatus: EditorialStatus;
   rejectionReason: string | null;
   ownerId: number;
   ownerUserName: string;
@@ -321,6 +340,7 @@ export interface NoteWriteRequest {
   abstract?: string | null;
   text: string;
   noteTypeId?: number;
+  editorialStatus?: EditorialStatus;
   tags?: string[];
   categoryIds?: number[];
 }

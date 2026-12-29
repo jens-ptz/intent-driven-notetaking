@@ -445,6 +445,39 @@ export class NoteListPage extends BasePage {
     await select.selectOption({ label });
   }
 
+  async editorialStatusBadgeText(title) {
+    const row = this.row(title);
+    await row.waitFor();
+    await row.hover();
+    const badge = row.getByTestId('note-row-editorial-status');
+    await badge.waitFor();
+    return (await badge.textContent())?.trim() ?? '';
+  }
+
+  async editorialStatusBadgeCount(title) {
+    const row = this.row(title);
+    await row.waitFor();
+    await row.hover();
+    return row.getByTestId('note-row-editorial-status').count();
+  }
+
+  async openStatusFilter() {
+    const menu = this.testId('my-notes-status-menu');
+    if (await menu.isVisible()) return;
+    await this.testId('my-notes-status-filter').click();
+    await menu.waitFor();
+  }
+
+  async selectOnlyEditorialStatus(slug) {
+    await this.openStatusFilter();
+    await this.testId(`status-filter-only-${slug}`).click();
+  }
+
+  async chooseEditorialStatusPreset(action) {
+    await this.openStatusFilter();
+    await this.testId(`status-filter-${action}`).click();
+  }
+
   isOffered() {
     return this.testId('universe-private').isVisible();
   }
@@ -468,6 +501,22 @@ export class NoteDetailPage extends BasePage {
     return this.testId('note-state');
   }
 
+  async editorialStatusLabel() {
+    const control = this.testId('note-detail-editorial-status');
+    await control.waitFor();
+    const tagName = await control.evaluate((el) => el.tagName.toLowerCase());
+    if (tagName === 'select') {
+      return control.evaluate((el) => el.options[el.selectedIndex]?.textContent?.trim() ?? '');
+    }
+    return (await control.textContent())?.trim() ?? '';
+  }
+
+  async changeEditorialStatus(label) {
+    const select = this.testId('note-detail-editorial-status');
+    await select.waitFor();
+    await select.selectOption({ label });
+  }
+
   abstract() {
     return this.testId('note-abstract');
   }
@@ -484,6 +533,28 @@ export class NoteEditorPage extends BasePage {
   async openById(id) {
     await this.goto(`/notes/${id}/edit`);
     await this.testId('note-editor').waitFor();
+  }
+
+  async openNew() {
+    await this.goto('/notes/new');
+    await this.testId('note-editor').waitFor();
+  }
+
+  async setTitle(title) {
+    await this.testId('editor-title').fill(title);
+  }
+
+  async selectEditorialStatus(label) {
+    const select = this.testId('note-editorial-status');
+    await select.waitFor();
+    await select.selectOption({ label });
+  }
+
+  async openDetailAfterSave() {
+    await this.page.waitForURL(/\/notes\/\d+.*\/edit/);
+    await this.testId('editor-dirty-indicator').waitFor({ state: 'detached' });
+    await this.testId('editor-view').click();
+    await this.testId('owner-note').waitFor();
   }
 
   async typeBody(text) {

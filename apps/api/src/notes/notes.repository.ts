@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Note, NoteRight, Prisma, PublicationState } from '@prisma/client';
+import { EditorialStatus, Note, NoteRight, Prisma, PublicationState } from '@prisma/client';
 import {
   COLLABORATOR_RIGHTS,
   OWNER_RIGHTS,
@@ -215,10 +215,14 @@ export class NotesRepository {
       noteIds?: number[];
       category?: string;
       noteType?: string;
+      editorialStatuses?: EditorialStatus[];
       access?: NoteAccessScope;
     },
   ): Promise<[NoteWithRelations[], number]> {
-    if (options.noteIds && options.noteIds.length === 0) {
+    if (
+      (options.noteIds && options.noteIds.length === 0) ||
+      (options.editorialStatuses && options.editorialStatuses.length === 0)
+    ) {
       return Promise.resolve([[], 0]);
     }
     const accessCondition: Prisma.NoteAccessWhereInput =
@@ -246,6 +250,9 @@ export class NotesRepository {
         : {}),
       ...(options.noteType
         ? { noteType: { slug: options.noteType, deletedAt: null } }
+        : {}),
+      ...(options.editorialStatuses
+        ? { editorialStatus: { in: options.editorialStatuses } }
         : {}),
     };
     return this.prisma.$transaction([
@@ -385,6 +392,7 @@ export class NotesRepository {
     text: string;
     ownerId: number;
     noteTypeId: number;
+    editorialStatus?: EditorialStatus;
     tagIds: number[];
     categoryIds: number[];
   }): Promise<NoteWithRelations> {
@@ -395,6 +403,7 @@ export class NotesRepository {
         abstract: data.abstract,
         text: data.text,
         noteTypeId: data.noteTypeId,
+        ...(data.editorialStatus ? { editorialStatus: data.editorialStatus } : {}),
         access: {
           create: {
             userId: data.ownerId,

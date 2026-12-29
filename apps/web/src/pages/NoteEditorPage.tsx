@@ -7,7 +7,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import type { NoteView } from '@notes/shared';
+import type { EditorialStatus, NoteView } from '@notes/shared';
 import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryDropdownPicker } from '@/components/CategoryDropdownPicker';
@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
 import { TagTypeaheadInput } from '@/components/TagTypeaheadInput';
 import { groupCategories } from '@/lib/category-groups';
+import { EDITORIAL_STATUS_LABELS, EDITORIAL_STATUSES } from '@/lib/editorial-status';
 import { FEATURES } from '@/lib/features';
 import {
   formatNoteSlug,
@@ -71,6 +72,7 @@ interface EditorSnapshot {
   tags: string[];
   categoryIds: number[];
   noteTypeId: number | undefined;
+  editorialStatus: EditorialStatus;
 }
 
 function snapshotFromNote(note: NoteView): EditorSnapshot {
@@ -81,6 +83,7 @@ function snapshotFromNote(note: NoteView): EditorSnapshot {
     tags: note.tags.map((tag) => tag.name),
     categoryIds: note.categories.map((category) => category.id),
     noteTypeId: note.noteType.id,
+    editorialStatus: note.editorialStatus,
   };
 }
 
@@ -148,6 +151,7 @@ export function NoteEditorPage(): JSX.Element {
   const [pendingTag, setPendingTag] = useState('');
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [selectedNoteTypeId, setSelectedNoteTypeId] = useState<number | undefined>(undefined);
+  const [editorialStatus, setEditorialStatus] = useState<EditorialStatus>('DRAFT');
   const [activeTab, setActiveTab] = useState<EditorTab>('edit');
 
   // Note Templates of the chosen type, offered only while the note is new:
@@ -276,6 +280,7 @@ export function NoteEditorPage(): JSX.Element {
       setPendingTag('');
       setSelectedCategoryIds(data.categories.map((category) => category.id));
       setSelectedNoteTypeId(data.noteType.id);
+      setEditorialStatus(data.editorialStatus);
     }
   }, [data]);
 
@@ -290,6 +295,7 @@ export function NoteEditorPage(): JSX.Element {
       tags: [],
       categoryIds: [],
       noteTypeId: defaultNoteTypeId,
+      editorialStatus: 'DRAFT',
     };
   }, [isNew, data, defaultNoteTypeId]);
 
@@ -301,6 +307,7 @@ export function NoteEditorPage(): JSX.Element {
     if (!sameStringArray(normalizeTagList(tags), normalizeTagList(savedSnapshot.tags))) return true;
     if (!sameNumberSet(selectedCategoryIds, savedSnapshot.categoryIds)) return true;
     if (isNew && selectedNoteTypeId !== savedSnapshot.noteTypeId) return true;
+    if (editorialStatus !== savedSnapshot.editorialStatus) return true;
     return false;
   }, [
     title,
@@ -310,6 +317,7 @@ export function NoteEditorPage(): JSX.Element {
     pendingTag,
     selectedCategoryIds,
     selectedNoteTypeId,
+    editorialStatus,
     isNew,
     savedSnapshot,
   ]);
@@ -376,6 +384,7 @@ export function NoteEditorPage(): JSX.Element {
           abstract: nextAbstract,
           text,
           noteTypeId: selectedNoteTypeId,
+          editorialStatus,
           tags: nextTags,
           ...(FEATURES.categories ? { categoryIds: selectedCategoryIds } : {}),
         });
@@ -384,6 +393,7 @@ export function NoteEditorPage(): JSX.Element {
         title,
         abstract: nextAbstract,
         text,
+        editorialStatus,
         tags: nextTags,
         // Omit categoryIds while Categories are hidden so existing links are preserved.
         ...(FEATURES.categories ? { categoryIds: selectedCategoryIds } : {}),
@@ -394,6 +404,7 @@ export function NoteEditorPage(): JSX.Element {
       setTitle(saved.title);
       setAbstract(saved.abstract ?? '');
       setText(saved.text);
+      setEditorialStatus(saved.editorialStatus);
       setTags(saved.tags.map((tag) => tag.name));
       setPendingTag('');
       setSelectedCategoryIds(saved.categories.map((category) => category.id));
@@ -649,6 +660,23 @@ export function NoteEditorPage(): JSX.Element {
                   </div>
                 </div>
               )}
+              <div className="mt-4">
+                <FormField label="Editorial status" htmlFor="note-editorial-status">
+                  <select
+                    id="note-editorial-status"
+                    data-testid="note-editorial-status"
+                    value={editorialStatus}
+                    onChange={(event) => setEditorialStatus(event.target.value as EditorialStatus)}
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    {EDITORIAL_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {EDITORIAL_STATUS_LABELS[status]}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
             </div>
           </div>
 

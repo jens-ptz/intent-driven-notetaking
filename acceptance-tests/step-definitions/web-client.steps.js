@@ -3798,3 +3798,102 @@ Then('the navigation overflow menu does not offer administration links', async f
   const { navigation } = await browserPages(this);
   assert.equal(await navigation.hasAdminLinksInOverflow(), false);
 });
+
+// --- editorial status (browser) ---------------------------------------------
+
+const EDITORIAL_STATUS_LABEL_TO_SLUG = {
+  Draft: 'draft',
+  'In progress': 'in-progress',
+  'In review': 'in-review',
+  'Needs review': 'needs-review',
+  Done: 'done',
+};
+
+const EDITORIAL_STATUS_PRESET_TO_ACTION = {
+  All: 'all',
+  None: 'none',
+  'Not done': 'not-done',
+};
+
+Then(
+  'the note card for {string} shows the editorial status {string}',
+  async function (title, expectedLabel) {
+    const { noteList } = await browserPages(this);
+    const actual = await noteList.editorialStatusBadgeText(title);
+    assert.equal(actual, expectedLabel);
+  },
+);
+
+Then('the note card for {string} shows no editorial status badge', async function (title) {
+  const { noteList } = await browserPages(this);
+  assert.equal(await noteList.editorialStatusBadgeCount(title), 0);
+});
+
+Then('the note detail shows the editorial status {string}', async function (expectedLabel) {
+  const { noteDetail } = await browserPages(this);
+  await this.page.waitForFunction(
+    (label) => {
+      const el = document.querySelector('[data-testid="note-detail-editorial-status"]');
+      if (!el) return false;
+      if (el.tagName.toLowerCase() === 'select') {
+        const select = el;
+        return select.options[select.selectedIndex]?.textContent?.trim() === label;
+      }
+      return el.textContent?.trim() === label;
+    },
+    expectedLabel,
+  );
+  assert.equal(await noteDetail.editorialStatusLabel(), expectedLabel);
+});
+
+When(
+  "{word} changes the note's editorial status on the detail page to {string}",
+  async function (_person, label) {
+    const { noteDetail } = await browserPages(this);
+    await noteDetail.changeEditorialStatus(label);
+  },
+);
+
+When(
+  '{word} creates a note titled {string} with text {string} and editorial status {string} in the browser',
+  async function (person, title, text, statusLabel) {
+    await signInBrowser(this, person);
+    const { editor } = await browserPages(this);
+    await editor.openNew();
+    await editor.setTitle(title);
+    await editor.typeBody(text);
+    await editor.selectEditorialStatus(statusLabel);
+    await editor.save();
+    await editor.openDetailAfterSave();
+  },
+);
+
+When(
+  '{word} selects only the editorial status {string} in the status filter',
+  async function (_person, label) {
+    const slug = EDITORIAL_STATUS_LABEL_TO_SLUG[label];
+    assert.ok(slug, `unknown editorial status label "${label}"`);
+    const { noteList } = await browserPages(this);
+    await noteList.selectOnlyEditorialStatus(slug);
+  },
+);
+
+When('{word} chooses {string} in the status filter', async function (_person, preset) {
+  const action = EDITORIAL_STATUS_PRESET_TO_ACTION[preset];
+  assert.ok(action, `unknown status filter preset "${preset}"`);
+  const { noteList } = await browserPages(this);
+  await noteList.chooseEditorialStatusPreset(action);
+});
+
+Then('her note list does not show {string}', async function (title) {
+  const { noteList } = await browserPages(this);
+  await this.page.waitForFunction(
+    (absentTitle) =>
+      ![...document.querySelectorAll('[data-testid="note-row-title"]')].some(
+        (el) => el.textContent?.trim() === absentTitle,
+      ),
+    title,
+  );
+  const titles = (await noteList.titles()).map((t) => t.trim());
+  assert.ok(!titles.includes(title), `did not expect "${title}" in ${JSON.stringify(titles)}`);
+});

@@ -59,6 +59,7 @@ export async function createNote(world, person, title, options = {}) {
     text: options.text ?? `${title} body`,
     ...(options.abstract !== undefined ? { abstract: options.abstract } : {}),
     ...(options.noteTypeId !== undefined ? { noteTypeId: options.noteTypeId } : {}),
+    ...(options.editorialStatus !== undefined ? { editorialStatus: options.editorialStatus } : {}),
     ...(options.tags ? { tags: options.tags } : {}),
     ...(options.categoryIds ? { categoryIds: options.categoryIds } : {}),
   });
