@@ -1217,6 +1217,9 @@ Given Hans is signed in as an administrator
 When Hans opens his note list on a 320 pixel wide viewport
 Then the page does not scroll horizontally
 When Hans opens the navigation overflow menu
+Then the navigation overflow menu offers the admin mode switch
+And the navigation overflow menu does not offer administration links
+When Hans turns on admin mode from the navigation overflow menu
 Then the navigation overflow menu offers "Moderation", "Accounts", "All notes" and "Note types"
 When Hans chooses "Moderation" from the navigation overflow menu
 Then the moderation queue screen is shown
@@ -1229,7 +1232,9 @@ Given Hans is signed in as an administrator
 When Hans opens his note list on a 1024 pixel wide viewport
 Then the page does not scroll horizontally
 And the navigation bar shows "Sign out" inline
-When Hans opens the navigation overflow menu
+And no navigation overflow menu is offered
+When Hans turns on admin mode
+And Hans opens the navigation overflow menu
 Then the navigation overflow menu offers "Moderation", "Accounts", "All notes" and "Note types"
 ```
 
@@ -1238,6 +1243,7 @@ Then the navigation overflow menu offers "Moderation", "Accounts", "All notes" a
 ```gherkin
 Given Hans is signed in as an administrator
 When Hans opens his note list on a 1280 pixel wide viewport
+And Hans turns on admin mode
 Then the page does not scroll horizontally
 And the navigation bar shows "Moderation" inline
 And the navigation bar shows "Sign out" inline
@@ -2639,4 +2645,87 @@ And the public feed does not show "Unread Kant"
 Given Marek owns a published note titled "Public Kant" tagged "kant"
 When a visitor with no account opens the landing page on a desktop viewport
 Then the sidebar does not show the recent pseudo-tag
+```
+
+### Requirement: Toggle Admin Mode - An Administrator toggles administration features on or off from the header
+
+The navigation bar SHALL offer an **Administrator** a switch turning administration UI on or off, defaulting
+to off on non-admin pages and persisted across reloads until sign-out. When off, all administration navigation
+MUST disappear as for a regular **Registered User**, leaving only the switch (inline from `640px`, in the
+overflow menu below `640px`). Turning it off on `/admin/*` SHALL redirect to the active universe; opening
+`/admin/*` directly SHALL turn it on. Non-admins MUST never see it.
+
+#### Scenario: Admin mode starts off for an administrator on the note list
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens his note list on a 1280 pixel wide viewport
+Then the admin mode switch is offered as off
+And no administration navigation is offered
+```
+
+#### Scenario: Turning admin mode on reveals administration navigation and persists across reload
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens his note list on a 1280 pixel wide viewport
+And Hans turns on admin mode
+Then the admin mode switch is offered as on
+And his note list is shown
+And he is offered the moderation queue, the account list, all notes, categories, note types and favorites
+When Hans reloads the page
+Then the admin mode switch is offered as on
+And the navigation bar shows "Moderation" inline
+```
+
+#### Scenario: Turning admin mode off from an administration screen returns to the active private universe
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens his note list on a 1280 pixel wide viewport
+And Hans opens the administration area
+And Hans turns off admin mode
+Then his note list is shown
+And the admin mode switch is offered as off
+And no administration navigation is offered
+```
+
+#### Scenario: Turning admin mode off from an administration screen returns to the active public universe
+
+```gherkin
+Given Hans is signed in as an administrator
+And 1 published notes exist
+When Hans opens the public feed on a 1280 pixel wide viewport
+And Hans opens the administration area
+And Hans turns off admin mode
+Then the public feed is shown
+And the admin mode switch is offered as off
+And no administration navigation is offered
+```
+
+#### Scenario: Opening an administration screen directly turns admin mode on automatically
+
+```gherkin
+Given Hans is signed in as an administrator
+When Hans opens the administration area
+Then the moderation queue screen is shown
+And the admin mode switch is offered as on
+And he is offered the moderation queue, the account list, all notes, categories, note types and favorites
+```
+
+#### Scenario: A regular user never sees the admin mode switch
+
+```gherkin
+Given Priya is signed in and holds the user role only
+When Priya opens her note list on a 1280 pixel wide viewport
+Then no admin mode switch is offered
+And no administration navigation is offered to her
+```
+
+#### Scenario: A visitor never sees the admin mode switch
+
+```gherkin
+Given 1 published notes exist
+When a visitor opens the landing page on a 1280 pixel wide viewport
+Then no admin mode switch is offered
 ```
