@@ -318,7 +318,11 @@ export function CodeDrawingElement(props: PlateElementProps<TCodeDrawingElement>
 
   return (
     <PlateElement {...props} className="my-3">
-      <div contentEditable={false} className="overflow-hidden rounded-md border bg-card shadow-xs">
+      <div
+        contentEditable={false}
+        data-testid="plate-mermaid-block"
+        className="overflow-hidden rounded-md border bg-card shadow-xs"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/60 px-3 py-1.5 text-xs">
           <div className="flex items-center gap-2">
             <Workflow className="h-3.5 w-3.5 text-muted-foreground" />
@@ -531,50 +535,52 @@ export function TableElement(props: PlateElementProps): JSX.Element {
   const editor = useEditorRef();
   return (
     <PlateElement {...props} className="my-3 space-y-1.5">
-      <div
-        contentEditable={false}
-        className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
-      >
-        <button
-          type="button"
-          onClick={() => insertTableRow(editor)}
-          className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
+      <div data-testid="plate-table-block" className="space-y-1.5">
+        <div
+          contentEditable={false}
+          className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
         >
-          + Row
-        </button>
-        <button
-          type="button"
-          onClick={() => insertTableColumn(editor)}
-          className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
-        >
-          + Col
-        </button>
-        <button
-          type="button"
-          onClick={() => deleteRow(editor)}
-          className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
-        >
-          - Row
-        </button>
-        <button
-          type="button"
-          onClick={() => deleteColumn(editor)}
-          className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
-        >
-          - Col
-        </button>
-        <button
-          type="button"
-          onClick={() => deleteTable(editor)}
-          className="rounded border border-destructive/40 px-2 py-0.5 text-destructive hover:bg-destructive/10"
-        >
-          Delete table
-        </button>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse rounded-md border text-sm">
-          <tbody>{props.children}</tbody>
-        </table>
+          <button
+            type="button"
+            onClick={() => insertTableRow(editor)}
+            className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
+          >
+            + Row
+          </button>
+          <button
+            type="button"
+            onClick={() => insertTableColumn(editor)}
+            className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
+          >
+            + Col
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteRow(editor)}
+            className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
+          >
+            - Row
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteColumn(editor)}
+            className="rounded border px-2 py-0.5 hover:bg-accent hover:text-foreground"
+          >
+            - Col
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteTable(editor)}
+            className="rounded border border-destructive/40 px-2 py-0.5 text-destructive hover:bg-destructive/10"
+          >
+            Delete table
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse rounded-md border text-sm">
+            <tbody>{props.children}</tbody>
+          </table>
+        </div>
       </div>
     </PlateElement>
   );
@@ -978,6 +984,7 @@ export function SlashInputElement(props: PlateElementProps): JSX.Element {
 
   function executeItem(item: SlashCommandItem): void {
     removeInput(true);
+    editor.tf.focus();
     item.run(editor);
     editor.tf.focus();
   }

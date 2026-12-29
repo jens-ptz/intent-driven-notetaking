@@ -2185,6 +2185,8 @@ Then('no template picker is shown', async function () {
 });
 
 async function assertEditorBody(world, expected) {
+  const { editor } = await browserPages(world);
+  await editor.switchSurface('source');
   await world.page
     .waitForFunction(
       (value) => document.querySelector('[data-testid="editor-text"]')?.value === value,
@@ -2629,6 +2631,7 @@ When(
     const { editor } = await browserPages(this);
     await editor.goto('/notes/new');
     await this.page.getByTestId('note-editor').waitFor();
+    await editor.switchSurface('source');
     // A real paste from the clipboard, as the author would do it.
     await this.page.getByTestId('editor-text').focus();
     await this.page.keyboard.press('Control+V');
@@ -2887,6 +2890,8 @@ Then('the card for {string} shows no YouTube placeholder', async function (title
 // --- YouTube previews: title and thumbnail ----------------------------------
 
 async function waitForEditorText(world, expected) {
+  const { editor } = await browserPages(world);
+  await editor.switchSurface('source');
   await world.page.waitForFunction(
     (text) => document.querySelector('[data-testid="editor-text"]')?.value === text,
     expected,
@@ -3896,4 +3901,96 @@ Then('her note list does not show {string}', async function (title) {
   );
   const titles = (await noteList.titles()).map((t) => t.trim());
   assert.ok(!titles.includes(title), `did not expect "${title}" in ${JSON.stringify(titles)}`);
+});
+
+// --- Plate.js Markdown++ editor (browser) -----------------------------------
+
+Then('the rich editor surface is active', async function () {
+  const { editor } = await browserPages(this);
+  assert.equal(await editor.isRichSurfaceActive(), true);
+});
+
+When('{word} switches the editor surface to {string}', async function (_person, label) {
+  const { editor } = await browserPages(this);
+  const surface = label.toLowerCase().includes('markdown') ? 'source' : 'rich';
+  await editor.switchSurface(surface);
+});
+
+When('{word} writes {string} in the markdown source editor', async function (_person, markdown) {
+  const { editor } = await browserPages(this);
+  await editor.typeBody(markdown);
+});
+
+Then('the rich editor displays the heading {string}', async function (headingText) {
+  const { editor } = await browserPages(this);
+  const heading = editor.richEditor().locator('h1, h2, h3').filter({ hasText: headingText });
+  await heading.first().waitFor();
+  assert.ok(await heading.first().isVisible());
+});
+
+When('{word} inserts a Mermaid diagram from the editor toolbar', async function (_person) {
+  const { editor } = await browserPages(this);
+  await editor.insertMermaidFromToolbar();
+});
+
+Then('the rich editor shows a Mermaid diagram block', async function () {
+  const { editor } = await browserPages(this);
+  await editor.mermaidBlock().waitFor();
+  assert.ok(await editor.mermaidBlock().isVisible());
+});
+
+Then('the markdown source contains {string}', async function (snippet) {
+  const { editor } = await browserPages(this);
+  const value = await editor.bodyText();
+  assert.ok(value.includes(snippet), `expected "${snippet}" in ${JSON.stringify(value)}`);
+});
+
+When(
+  '{word} opens the slash command menu and chooses {string}',
+  async function (_person, itemLabel) {
+    const { editor } = await browserPages(this);
+    await editor.openSlashMenuAndChoose(itemLabel);
+  },
+);
+
+Then('the rich editor shows a table block', async function () {
+  const { editor } = await browserPages(this);
+  await editor.tableBlock().waitFor();
+  assert.ok(await editor.tableBlock().isVisible());
+});
+
+When(
+  '{word} creates a note titled {string} with rich body {string} in the browser',
+  async function (person, title, body) {
+    await signInBrowser(this, person);
+    const { editor } = await browserPages(this);
+    await editor.openNew();
+    await editor.setTitle(title);
+    await editor.typeRichBody(body);
+    await editor.save();
+    await editor.openDetailAfterSave();
+  },
+);
+
+Then('the note detail shows the title {string}', async function (expected) {
+  const { noteDetail } = await browserPages(this);
+  assert.equal((await noteDetail.title())?.trim(), expected);
+});
+
+Then('the note detail body contains {string}', async function (expected) {
+  const markdown = this.page.getByTestId('markdown');
+  await markdown.waitFor();
+  const content = (await markdown.textContent()) ?? '';
+  assert.ok(content.includes(expected), `expected "${expected}" in ${JSON.stringify(content)}`);
+});
+
+When('{word} opens the editor AI prompt bar', async function (_person) {
+  const { editor } = await browserPages(this);
+  await editor.openAiPromptBar();
+});
+
+Then('the editor AI prompt bar is shown', async function () {
+  const { editor } = await browserPages(this);
+  await editor.aiPromptBar().waitFor();
+  assert.ok(await editor.aiPromptBar().isVisible());
 });

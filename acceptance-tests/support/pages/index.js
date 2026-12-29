@@ -557,12 +557,69 @@ export class NoteEditorPage extends BasePage {
     await this.testId('owner-note').waitFor();
   }
 
+  async switchSurface(surface) {
+    const button = this.testId(`editor-surface-${surface}`);
+    await button.waitFor();
+    if ((await button.getAttribute('aria-pressed')) !== 'true') {
+      await button.click();
+    }
+  }
+
+  async isRichSurfaceActive() {
+    const button = this.testId('editor-surface-rich');
+    await button.waitFor();
+    return (await button.getAttribute('aria-pressed')) === 'true';
+  }
+
   async typeBody(text) {
+    await this.switchSurface('source');
     await this.testId('editor-text').fill(text);
   }
 
-  bodyText() {
+  async bodyText() {
+    await this.switchSurface('source');
     return this.testId('editor-text').inputValue();
+  }
+
+  async typeRichBody(text) {
+    await this.switchSurface('rich');
+    const area = this.testId('editor-text');
+    await area.click();
+    await this.page.keyboard.type(text);
+  }
+
+  richEditor() {
+    return this.testId('editor-text');
+  }
+
+  async insertMermaidFromToolbar() {
+    await this.testId('plate-toolbar-mermaid').click();
+  }
+
+  mermaidBlock() {
+    return this.testId('plate-mermaid-block');
+  }
+
+  tableBlock() {
+    return this.testId('plate-table-block');
+  }
+
+  async openSlashMenuAndChoose(label) {
+    await this.switchSurface('rich');
+    const area = this.testId('editor-text');
+    await area.click();
+    await this.page.keyboard.type('/');
+    const menu = this.testId('plate-slash-menu');
+    await menu.waitFor();
+    await menu.getByRole('button', { name: new RegExp(label, 'i') }).first().click();
+  }
+
+  async openAiPromptBar() {
+    await this.testId('plate-toolbar-ai').click();
+  }
+
+  aiPromptBar() {
+    return this.testId('plate-ai-bar');
   }
 
   async goBack() {

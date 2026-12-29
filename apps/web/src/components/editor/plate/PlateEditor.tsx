@@ -59,7 +59,10 @@ function safeSerialize(
     return '';
   }
   try {
-    return editor.api.markdown.serialize().replace(/\n+$/, '');
+    return editor.api.markdown
+      .serialize()
+      .replace(/\u200B/g, '')
+      .replace(/\n+$/, '');
   } catch {
     return '';
   }
@@ -260,6 +263,7 @@ export function PlateEditor({
             <button
               type="button"
               title="Mermaid diagram"
+              data-testid="plate-toolbar-mermaid"
               onClick={() => {
                 insertCodeDrawing(editor, {
                   data: {
@@ -347,6 +351,7 @@ export function PlateEditor({
             <button
               type="button"
               title="Ask AI (Claude / Gemini)"
+              data-testid="plate-toolbar-ai"
               onClick={() => setAiOpen((prev) => !prev)}
               className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-primary hover:bg-accent"
             >

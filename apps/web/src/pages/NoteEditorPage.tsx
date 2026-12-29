@@ -221,9 +221,9 @@ export function NoteEditorPage(): JSX.Element {
             if (templateAppliedTextRef.current === current) {
               templateAppliedTextRef.current = filled.text;
             }
-            // Keep the caret where the author left it, not at the end.
-            const area = document.getElementById('editor-text') as HTMLTextAreaElement | null;
-            if (area && document.activeElement === area) {
+            // Keep the caret where the author left it when in textarea source mode.
+            const area = document.getElementById('editor-text');
+            if (area instanceof HTMLTextAreaElement && document.activeElement === area) {
               const shift = (position: number): number =>
                 position +
                 filled.insertions
@@ -248,8 +248,10 @@ export function NoteEditorPage(): JSX.Element {
       return;
     }
     caretAfterFillRef.current = null;
-    const area = document.getElementById('editor-text') as HTMLTextAreaElement | null;
-    area?.setSelectionRange(caret.start, caret.end);
+    const area = document.getElementById('editor-text');
+    if (area instanceof HTMLTextAreaElement) {
+      area.setSelectionRange(caret.start, caret.end);
+    }
   }, [text]);
 
   // Another note type has other templates: drop the current one first.
