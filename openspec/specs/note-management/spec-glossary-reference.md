@@ -11,3 +11,5 @@
 | Tag | `glossary/business.md` | Part of what an owner may change on a note. |
 | Soft Delete | `glossary/technical.md` | The semantic applied when an owner deletes a note. |
 | Category | `glossary/business.md` | Part of what an owner may change on a note. |
+| Collaborator | `glossary/business.md` | Co-author with `EDIT` right permitted to update a note's Editorial Status. |
+| Editorial Status | `glossary/business.md` | Five-state maturity value (`DRAFT`, `IN_PROGRESS`, `IN_REVIEW`, `NEEDS_REVIEW`, `DONE`) created, updated, and filtered on Notes. |
