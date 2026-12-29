@@ -1,4 +1,4 @@
-# Reflection on Markdown++ editors
+needs# Reflection on Markdown++ editors
 
 Date: 2026-12-29
 
@@ -41,14 +41,15 @@ rendered with `react-markdown` and `remark-gfm`
 - GFM
 - checkboxes
 - image, audio and video embedding
+- formulas
+- mermaid diagrams
 - columns
 - tables
+- AI integration (my claude or gemini API)
 
 ## The key insight
 
-Every serious candidate covers standard Markdown, GFM, checkboxes, images and
-tables. Markdown and GFM have no syntax for audio, video or columns, so whichever
-editor is picked, "Markdown++" means choosing an extension syntax for those three:
+Every serious candidate covers standard Markdown, GFM, checkboxes, images and tables. Markdown and GFM have no syntax for audio, video or columns, so whichever editor is picked, "Markdown++" means choosing an extension syntax for those three:
 
 - **Raw HTML:** `<video>` and `<audio>` tags. The most portable.
 - **Directives:** `:::columns` blocks via `remark-directive`.
@@ -59,23 +60,18 @@ so this syntax choice matters more than the editor choice.
 
 ## Candidates
 
-| Editor                              | Audio / video                        | Columns                              | Markdown as storage                                                    | Licence       |
-| ----------------------------------- | ------------------------------------ | ------------------------------------ | ---------------------------------------------------------------------- | ------------- |
-| Plate (Slate-based, platejs.org)    | built in (media plugin)              | built in (layout plugin)             | remark-based; non-standard blocks become MDX tags                      | MIT           |
-| BlockNote (built on TipTap)         | built in                             | separate package, GPL-3.0 or paid    | lossy export; native format is JSON                                    | MPL-2.0 core  |
-| Milkdown (ProseMirror + remark)     | custom node                          | custom node                          | best: Markdown is its native model                                     | MIT           |
-| TipTap (ProseMirror)                | YouTube built in; audio/video custom | community or custom                  | via a Markdown extension; custom nodes need their own serialisers      | MIT core      |
+| Editor                           | Audio / video                        | Columns                           | Markdown as storage                                               | Licence      |
+| -------------------------------- | ------------------------------------ | --------------------------------- | ----------------------------------------------------------------- | ------------ |
+| Plate (Slate-based, platejs.org) | built in (media plugin)              | built in (layout plugin)          | remark-based; non-standard blocks become MDX tags                 | MIT          |
+| BlockNote (built on TipTap)      | built in                             | separate package, GPL-3.0 or paid | lossy export; native format is JSON                               | MPL-2.0 core |
+| Milkdown (ProseMirror + remark)  | custom node                          | custom node                       | best: Markdown is its native model                                | MIT          |
+| TipTap (ProseMirror)             | YouTube built in; audio/video custom | community or custom               | via a Markdown extension; custom nodes need their own serialisers | MIT core     |
 
 ## Leaning (not a decision)
 
-Plate. It is the only candidate where audio, video and columns are all existing
-plugins under a permissive licence. Its Markdown plugin is built on remark, the
-same pipeline the renderer already uses, and its UI components are
-shadcn/ui-style, which looks like what `apps/web/src/components/ui` already is.
+Plate. It is the only candidate where audio, video and columns are all existing plugins under a permissive licence. Its Markdown plugin is built on remark, the same pipeline the renderer already uses, and its UI components areshadcn/ui-style, which looks like what `apps/web/src/components/ui` already is.
 
-The runner-up is Milkdown, if a clean round trip of the stored Markdown matters
-more than out-of-the-box features. It would need three custom nodes (audio, video,
-columns) but keeps the stored text the most readable.
+The runner-up is Milkdown, if a clean round trip of the stored Markdown matters more than out-of-the-box features. It would need three custom nodes (audio, video, columns) but keeps the stored text the most readable.
 
 ## Caveats and open questions
 

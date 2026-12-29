@@ -52,4 +52,4 @@ deploy`; the real commands are `pnpm migrate` and `pnpm seed`.
 
 ## jpe notes
 
-- odoo-notebook wysiwyg-editor
+- notebook wysiwyg-editor
