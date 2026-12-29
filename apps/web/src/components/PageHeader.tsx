@@ -11,12 +11,12 @@ export function PageHeader({
   action?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="space-y-1">
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        {action}
       </div>
-      {action}
+      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
 }

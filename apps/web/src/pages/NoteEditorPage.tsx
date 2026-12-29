@@ -15,7 +15,6 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { MarkdownEditor } from '@/components/editor/MarkdownEditor';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
-import { PageHeader } from '@/components/PageHeader';
 import { PublicationBadge } from '@/components/PublicationBadge';
 import { TagTypeaheadInput } from '@/components/TagTypeaheadInput';
 import { groupCategories } from '@/lib/category-groups';
@@ -552,30 +551,99 @@ export function NoteEditorPage(): JSX.Element {
         />
       ) : null}
 
-      <PageHeader
-        title={isNew ? 'New note' : 'Edit note'}
-        description={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            {isNew ? (
-              <span>Choose a note type and write your note. Once saved, the note type is fixed.</span>
-            ) : (
-              <span>
-                This note is{' '}
-                <PublicationBadge state={data!.publicationState} data-testid="editor-state" />.
-              </span>
-            )}
-            {isDirty ? (
-              <Badge
-                variant="outline"
-                data-testid="editor-dirty-indicator"
-                className="border-amber-500/60 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-              >
-                Unsaved changes
-              </Badge>
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {isNew ? 'New note' : 'Edit note'}
+            </h1>
+            {!isNew || isDirty ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                {!isNew ? (
+                  <span>
+                    This note is{' '}
+                    <PublicationBadge state={data!.publicationState} data-testid="editor-state" />.
+                  </span>
+                ) : null}
+                {isDirty ? (
+                  <Badge
+                    variant="outline"
+                    data-testid="editor-dirty-indicator"
+                    className="border-amber-500/60 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                  >
+                    Unsaved changes
+                  </Badge>
+                ) : null}
+              </div>
             ) : null}
-          </span>
-        }
-      />
+          </div>
+          {isNew ? (
+            <p className="text-sm text-muted-foreground">
+              Choose a note type and write your note. Once saved, the note type is fixed.
+            </p>
+          ) : null}
+        </div>
+
+        <div
+          data-testid="editor-top-actions"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <Button
+            type="button"
+            data-testid="editor-top-save"
+            disabled={!canSave}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? 'Saving...' : 'Save'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="editor-top-view"
+            disabled={!canView}
+            onClick={view}
+          >
+            View
+          </Button>
+          {!isNew && data?.publicationState === 'PRIVATE' ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="editor-top-request-publication"
+              onClick={() => {
+                setError(undefined);
+                requestPublication.mutate();
+              }}
+            >
+              Request publication
+            </Button>
+          ) : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="editor-top-cancel"
+              onClick={goBack}
+            >
+              Cancel
+            </Button>
+            {canDelete ? (
+              <Button
+                type="button"
+                variant="destructive"
+                data-testid="editor-top-delete"
+                disabled={remove.isPending}
+                onClick={() => {
+                  setError(undefined);
+                  setConfirmingDelete(true);
+                }}
+              >
+                Delete
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
 
       {/* The design's mitigation for ADR-0005: warn before an edit knocks a
           published note out of the feed. */}
@@ -598,23 +666,23 @@ export function NoteEditorPage(): JSX.Element {
 
       <Card className="overflow-visible">
         <CardContent className="grid gap-5 overflow-visible">
-          {/* Row 1: Title + Note Type */}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <FormField label="Title" htmlFor="editor-title">
-                <Input
-                  id="editor-title"
-                  data-testid="editor-title"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  // Stops at the limit while typing, so saving is not what refuses it.
-                  maxLength={TITLE_MAX_LENGTH}
-                  placeholder="Note title"
-                />
-              </FormField>
-            </div>
-            <div>
-              {isNew ? (
+          {/* Row 1: Title */}
+          <FormField label="Title" htmlFor="editor-title">
+            <Input
+              id="editor-title"
+              data-testid="editor-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              // Stops at the limit while typing, so saving is not what refuses it.
+              maxLength={TITLE_MAX_LENGTH}
+              placeholder="Note title"
+            />
+          </FormField>
+
+          {/* Row 2: Note type, Template (when creating), and Editorial status horizontally */}
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+            {isNew ? (
+              <div className="min-w-44 flex-1">
                 <FormField label="Note type" htmlFor="editor-note-type-select">
                   <select
                     id="editor-note-type-select"
@@ -630,56 +698,57 @@ export function NoteEditorPage(): JSX.Element {
                     ))}
                   </select>
                 </FormField>
-              ) : null}
-              {isNew && noteTemplates && noteTemplates.items.length > 0 ? (
-                <div className="mt-4">
-                  <FormField label="Template" htmlFor="editor-template-select">
-                    <select
-                      id="editor-template-select"
-                      data-testid="editor-template-select"
-                      value={selectedTemplateId ?? ''}
-                      onChange={(event) =>
-                        pickTemplate(event.target.value === '' ? undefined : Number(event.target.value))
-                      }
-                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    >
-                      <option value="">No template</option>
-                      {noteTemplates.items.map((template) => (
-                        <option key={template.id} value={template.id}>
-                          {template.name}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
+              </div>
+            ) : (
+              <div className="grid shrink-0 gap-2">
+                <p className="text-sm leading-none font-medium">Note type</p>
+                <div className="flex h-9 items-center">
+                  <Badge variant="secondary" data-testid="editor-note-type-fixed">
+                    {data!.noteType.name}
+                  </Badge>
                 </div>
-              ) : null}
-              {isNew ? null : (
-                <div className="space-y-1.5">
-                  <p className="text-sm font-medium">Note type</p>
-                  <div className="flex h-9 items-center">
-                    <Badge variant="secondary" data-testid="editor-note-type-fixed">
-                      {data!.noteType.name}
-                    </Badge>
-                  </div>
-                </div>
-              )}
-              <div className="mt-4">
-                <FormField label="Editorial status" htmlFor="note-editorial-status">
+              </div>
+            )}
+
+            {isNew && noteTemplates && noteTemplates.items.length > 0 ? (
+              <div className="min-w-44 flex-1">
+                <FormField label="Template" htmlFor="editor-template-select">
                   <select
-                    id="note-editorial-status"
-                    data-testid="note-editorial-status"
-                    value={editorialStatus}
-                    onChange={(event) => setEditorialStatus(event.target.value as EditorialStatus)}
+                    id="editor-template-select"
+                    data-testid="editor-template-select"
+                    value={selectedTemplateId ?? ''}
+                    onChange={(event) =>
+                      pickTemplate(event.target.value === '' ? undefined : Number(event.target.value))
+                    }
                     className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
-                    {EDITORIAL_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {EDITORIAL_STATUS_LABELS[status]}
+                    <option value="">No template</option>
+                    {noteTemplates.items.map((template) => (
+                      <option key={template.id} value={template.id}>
+                        {template.name}
                       </option>
                     ))}
                   </select>
                 </FormField>
               </div>
+            ) : null}
+
+            <div className={isNew ? 'min-w-44 flex-1' : 'min-w-44 max-w-60 flex-1'}>
+              <FormField label="Editorial status" htmlFor="note-editorial-status">
+                <select
+                  id="note-editorial-status"
+                  data-testid="note-editorial-status"
+                  value={editorialStatus}
+                  onChange={(event) => setEditorialStatus(event.target.value as EditorialStatus)}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {EDITORIAL_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {EDITORIAL_STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
             </div>
           </div>
 

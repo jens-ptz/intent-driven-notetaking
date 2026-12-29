@@ -117,7 +117,7 @@ export function TagTypeaheadInput({
           className="flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-[#fcfcfc] px-2.5 py-1.5 text-sm shadow-xs focus-within:ring-1 focus-within:ring-ring dark:bg-background"
         >
           {tags.map((tag, index) => (
-            <Badge key={`${normalizeTagKey(tag)}-${index}`} variant="secondary" className="gap-1 pr-1">
+            <Badge key={`${normalizeTagKey(tag)}-${index}`} variant="secondary" size="sm" className="gap-1 pr-1">
               <span data-testid="editor-tag">{tag}</span>
               <button
                 type="button"

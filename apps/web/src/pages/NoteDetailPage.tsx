@@ -233,7 +233,7 @@ export function NoteDetailPage(): JSX.Element {
                     onChange={(event) =>
                       updateEditorialStatus.mutate(event.target.value as EditorialStatus)
                     }
-                    className="h-7 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="h-8 rounded-md border border-input bg-background px-2.5 text-sm font-medium text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     {EDITORIAL_STATUSES.map((status) => (
                       <option key={status} value={status}>
@@ -248,7 +248,7 @@ export function NoteDetailPage(): JSX.Element {
                   />
                 )}
               </div>
-              <div className="inline-flex items-center gap-2">
+              <div className="inline-flex flex-wrap items-center gap-2">
                 <PublicationBadge state={data.publicationState} data-testid="note-state" />
                 <Badge variant="outline" data-testid="note-type" className="shrink-0">
                   {data.noteType.name}

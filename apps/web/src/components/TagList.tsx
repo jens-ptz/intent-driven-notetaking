@@ -49,7 +49,7 @@ export function TagList({
       {isFavorite ? (
         <li key={`pseudo:${FAVORITE_PSEUDO_TAG}`}>
           {linked ? (
-            <Badge asChild variant="secondary">
+            <Badge asChild variant="secondary" size="sm">
               <Link
                 to={favoriteHref}
                 data-testid={itemTestId}
@@ -62,6 +62,7 @@ export function TagList({
           ) : (
             <Badge
               variant="secondary"
+              size="sm"
               data-testid={itemTestId}
               data-tag={FAVORITE_PSEUDO_TAG}
               data-pseudo="true"
@@ -74,7 +75,7 @@ export function TagList({
       {tags.map((tag) => (
         <li key={tag.id}>
           {linked ? (
-            <Badge asChild variant="secondary">
+            <Badge asChild variant="secondary" size="sm">
               <Link
                 to={getTagHref ? getTagHref(tag.name) : notesListPath('public', [tag.name])}
                 data-testid={itemTestId}
@@ -83,7 +84,7 @@ export function TagList({
               </Link>
             </Badge>
           ) : (
-            <Badge variant="secondary" data-testid={itemTestId}>
+            <Badge variant="secondary" size="sm" data-testid={itemTestId}>
               {tag.name}
             </Badge>
           )}

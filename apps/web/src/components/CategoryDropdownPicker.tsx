@@ -129,7 +129,7 @@ export function CategoryDropdownPicker({
       {selectedCategories.length > 0 ? (
         <div className="flex flex-wrap gap-1.5" data-testid="editor-category-list">
           {selectedCategories.map((category) => (
-            <Badge key={category.id} variant="secondary" className="gap-1 pr-1">
+            <Badge key={category.id} variant="secondary" size="sm" className="gap-1 pr-1">
               <span data-testid="editor-category">{category.name}</span>
               <button
                 type="button"
