@@ -61,6 +61,7 @@ model User {
 
   noteAccess    NoteAccess[]
   favorites     NoteFavorite[]
+  noteViews     NoteViewRecord[]
   refreshTokens RefreshToken[]
   assets        Asset[]
 
@@ -99,6 +100,7 @@ model Note {
   noteType   NoteType       @relation(fields: [noteTypeId], references: [id], onDelete: Restrict)
   access     NoteAccess[]
   favorites  NoteFavorite[]
+  views      NoteViewRecord[]
   tags       NoteTag[]
   categories NoteCategory[]
   assets     NoteAsset[]
@@ -209,6 +211,22 @@ model NoteFavorite {
   @@index([noteId])
   @@index([createdAt(sort: Desc)])
   @@map("note_favorites")
+}
+
+// Personal per-user view history powering the reserved `recent` pseudo-tag.
+// Upserted on Note read without touching notes.updated_at or publication_state.
+model NoteViewRecord {
+  userId   Int      @map("user_id")
+  noteId   Int      @map("note_id")
+  viewedAt DateTime @default(now()) @map("viewed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noteId])
+  @@index([userId, viewedAt(sort: Desc)])
+  @@index([noteId])
+  @@map("note_views")
 }
 
 // Admin-curated domain taxonomy. Soft-deleted per ADR-0004; slug uniqueness is

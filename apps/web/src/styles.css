@@ -181,6 +181,13 @@
   transition-delay: 0s;
 }
 
+/* Let the footer band receive wheel/touch scroll when revealed so long tag lists stay reachable. */
+.note-card:focus-within .note-card-band[data-card-region="footer"],
+.note-card:has([role="menu"]) .note-card-band[data-card-region="footer"],
+.note-card[data-details="shown"] .note-card-band[data-card-region="footer"] {
+  pointer-events: auto;
+}
+
 /* Only for pointers that can hover: a touch screen's sticky hover does not count. */
 /* The pointer has to rest on a card for half a second before its details
    blend in, so that moving across a list does not make every card flicker.
@@ -193,6 +200,11 @@
     transition:
       opacity 250ms ease-out 500ms,
       visibility 0s linear 500ms;
+  }
+
+  .note-card:hover:not(:focus-within):not(:has([role="menu"])):not([data-details="shown"])
+    .note-card-band[data-card-region="footer"] {
+    pointer-events: auto;
   }
 }
 

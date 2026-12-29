@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
+import { useSession } from '../session';
 import { Markdown } from '../components/Markdown';
 import { BackToNotesLink } from '@/components/BackToNotesLink';
 import { CategoryList } from '@/components/CategoryList';
@@ -21,12 +22,14 @@ export function PublicNotePage(): JSX.Element {
   const { idSlug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
+  const { user } = useSession();
   const [searchParams] = useSearchParams();
   const selectedTags = useMemo(() => parseTagsParam(searchParams), [searchParams]);
   const noteType = searchParams.get('noteType') ?? undefined;
   const noteId = parseNoteIdParam(idSlug);
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['public-note', noteId],
+    queryKey: ['public-note', noteId, user?.id ?? 'anon'],
     queryFn: () => api.publicNote(noteId!),
     enabled: noteId !== undefined,
   });
@@ -40,6 +43,16 @@ export function PublicNotePage(): JSX.Element {
       navigate(`/public/notes/${canonical}${location.search}${location.hash}`, { replace: true });
     }
   }, [data, idSlug, location.search, location.hash, navigate]);
+
+  useEffect(() => {
+    if (!data?.id || !user) {
+      return;
+    }
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
+      queryClient.invalidateQueries({ queryKey: ['tags'] }),
+    ]);
+  }, [data?.id, user, queryClient]);
 
   const description = data
     ? toPlainTextSnippet(data.abstract?.trim() ? data.abstract : data.text, 160)

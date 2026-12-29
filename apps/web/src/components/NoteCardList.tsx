@@ -325,29 +325,53 @@ export function NoteCardList<T extends NoteCardItem>({
 
                 <div className={tile ? 'flex min-h-0 flex-1 gap-4 px-6 pt-2' : 'contents'}>
                 {tile ? (
-                  <div
-                    data-testid={`${testIds.item}-media`}
-                    // A square beside the text, at most 120 pixels a side.
-                    className="aspect-square max-h-[120px] min-h-28 shrink-0 self-stretch overflow-hidden rounded-md bg-muted empty:hidden"
-                  >
-                    <CardVisual
-                      candidates={visuals}
-                      variant="tile"
-                      testId={`${testIds.item}-picture`}
-                    />
-                  </div>
-                ) : null}
-                {!tile && visuals.length > 0 ? (
-                  <CardContent className="pt-2 empty:hidden">
-                    <CardVisual candidates={visuals} testId={`${testIds.item}-picture`} />
-                  </CardContent>
-                ) : null}
-
-                {hasAbstract || snippet ? (
+                  <>
+                    <div
+                      data-testid={`${testIds.item}-media`}
+                      // A square beside the text, at most 120 pixels a side.
+                      className="aspect-square max-h-[120px] min-h-28 shrink-0 self-stretch overflow-hidden rounded-md bg-muted empty:hidden"
+                    >
+                      <CardVisual
+                        candidates={visuals}
+                        variant="tile"
+                        testId={`${testIds.item}-picture`}
+                      />
+                    </div>
+                    {hasAbstract || snippet ? (
+                      <CardContent
+                        // Takes what the card's height leaves; longer text is cut off.
+                        className="min-h-0 flex-1 overflow-hidden px-0 text-sm text-muted-foreground"
+                      >
+                        {hasAbstract ? (
+                          <div
+                            data-testid={testIds.summary}
+                            data-summary-source="abstract"
+                            className="prose-sm max-w-none [&_p]:m-0 [&_p]:leading-relaxed"
+                          >
+                            <Markdown media="label">{note.abstract!}</Markdown>
+                          </div>
+                        ) : (
+                          <p
+                            data-testid={testIds.summary}
+                            data-summary-source="snippet"
+                            className="leading-relaxed"
+                          >
+                            {snippet}
+                          </p>
+                        )}
+                      </CardContent>
+                    ) : null}
+                  </>
+                ) : visuals.length > 0 || hasAbstract || snippet ? (
                   <CardContent
                     // Takes what the card's height leaves; longer text is cut off.
-                    className={`min-h-0 flex-1 overflow-hidden text-sm text-muted-foreground ${tile ? 'px-0' : ''}`}
+                    className={`min-h-0 flex-1 overflow-hidden text-sm text-muted-foreground ${visuals.length > 0 ? 'pt-2' : ''}`}
                   >
+                    {visuals.length > 0 ? (
+                      <div className="float-left mt-0.5 mr-3 mb-1.5 max-w-[45%] empty:hidden">
+                        <CardVisual candidates={visuals} testId={`${testIds.item}-picture`} />
+                      </div>
+                    ) : null}
                     {hasAbstract ? (
                       <div
                         data-testid={testIds.summary}
@@ -356,7 +380,7 @@ export function NoteCardList<T extends NoteCardItem>({
                       >
                         <Markdown media="label">{note.abstract!}</Markdown>
                       </div>
-                    ) : (
+                    ) : snippet ? (
                       <p
                         data-testid={testIds.summary}
                         data-summary-source="snippet"
@@ -364,7 +388,7 @@ export function NoteCardList<T extends NoteCardItem>({
                       >
                         {snippet}
                       </p>
-                    )}
+                    ) : null}
                   </CardContent>
                 ) : null}
                 </div>
@@ -398,7 +422,7 @@ export function NoteCardList<T extends NoteCardItem>({
                 {/* Owner and date, and under them the tags when there are any. */}
                 <div
                   data-card-region="footer"
-                  className="note-card-band absolute inset-x-0 bottom-0 space-y-1.5 rounded-b-xl bg-muted/50 py-2.5 pr-12 pb-4 pl-6 backdrop-blur-[2px]"
+                  className="note-card-band absolute inset-x-0 bottom-0 max-h-[66.67%] space-y-1.5 overflow-y-auto rounded-b-xl border-t border-border/60 bg-muted/90 py-2.5 pr-12 pb-4 pl-6 backdrop-blur-sm"
                 >
                   <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                     {metaPrefix ? (

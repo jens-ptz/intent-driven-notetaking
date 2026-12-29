@@ -371,3 +371,62 @@ When(
     this.listed = await publicFeed(this, `?tag=${encodeURIComponent(tag)}`);
   },
 );
+
+// --- recent views -----------------------------------------------------------
+
+function pauseMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+When('{word} reads her note {string}', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  await pauseMs(10);
+});
+
+When('{word} reads {string} on the public feed', async function (person, title) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/public/notes/${noteId(this, title)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  await pauseMs(10);
+});
+
+Then('her listed notes in order are {string} then {string}', function (first, second) {
+  assert.deepEqual(
+    this.listed.map((note) => note.title),
+    [first, second],
+    `expected ["${first}", "${second}"], got ${JSON.stringify(this.listed.map((n) => n.title))}`,
+  );
+});
+
+When('{word} browses the public feed filtered by the tag {string}', async function (person, tag) {
+  await ensureSignedIn(this, person);
+  const { response, body } = await this.get(person, `/public/notes?tag=${encodeURIComponent(tag)}`);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  this.listed = body.items;
+});
+
+When('{word} reads all {int} of her private notes in order', async function (person, total) {
+  await ensureSignedIn(this, person);
+  this.readSequenceCount = total;
+  for (let i = 1; i <= total; i += 1) {
+    const title = `Private note ${String(i).padStart(2, '0')}`;
+    const { response, body } = await this.get(person, `/notes/${noteId(this, title)}`);
+    assert.equal(response.status, 200, JSON.stringify(body));
+    await pauseMs(5);
+  }
+});
+
+Then(
+  'she sees {int} notes with the latest read first and the earliest omitted',
+  function (expectedCount) {
+    const titles = this.listed.map((note) => note.title);
+    const total = this.readSequenceCount ?? expectedCount + 1;
+    const latestTitle = `Private note ${String(total).padStart(2, '0')}`;
+    const earliestTitle = 'Private note 01';
+    assert.equal(titles.length, expectedCount, `expected ${expectedCount} notes, got ${titles.length}`);
+    assert.equal(titles[0], latestTitle, `expected "${latestTitle}" first, got ${JSON.stringify(titles)}`);
+    assert.ok(!titles.includes(earliestTitle), `did not expect "${earliestTitle}" in ${JSON.stringify(titles)}`);
+  },
+);

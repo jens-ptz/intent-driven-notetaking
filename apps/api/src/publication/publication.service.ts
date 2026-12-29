@@ -3,6 +3,8 @@ import { PublicationState } from '@prisma/client';
 import {
   ERROR_CODES,
   FAVORITE_PSEUDO_TAG,
+  RECENT_NOTES_LIMIT,
+  RECENT_PSEUDO_TAG,
   type CategoryNotesPage,
   type NoteView,
   type Page,
@@ -169,20 +171,45 @@ export class PublicationService {
       .filter((name) => name.length > 0);
     const uniqueTags = [...new Set(requestedTags)];
     const favoriteOnly = uniqueTags.includes(FAVORITE_PSEUDO_TAG);
-    const regularTags = uniqueTags.filter((name) => name !== FAVORITE_PSEUDO_TAG);
+    const recentOnly = uniqueTags.includes(RECENT_PSEUDO_TAG);
+    const regularTags = uniqueTags.filter(
+      (name) => name !== FAVORITE_PSEUDO_TAG && name !== RECENT_PSEUDO_TAG,
+    );
 
-    if (favoriteOnly && options.viewerUserId === undefined) {
+    if ((favoriteOnly || recentOnly) && options.viewerUserId === undefined) {
       return { items: [], page: options.page, limit: options.limit, total: 0 };
     }
 
-    const [items, total] = await this.notes.listPublic({
-      skip: (options.page - 1) * options.limit,
-      take: options.limit,
+    const recentMap =
+      options.viewerUserId !== undefined
+        ? await this.notes.findRecentPublicViews(options.viewerUserId, RECENT_NOTES_LIMIT)
+        : new Map<number, Date>();
+
+    if (recentOnly && recentMap.size === 0) {
+      return { items: [], page: options.page, limit: options.limit, total: 0 };
+    }
+
+    const recentIds = recentOnly ? [...recentMap.keys()] : undefined;
+    const [rawItems, total] = await this.notes.listPublic({
+      skip: recentOnly ? 0 : (options.page - 1) * options.limit,
+      take: recentOnly ? recentMap.size : options.limit,
       tags: regularTags.length > 0 ? regularTags : undefined,
       favoriteForUserId: favoriteOnly ? options.viewerUserId : undefined,
+      noteIds: recentIds,
       category: options.category,
       noteType: options.noteType,
     });
+
+    const items = recentOnly
+      ? [...rawItems]
+          .sort(
+            (a, b) =>
+              (recentMap.get(b.id)?.getTime() ?? 0) - (recentMap.get(a.id)?.getTime() ?? 0) ||
+              b.id - a.id,
+          )
+          .slice((options.page - 1) * options.limit, options.page * options.limit)
+      : rawItems;
+
     const favIds =
       options.viewerUserId !== undefined
         ? await this.notes.findFavoritedNoteIds(
@@ -191,7 +218,12 @@ export class PublicationService {
           )
         : new Set<number>();
     return {
-      items: items.map((note) => toPublicNoteView(note, favIds.has(note.id))),
+      items: items.map((note) =>
+        toPublicNoteView(note, favIds.has(note.id), {
+          isRecent: recentMap.has(note.id),
+          lastViewedAt: recentMap.get(note.id) ?? null,
+        }),
+      ),
       page: options.page,
       limit: options.limit,
       total,
@@ -236,11 +268,17 @@ export class PublicationService {
       // indistinguishable from one that never existed.
       throw new NotFoundException('That note does not exist');
     }
-    const isFavorite =
-      viewerUserId !== undefined
-        ? (await this.notes.findFavoritedNoteIds(viewerUserId, [note.id])).has(note.id)
-        : false;
-    return toPublicNoteView(note, isFavorite);
+    if (viewerUserId === undefined) {
+      return toPublicNoteView(note, false);
+    }
+    const [viewedAt, favIds] = await Promise.all([
+      this.notes.recordView(viewerUserId, note.id),
+      this.notes.findFavoritedNoteIds(viewerUserId, [note.id]),
+    ]);
+    return toPublicNoteView(note, favIds.has(note.id), {
+      isRecent: true,
+      lastViewedAt: viewedAt,
+    });
   }
 
   async queue(options: { page: number; limit: number }): Promise<Page<NoteView>> {

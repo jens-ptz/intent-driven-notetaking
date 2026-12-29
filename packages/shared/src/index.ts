@@ -72,10 +72,17 @@ export interface TagList {
   items: TagView[];
   /** Number of published notes favorited by the current signed-in reader; omitted for anonymous visitors. */
   favoriteCount?: number;
+  /** Number of recently viewed published notes (0..20) for the current signed-in reader; omitted for anonymous visitors. */
+  recentCount?: number;
 }
 
 export const FAVORITE_PSEUDO_TAG = 'favorite';
-export const RESERVED_TAG_NAMES: ReadonlySet<string> = new Set([FAVORITE_PSEUDO_TAG]);
+export const RECENT_PSEUDO_TAG = 'recent';
+export const RECENT_NOTES_LIMIT = 20;
+export const RESERVED_TAG_NAMES: ReadonlySet<string> = new Set([
+  FAVORITE_PSEUDO_TAG,
+  RECENT_PSEUDO_TAG,
+]);
 
 export interface FavoriteStatusView {
   noteId: number;
@@ -265,6 +272,8 @@ export interface NoteView {
   isOwner: boolean;
   myRights: NoteRight[];
   isFavorite?: boolean;
+  isRecent?: boolean;
+  lastViewedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -280,6 +289,8 @@ export interface PublicNoteView {
   categories: CategoryView[];
   ownerUserName: string;
   isFavorite?: boolean;
+  isRecent?: boolean;
+  lastViewedAt?: string | null;
   publishedAt: string;
   updatedAt: string;
 }
@@ -362,7 +373,7 @@ export const NOTE_TEMPLATE_BODY_MAX_LENGTH = 10000;
 export const NOTE_TEMPLATE_CONTENT_MARKER = '{{content}}';
 export const DEFAULT_NOTE_TYPE_SLUG = 'standard';
 export const TITLE_MAX_LENGTH = 100;
-export const ABSTRACT_MAX_LENGTH = 140;
+export const ABSTRACT_MAX_LENGTH = 300;
 export const PASSWORD_MIN_LENGTH = 8;
 export const DEFAULT_PAGE_LIMIT = 20;
 export const MAX_PAGE_LIMIT = 100;

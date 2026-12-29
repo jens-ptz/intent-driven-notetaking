@@ -808,6 +808,16 @@ export class SidebarPage extends BasePage {
     return Number((await item.getByTestId('sidebar-tag-count').textContent())?.trim());
   }
 
+  recentItem() {
+    return this.page.locator('[data-testid="sidebar-tag-item"][data-tag="recent"]');
+  }
+
+  async recentCount() {
+    const item = this.recentItem();
+    await item.waitFor();
+    return Number((await item.getByTestId('sidebar-tag-count').textContent())?.trim());
+  }
+
   async showMoreTags() {
     await this.testId('sidebar-tag-more').click();
   }

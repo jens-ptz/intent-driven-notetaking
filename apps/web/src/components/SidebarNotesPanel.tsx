@@ -6,7 +6,7 @@ import { api } from '../api/client';
 import { Input } from '@/components/ui/input';
 import { formatNoteDate } from '@/lib/note-summary';
 import { noteDetailPath } from '@/lib/note-url';
-import { filterNotesByTags } from '@/lib/tag-selection';
+import { filterNotesByTags, RECENT_PSEUDO_TAG, sortNotesByRecent } from '@/lib/tag-selection';
 import type { Universe } from './Layout';
 
 const PAGE_SIZE = 20;
@@ -24,6 +24,7 @@ interface SidebarNoteRow {
   updatedAt: string;
   publishedAt?: string;
   publicationState?: PublicationState;
+  lastViewedAt?: string | null;
 }
 
 export interface SidebarNotesPanelProps {
@@ -78,6 +79,9 @@ export function SidebarNotesPanel({
     const items: SidebarNoteRow[] = isPrivate
       ? filterNotesByTags(privateQuery.data?.items ?? [], selectedTags)
       : [...(publicQuery.data?.items ?? [])];
+    if (selectedTags.includes(RECENT_PSEUDO_TAG)) {
+      return sortNotesByRecent(items);
+    }
     return [...items].sort((a, b) => {
       const timeA = Date.parse(a.updatedAt ?? a.publishedAt ?? '');
       const timeB = Date.parse(b.updatedAt ?? b.publishedAt ?? '');

@@ -3670,3 +3670,72 @@ When('the visitor opens the sidebar notes tab and follows the sidebar list link'
   await sidebar.showNotesList();
   await sidebar.followNotesListLink();
 });
+
+// --- recent pseudo-tag (browser) --------------------------------------------
+
+Then(
+  'the sidebar shows the recent pseudo-tag below favorite with count {int}',
+  async function (expectedCount) {
+    const { sidebar } = await browserPages(this);
+    await sidebar.ensureTagsPanel();
+    await this.page.waitForFunction((want) => {
+      const countEl = document.querySelector(
+        '[data-testid="sidebar-tag-item"][data-tag="recent"] [data-testid="sidebar-tag-count"]',
+      );
+      return countEl && Number(countEl.textContent?.trim()) === want;
+    }, expectedCount);
+    assert.equal(await sidebar.recentCount(), expectedCount);
+    const names = (await sidebar.tagNames()).map((name) => name.trim());
+    const favIdx = names.indexOf('favorite');
+    const recentIdx = names.indexOf('recent');
+    assert.ok(favIdx >= 0 && recentIdx > favIdx, `expected recent below favorite in ${JSON.stringify(names)}`);
+  },
+);
+
+When('{word} selects the recent pseudo-tag in the sidebar', async function (_person) {
+  const { sidebar } = await browserPages(this);
+  await sidebar.selectTag('recent');
+});
+
+Then('her note list shows {string} before {string}', async function (first, second) {
+  const { noteList } = await browserPages(this);
+  await this.page.waitForFunction(
+    ([a, b]) => {
+      const titles = [...document.querySelectorAll('[data-testid="note-row-title"]')].map((el) =>
+        el.textContent?.trim(),
+      );
+      const ai = titles.indexOf(a);
+      const bi = titles.indexOf(b);
+      return ai >= 0 && bi >= 0 && ai < bi;
+    },
+    [first, second],
+  );
+  const titles = (await noteList.titles()).map((t) => t.trim());
+  assert.ok(titles.indexOf(first) < titles.indexOf(second), `saw ${JSON.stringify(titles)}`);
+});
+
+When(
+  '{word} signs in and views {string} and {string} on the public feed',
+  async function (person, first, second) {
+    await signInBrowser(this, person);
+    const { publicNote } = await browserPages(this);
+    await publicNote.openById(noteId(this, first));
+    await publicNote.waitForLoaded();
+    await this.page.waitForTimeout(25);
+    await publicNote.openById(noteId(this, second));
+    await publicNote.waitForLoaded();
+  },
+);
+
+When('{word} opens the public feed on a desktop viewport', async function (_person) {
+  const { feed } = await browserPages(this);
+  await this.page.setViewportSize(DESKTOP_VIEWPORT);
+  await feed.open();
+});
+
+Then('the sidebar does not show the recent pseudo-tag', async function () {
+  const { sidebar } = await browserPages(this);
+  await sidebar.sidebar().waitFor();
+  await sidebar.ensureTagsPanel();
+  assert.equal(await sidebar.recentItem().count(), 0);
+});

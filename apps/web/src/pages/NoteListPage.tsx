@@ -13,6 +13,8 @@ import {
   filterNotesByTags,
   parsePrivateSelectedTags,
   privateNotesPath,
+  RECENT_PSEUDO_TAG,
+  sortNotesByRecent,
 } from '@/lib/tag-selection';
 import { noteDetailPath, noteEditPath } from '@/lib/note-url';
 import { usePageMeta } from '@/lib/use-page-meta';
@@ -56,10 +58,10 @@ export function NoteListPage(): JSX.Element {
     queryFn: () => api.myNotes(noteType ? { noteType } : undefined),
   });
 
-  const visibleNotes = useMemo(
-    () => filterNotesByTags(data?.items ?? [], selectedTags),
-    [data?.items, selectedTags],
-  );
+  const visibleNotes = useMemo(() => {
+    const filtered = filterNotesByTags(data?.items ?? [], selectedTags);
+    return selectedTags.includes(RECENT_PSEUDO_TAG) ? sortNotesByRecent(filtered) : filtered;
+  }, [data?.items, selectedTags]);
 
   function refreshAfterMutation(id: number, removeDetail = false): Promise<unknown> {
     if (removeDetail) {

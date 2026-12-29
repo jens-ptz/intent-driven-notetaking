@@ -2,6 +2,7 @@ import { notesListPath, parseTagsParam } from './note-url';
 
 // Mirrored locally so Vite/Rollup never imports runtime CommonJS from @notes/shared.
 export const FAVORITE_PSEUDO_TAG = 'favorite';
+export const RECENT_PSEUDO_TAG = 'recent';
 
 /**
  * Extracts the ordered, deduplicated tag selection from legacy `/tags/:name?with=a,b`.
@@ -44,19 +45,41 @@ export function privateNotesPath(selection: readonly string[], noteType?: string
 
 /**
  * Filters a list of notes to those carrying every tag in `selected` (AND semantics).
- * The reserved `favorite` pseudo-tag is evaluated against `note.isFavorite`.
+ * Reserved pseudo-tags (`favorite`, `recent`) are evaluated against `isFavorite` / `isRecent`.
  */
 export function filterNotesByTags<
-  T extends { tags: readonly { name: string }[]; isFavorite?: boolean },
+  T extends { tags: readonly { name: string }[]; isFavorite?: boolean; isRecent?: boolean },
 >(notes: readonly T[], selected: readonly string[]): T[] {
   if (selected.length === 0) {
     return [...notes];
   }
   return notes.filter((note) => {
     const names = new Set(note.tags.map((tag) => tag.name));
-    return selected.every((required) =>
-      required === FAVORITE_PSEUDO_TAG ? note.isFavorite === true : names.has(required),
-    );
+    return selected.every((required) => {
+      if (required === FAVORITE_PSEUDO_TAG) {
+        return note.isFavorite === true;
+      }
+      if (required === RECENT_PSEUDO_TAG) {
+        return note.isRecent === true;
+      }
+      return names.has(required);
+    });
+  });
+}
+
+/**
+ * Sorts notes by most recently viewed first (`lastViewedAt` descending, id descending tie-break).
+ */
+export function sortNotesByRecent<T extends { id: number; lastViewedAt?: string | null }>(
+  notes: readonly T[],
+): T[] {
+  return [...notes].sort((a, b) => {
+    const timeA = a.lastViewedAt ? Date.parse(a.lastViewedAt) : 0;
+    const timeB = b.lastViewedAt ? Date.parse(b.lastViewedAt) : 0;
+    if (!Number.isNaN(timeA) && !Number.isNaN(timeB) && timeB !== timeA) {
+      return timeB - timeA;
+    }
+    return b.id - a.id;
   });
 }
 

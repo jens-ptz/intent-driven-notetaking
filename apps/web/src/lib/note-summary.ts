@@ -1,4 +1,4 @@
-export const SUMMARY_MAX_LENGTH = 140;
+export const SUMMARY_MAX_LENGTH = 300;
 
 /**
  * Converts markdown body text into a single-line plain-text snippet of at most

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Tag } from '@prisma/client';
+import { RECENT_NOTES_LIMIT } from '@notes/shared';
 import { publicNoteWhere } from '../notes/notes.repository';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeTags } from './tag-normalization';
@@ -54,6 +55,16 @@ export class TagsService {
         note: publicNoteWhere(),
       },
     });
+  }
+
+  async countPublicRecent(userId: number): Promise<number> {
+    const count = await this.prisma.noteViewRecord.count({
+      where: {
+        userId,
+        note: publicNoteWhere(),
+      },
+    });
+    return Math.min(count, RECENT_NOTES_LIMIT);
   }
 
   findByName(name: string): Promise<Tag | null> {

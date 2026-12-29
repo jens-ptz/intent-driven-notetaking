@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Note, NoteRight, Prisma, PublicationState } from '@prisma/client';
-import { COLLABORATOR_RIGHTS, OWNER_RIGHTS, type NoteAccessScope } from '@notes/shared';
+import {
+  COLLABORATOR_RIGHTS,
+  OWNER_RIGHTS,
+  RECENT_NOTES_LIMIT,
+  type NoteAccessScope,
+} from '@notes/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertNoLocation, syncNoteAssets } from './note-assets';
 
@@ -121,6 +126,51 @@ export class NotesRepository {
     return new Set(rows.map((row) => row.noteId));
   }
 
+  async recordView(userId: number, noteId: number): Promise<Date> {
+    const now = new Date();
+    await this.prisma.noteViewRecord.upsert({
+      where: { userId_noteId: { userId, noteId } },
+      create: { userId, noteId, viewedAt: now },
+      update: { viewedAt: now },
+    });
+    return now;
+  }
+
+  async findRecentAccessibleViews(
+    userId: number,
+    limit = RECENT_NOTES_LIMIT,
+  ): Promise<Map<number, Date>> {
+    const rows = await this.prisma.noteViewRecord.findMany({
+      where: {
+        userId,
+        note: {
+          deletedAt: null,
+          access: { some: { userId, rights: { has: NoteRight.READ } } },
+        },
+      },
+      orderBy: [{ viewedAt: 'desc' }, { noteId: 'desc' }],
+      take: limit,
+      select: { noteId: true, viewedAt: true },
+    });
+    return new Map(rows.map((row) => [row.noteId, row.viewedAt]));
+  }
+
+  async findRecentPublicViews(
+    userId: number,
+    limit = RECENT_NOTES_LIMIT,
+  ): Promise<Map<number, Date>> {
+    const rows = await this.prisma.noteViewRecord.findMany({
+      where: {
+        userId,
+        note: publicNoteWhere(),
+      },
+      orderBy: [{ viewedAt: 'desc' }, { noteId: 'desc' }],
+      take: limit,
+      select: { noteId: true, viewedAt: true },
+    });
+    return new Map(rows.map((row) => [row.noteId, row.viewedAt]));
+  }
+
   listAllFavorites(userName?: string) {
     const trimmed = userName?.trim();
     return this.prisma.noteFavorite.findMany({
@@ -162,11 +212,15 @@ export class NotesRepository {
       tag?: string;
       tags?: string[];
       favoriteOnly?: boolean;
+      noteIds?: number[];
       category?: string;
       noteType?: string;
       access?: NoteAccessScope;
     },
   ): Promise<[NoteWithRelations[], number]> {
+    if (options.noteIds && options.noteIds.length === 0) {
+      return Promise.resolve([[], 0]);
+    }
     const accessCondition: Prisma.NoteAccessWhereInput =
       options.access === 'owned'
         ? { userId, isOwner: true, rights: { has: NoteRight.READ } }
@@ -182,6 +236,7 @@ export class NotesRepository {
     const where: Prisma.NoteWhereInput = {
       deletedAt: null,
       access: { some: accessCondition },
+      ...(options.noteIds ? { id: { in: options.noteIds } } : {}),
       ...(options.favoriteOnly ? { favorites: { some: { userId } } } : {}),
       ...(tagList.length > 0
         ? { AND: tagList.map((name) => ({ tags: { some: { tag: { name } } } })) }
@@ -248,10 +303,14 @@ export class NotesRepository {
     tag?: string;
     tags?: string[];
     favoriteForUserId?: number;
+    noteIds?: number[];
     category?: string;
     noteType?: string;
     ownerUserName?: string;
   }): Promise<[NoteWithRelations[], number]> {
+    if (options.noteIds && options.noteIds.length === 0) {
+      return Promise.resolve([[], 0]);
+    }
     const base = publicNoteWhere();
     const tagList = [
       ...(options.tag ? [options.tag] : []),
@@ -259,6 +318,7 @@ export class NotesRepository {
     ];
     const where: Prisma.NoteWhereInput = {
       ...base,
+      ...(options.noteIds ? { id: { in: options.noteIds } } : {}),
       ...(options.ownerUserName
         ? {
             access: {

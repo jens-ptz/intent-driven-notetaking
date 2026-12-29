@@ -12,13 +12,15 @@ export class PublicTagsController {
   @OptionalSession()
   @Get()
   async list(@Reader() reader?: AccountContext): Promise<TagList> {
-    const [tags, favoriteCount] = await Promise.all([
+    const [tags, favoriteCount, recentCount] = await Promise.all([
       this.tags.listPublic(),
       reader ? this.tags.countPublicFavorites(reader.id) : Promise.resolve(undefined),
+      reader ? this.tags.countPublicRecent(reader.id) : Promise.resolve(undefined),
     ]);
     return {
       items: tags.map((tag) => ({ id: tag.id, name: tag.name, noteCount: tag.noteCount })),
       ...(favoriteCount === undefined ? {} : { favoriteCount }),
+      ...(recentCount === undefined ? {} : { recentCount }),
     };
   }
 }

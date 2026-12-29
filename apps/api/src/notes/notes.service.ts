@@ -13,6 +13,8 @@ import {
   FAVORITE_PSEUDO_TAG,
   NOTE_RIGHTS,
   READER_RIGHTS,
+  RECENT_NOTES_LIMIT,
+  RECENT_PSEUDO_TAG,
   type FavoriteStatusView,
   type NoteAccessList,
   type NoteAccessScope,
@@ -136,8 +138,14 @@ export class NotesService {
 
   async read(id: number, userId: number): Promise<NoteView> {
     const { note } = await this.requireAccess(id, userId);
-    const favIds = await this.notes.findFavoritedNoteIds(userId, [note.id]);
-    return toNoteView(note, userId, favIds.has(note.id));
+    const [viewedAt, favIds] = await Promise.all([
+      this.notes.recordView(userId, note.id),
+      this.notes.findFavoritedNoteIds(userId, [note.id]),
+    ]);
+    return toNoteView(note, userId, favIds.has(note.id), {
+      isRecent: true,
+      lastViewedAt: viewedAt,
+    });
   }
 
   async addFavorite(id: number, userId: number): Promise<FavoriteStatusView> {
@@ -245,23 +253,49 @@ export class NotesService {
       .filter((name) => name.length > 0);
     const uniqueTags = [...new Set(requestedTags)];
     const favoriteOnly = uniqueTags.includes(FAVORITE_PSEUDO_TAG);
-    const regularTags = uniqueTags.filter((name) => name !== FAVORITE_PSEUDO_TAG);
+    const recentOnly = uniqueTags.includes(RECENT_PSEUDO_TAG);
+    const regularTags = uniqueTags.filter(
+      (name) => name !== FAVORITE_PSEUDO_TAG && name !== RECENT_PSEUDO_TAG,
+    );
 
-    const [items, total] = await this.notes.listAccessibleBy(userId, {
-      skip: (options.page - 1) * options.limit,
-      take: options.limit,
+    const recentMap = await this.notes.findRecentAccessibleViews(userId, RECENT_NOTES_LIMIT);
+    if (recentOnly && recentMap.size === 0) {
+      return { items: [], page: options.page, limit: options.limit, total: 0 };
+    }
+
+    const recentIds = recentOnly ? [...recentMap.keys()] : undefined;
+    const [rawItems, total] = await this.notes.listAccessibleBy(userId, {
+      skip: recentOnly ? 0 : (options.page - 1) * options.limit,
+      take: recentOnly ? recentMap.size : options.limit,
       tags: regularTags.length > 0 ? regularTags : undefined,
       favoriteOnly,
+      noteIds: recentIds,
       category: options.category,
       noteType: options.noteType,
       access: options.access,
     });
+
+    const items = recentOnly
+      ? [...rawItems]
+          .sort(
+            (a, b) =>
+              (recentMap.get(b.id)?.getTime() ?? 0) - (recentMap.get(a.id)?.getTime() ?? 0) ||
+              b.id - a.id,
+          )
+          .slice((options.page - 1) * options.limit, options.page * options.limit)
+      : rawItems;
+
     const favIds = await this.notes.findFavoritedNoteIds(
       userId,
       items.map((note) => note.id),
     );
     return {
-      items: items.map((note) => toNoteView(note, userId, favIds.has(note.id))),
+      items: items.map((note) =>
+        toNoteView(note, userId, favIds.has(note.id), {
+          isRecent: recentMap.has(note.id),
+          lastViewedAt: recentMap.get(note.id) ?? null,
+        }),
+      ),
       page: options.page,
       limit: options.limit,
       total,

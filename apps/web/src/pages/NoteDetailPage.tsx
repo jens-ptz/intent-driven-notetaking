@@ -55,6 +55,13 @@ export function NoteDetailPage(): JSX.Element {
     }
   }, [data, idSlug, location.search, location.hash, navigate]);
 
+  useEffect(() => {
+    if (!data?.id) {
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: ['my-notes'] });
+  }, [data?.id, queryClient]);
+
   usePageMeta({
     title: data?.title,
     noindex: true,

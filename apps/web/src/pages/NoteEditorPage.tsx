@@ -39,7 +39,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
 // Mirrored locally so Vite/Rollup never imports runtime CommonJS from @notes/shared.
-const ABSTRACT_MAX_LENGTH = 140;
+const ABSTRACT_MAX_LENGTH = 300;
 
 type EditorTab = 'edit' | 'preview';
 
@@ -652,7 +652,7 @@ export function NoteEditorPage(): JSX.Element {
             </div>
           </div>
 
-          {/* Row 2: Optional Abstract (markdown, max 140 chars) with remaining counter */}
+          {/* Row 2: Optional Abstract (markdown, max 300 chars) with remaining counter */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="editor-abstract" className="text-sm font-medium">
@@ -674,7 +674,7 @@ export function NoteEditorPage(): JSX.Element {
               maxLength={ABSTRACT_MAX_LENGTH}
               value={abstract}
               onChange={(event) => setAbstract(event.target.value)}
-              placeholder="Concise summary (up to 140 characters)..."
+              placeholder="Concise summary (up to 300 characters)..."
             />
           </div>
 
