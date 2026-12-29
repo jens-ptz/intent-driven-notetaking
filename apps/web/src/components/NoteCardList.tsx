@@ -422,7 +422,7 @@ export function NoteCardList<T extends NoteCardItem>({
                 {/* Owner and date, and under them the tags when there are any. */}
                 <div
                   data-card-region="footer"
-                  className="note-card-band absolute inset-x-0 bottom-0 max-h-[66.67%] space-y-1.5 overflow-y-auto rounded-b-xl border-t border-border/60 bg-muted/90 py-2.5 pr-12 pb-4 pl-6 backdrop-blur-sm"
+                  className="note-card-band absolute inset-x-0 bottom-0 max-h-[max(50%,5rem)] space-y-1.5 overflow-y-auto rounded-b-xl border-t border-border/60 bg-muted/90 py-2.5 pr-12 pb-4 pl-6 backdrop-blur-sm"
                 >
                   <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                     {metaPrefix ? (

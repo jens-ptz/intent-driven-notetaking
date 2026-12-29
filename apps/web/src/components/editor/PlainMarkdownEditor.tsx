@@ -21,7 +21,7 @@ export function PlainMarkdownEditor({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
-      className="font-mono text-sm"
+      className="bg-[#fcfcfc] font-mono text-sm dark:bg-background"
     />
   );
 }

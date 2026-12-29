@@ -176,10 +176,10 @@ export function PlateEditor({
   return (
     <div
       data-testid="plate-editor-shell"
-      className="overflow-visible rounded-md border border-input bg-background shadow-xs"
+      className="overflow-visible rounded-md border border-input bg-[#fcfcfc] shadow-xs dark:bg-background"
     >
       {/* Compact top bar: block inserts + Rich/Source switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-2 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-neutral-50/90 px-2 py-1.5 dark:bg-muted/40">
         {surface === 'rich' ? (
           <div className="flex flex-wrap items-center gap-0.5">
             <button
@@ -450,7 +450,7 @@ export function PlateEditor({
               aria-label={ariaLabel}
               data-testid={testId}
               placeholder={placeholder}
-              className="min-h-[20rem] px-4 py-3 text-sm focus:outline-none"
+              className="min-h-[20rem] rounded-b-md bg-[#fcfcfc] px-4 py-3 text-sm focus:outline-none dark:bg-background"
             />
           </Plate>
         </div>
