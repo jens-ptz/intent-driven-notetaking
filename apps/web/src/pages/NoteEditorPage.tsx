@@ -12,6 +12,7 @@ import { api } from '../api/client';
 import { Markdown } from '../components/Markdown';
 import { CategoryDropdownPicker } from '@/components/CategoryDropdownPicker';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { MarkdownEditor } from '@/components/editor/MarkdownEditor';
 import { FormField } from '@/components/FormField';
 import { Loading } from '@/components/Loading';
 import { PageHeader } from '@/components/PageHeader';
@@ -761,14 +762,13 @@ export function NoteEditorPage(): JSX.Element {
 
             {activeTab === 'edit' ? (
               <div id="editor-panel-edit" role="tabpanel" aria-labelledby="editor-tab-edit">
-                <Textarea
+                <MarkdownEditor
                   id="editor-text"
-                  aria-label="Body (markdown)"
-                  data-testid="editor-text"
-                  rows={12}
+                  ariaLabel="Body (markdown)"
+                  testId="editor-text"
                   value={text}
-                  onChange={(event) => setText(event.target.value)}
-                  placeholder="Write your note in markdown..."
+                  onChange={setText}
+                  placeholder="Write your note in markdown (type / for blocks)..."
                 />
               </div>
             ) : (
