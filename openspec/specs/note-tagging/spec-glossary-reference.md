@@ -12,3 +12,4 @@
 | Account | `glossary/business.md` | What the visitor reading the index does not hold. |
 | Favorite | `glossary/business.md` | Personal per-user bookmark queried via the reserved `favorite` pseudo-tag. |
 | Publication State | `glossary/business.md` | Unchanged when a Registered User marks or unmarks a Note as a Favorite. |
+| Recent | `glossary/business.md` | Personal per-user pseudo-tag returning up to the 20 most recently viewed live Notes. |
