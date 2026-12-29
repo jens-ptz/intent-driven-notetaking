@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
 
 export interface NavOverflowEntry {
@@ -18,6 +18,11 @@ export interface NavOverflowSection {
   entries: NavOverflowEntry[];
   /** Appends the colour theme switch to this section. */
   withThemeSwitch?: boolean;
+  /** Appends the administrator mode switch to this section (does not close the menu). */
+  adminModeSwitch?: {
+    enabled: boolean;
+    onToggle: () => void;
+  };
 }
 
 const MENU_ITEM_CLASS =
@@ -41,6 +46,11 @@ export function NavOverflowMenu({
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +78,8 @@ export function NavOverflowMenu({
   }, [open]);
 
   const visibleSections = sections.filter(
-    (section) => section.entries.length > 0 || section.withThemeSwitch,
+    (section) =>
+      section.entries.length > 0 || section.withThemeSwitch || Boolean(section.adminModeSwitch),
   );
   if (visibleSections.length === 0) {
     return null;
@@ -134,6 +145,30 @@ export function NavOverflowMenu({
                   </button>
                 ),
               )}
+              {section.adminModeSwitch ? (
+                <div className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-sm">
+                  <span>Admin mode</span>
+                  <button
+                    type="button"
+                    aria-pressed={section.adminModeSwitch.enabled}
+                    aria-label="Admin mode"
+                    data-testid="nav-menu-admin-mode-toggle"
+                    onClick={() => section.adminModeSwitch?.onToggle()}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      section.adminModeSwitch.enabled
+                        ? 'border-primary bg-primary'
+                        : 'border-input bg-muted'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none block h-4 w-4 rounded-full bg-background shadow-xs transition-transform ${
+                        section.adminModeSwitch.enabled ? 'translate-x-4' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              ) : null}
               {section.withThemeSwitch ? (
                 <div className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-sm">
                   <span>Theme</span>

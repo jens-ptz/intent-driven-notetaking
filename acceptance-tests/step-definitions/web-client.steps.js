@@ -161,7 +161,7 @@ Then('she is not signed in', async function () {
   assert.equal(await noteList.isOffered(), false, 'the signed-in navigation is showing');
 });
 
-Then('her note list is shown', async function () {
+Then('her/his note list is shown', async function () {
   const { noteList } = await browserPages(this);
   await this.page.getByTestId('note-list').waitFor();
   assert.ok(await noteList.isOffered());
@@ -3738,4 +3738,63 @@ Then('the sidebar does not show the recent pseudo-tag', async function () {
   await sidebar.sidebar().waitFor();
   await sidebar.ensureTagsPanel();
   assert.equal(await sidebar.recentItem().count(), 0);
+});
+
+// --- admin mode header switch -----------------------------------------------
+
+When(
+  '{word} opens the public feed on a {int} pixel wide viewport',
+  async function (person, width) {
+    await signInBrowser(this, person);
+    await this.page.setViewportSize({ width, height: 800 });
+    const { feed } = await browserPages(this);
+    await feed.open();
+  },
+);
+
+When('{word} turns on admin mode', async function (_person) {
+  const { navigation } = await browserPages(this);
+  await navigation.setAdminMode(true);
+});
+
+When('{word} turns off admin mode', async function (_person) {
+  const { navigation } = await browserPages(this);
+  await navigation.setAdminMode(false);
+});
+
+When('{word} turns on admin mode from the navigation overflow menu', async function (_person) {
+  const { navigation } = await browserPages(this);
+  await navigation.toggleOverflowAdminMode();
+});
+
+When('{word} reloads the page', async function (_person) {
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+  const { navigation } = await browserPages(this);
+  await navigation.bar().waitFor();
+});
+
+Then('the admin mode switch is offered as {word}', async function (state) {
+  const { navigation } = await browserPages(this);
+  const expected = state === 'on';
+  assert.equal(await navigation.adminModeState(), expected);
+});
+
+Then('no admin mode switch is offered', async function () {
+  const { navigation } = await browserPages(this);
+  assert.equal(await navigation.adminModeToggle().count(), 0);
+});
+
+Then('no administration navigation is offered', async function () {
+  const { admin } = await browserPages(this);
+  assert.equal(await admin.navigation().isVisible(), false);
+});
+
+Then('the navigation overflow menu offers the admin mode switch', async function () {
+  const { navigation } = await browserPages(this);
+  await navigation.overflowAdminModeToggle().waitFor();
+});
+
+Then('the navigation overflow menu does not offer administration links', async function () {
+  const { navigation } = await browserPages(this);
+  assert.equal(await navigation.hasAdminLinksInOverflow(), false);
 });

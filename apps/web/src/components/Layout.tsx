@@ -14,6 +14,23 @@ export type Universe = 'public' | 'private';
 const DESKTOP_MEDIA = '(min-width: 1024px)';
 const SIDEBAR_STORAGE_KEY = 'sidebar-open';
 const UNIVERSE_STORAGE_KEY = 'active-universe';
+const ADMIN_MODE_STORAGE_KEY = 'admin-mode';
+
+function readStoredAdminMode(): boolean {
+  try {
+    return localStorage.getItem(ADMIN_MODE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredAdminMode(next: boolean): void {
+  try {
+    localStorage.setItem(ADMIN_MODE_STORAGE_KEY, String(next));
+  } catch {
+    // Storage blocked: preference still applies for this render.
+  }
+}
 
 function readDesktopOpen(): boolean {
   try {
@@ -99,6 +116,7 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
   const [desktopOpen, setDesktopOpen] = useState<boolean>(readDesktopOpen);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [lastUniverse, setLastUniverse] = useState<Universe>(readStoredUniverse);
+  const [adminMode, setAdminMode] = useState<boolean>(readStoredAdminMode);
 
   // The Asset Library is personal, like the note list: part of the Private universe.
   const isPrivateRoute =
@@ -121,6 +139,17 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
       writeStoredUniverse(universe);
     }
   }, [user, isAdminRoute, universe]);
+
+  // Navigating directly to an /admin/* URL automatically enables admin mode so
+  // bookmarks and direct administration visits work without an extra toggle.
+  // Intentionally omits `adminMode` from deps so turning admin mode off on an
+  // /admin/* route never fights the redirect away from /admin/*.
+  useEffect(() => {
+    if (isAdmin && isAdminRoute) {
+      setAdminMode(true);
+      writeStoredAdminMode(true);
+    }
+  }, [isAdmin, isAdminRoute]);
 
   useEffect(() => {
     const media = window.matchMedia(DESKTOP_MEDIA);
@@ -172,11 +201,22 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
     navigate(notesListPath(next, currentTags));
   }
 
+  function toggleAdminMode(): void {
+    const next = !adminMode;
+    setAdminMode(next);
+    writeStoredAdminMode(next);
+    if (!next && isAdminRoute) {
+      navigate(lastUniverse === 'private' ? '/notes' : '/');
+    }
+  }
+
   async function signOut(): Promise<void> {
     await api.logout();
     setLastUniverse('public');
+    setAdminMode(false);
     try {
       sessionStorage.removeItem(UNIVERSE_STORAGE_KEY);
+      localStorage.removeItem(ADMIN_MODE_STORAGE_KEY);
     } catch {
       // Storage blocked.
     }
@@ -188,13 +228,14 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
 
   // What the bar hides at the current width stays reachable from the overflow
   // menu. Breakpoints mirror the inline items: administration links are inline
-  // from xl, everything else from sm.
+  // from xl (only when admin mode is on), Library from md, everything else from sm.
+  const showAdminUi = isAdmin && adminMode;
   const showCategoriesLink = FEATURES.categories && universe === 'public';
   const overflowSections: NavOverflowSection[] = [
     {
       key: 'admin',
       heading: 'Admin',
-      entries: isAdmin
+      entries: showAdminUi
         ? [
             { label: 'Moderation', testId: 'nav-menu-admin-moderation', to: '/admin/moderation' },
             { label: 'Accounts', testId: 'nav-menu-admin-users', to: '/admin/users' },
@@ -229,6 +270,12 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
       key: 'account',
       className: 'sm:hidden',
       withThemeSwitch: true,
+      adminModeSwitch: isAdmin
+        ? {
+            enabled: adminMode,
+            onToggle: toggleAdminMode,
+          }
+        : undefined,
       entries: user
         ? [{ label: 'Sign out', testId: 'nav-menu-sign-out', onSelect: () => void signOut() }]
         : [
@@ -238,11 +285,11 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
     },
   ];
   const overflowMenu = (
-    // Hidden once everything it holds is inline: administration links from xl,
-    // the Library link from md, the rest from sm.
+    // Hidden once everything it holds is inline: administration links from xl
+    // when admin mode is on, the Library link from md, the rest from sm.
     <NavOverflowMenu
       sections={overflowSections}
-      className={isAdmin ? 'xl:hidden' : user ? 'md:hidden' : 'sm:hidden'}
+      className={showAdminUi ? 'xl:hidden' : user ? 'md:hidden' : 'sm:hidden'}
     />
   );
 
@@ -342,14 +389,11 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
               <NavLink to="/library" data-testid="nav-library" className="hidden md:inline-flex">
                 Library
               </NavLink>
-              {isAdmin ? (
+              {showAdminUi ? (
                 <span
                   data-testid="nav-admin"
-                  className="ml-2 hidden items-center gap-1.5 border-l border-white/25 pl-3 xl:flex"
+                  className="ml-1.5 hidden items-center gap-1 border-l border-white/25 pl-2.5 xl:flex"
                 >
-                  <span className="text-[11px] font-semibold tracking-wider text-header-foreground/70 uppercase">
-                    Admin
-                  </span>
                   <AdminNavLink to="/admin/moderation" data-testid="nav-admin-moderation">
                     Moderation
                   </AdminNavLink>
@@ -373,6 +417,34 @@ export function Layout({ children }: { children: ReactNode }): JSX.Element {
                 </span>
               ) : null}
               <span className="ml-auto flex items-center gap-2">
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    aria-pressed={adminMode}
+                    aria-label="Admin mode"
+                    data-testid="admin-mode-toggle"
+                    onClick={toggleAdminMode}
+                    className={`hidden h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:inline-flex ${
+                      adminMode
+                        ? `border-white bg-white shadow-xs ${activePillTextClass}`
+                        : 'border-white/25 bg-black/15 text-header-foreground/85 hover:bg-white/15 hover:text-header-foreground'
+                    }`}
+                  >
+                    <span>Admin</span>
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-3.5 w-6 items-center rounded-full transition-colors ${
+                        adminMode ? 'bg-current/25' : 'bg-white/25'
+                      }`}
+                    >
+                      <span
+                        className={`block h-2.5 w-2.5 rounded-full bg-current transition-transform ${
+                          adminMode ? 'translate-x-3' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                ) : null}
                 <span className="hidden sm:inline-flex">
                   <ThemeToggle />
                 </span>

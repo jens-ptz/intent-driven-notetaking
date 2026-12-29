@@ -1069,6 +1069,41 @@ export class NavigationBar extends BasePage {
     return this.overflowMenu().getByTestId('theme-toggle');
   }
 
+  adminModeToggle() {
+    return this.testId('admin-mode-toggle');
+  }
+
+  overflowAdminModeToggle() {
+    return this.overflowMenu().getByTestId('nav-menu-admin-mode-toggle');
+  }
+
+  async adminModeState() {
+    const toggle = this.adminModeToggle();
+    await toggle.waitFor();
+    return (await toggle.getAttribute('aria-pressed')) === 'true';
+  }
+
+  async setAdminMode(enabled) {
+    const toggle = this.adminModeToggle();
+    await toggle.waitFor();
+    const current = (await toggle.getAttribute('aria-pressed')) === 'true';
+    if (current !== enabled) {
+      await toggle.click();
+    }
+  }
+
+  async toggleOverflowAdminMode() {
+    await this.openOverflowMenu();
+    const toggle = this.overflowAdminModeToggle();
+    await toggle.waitFor();
+    await toggle.click();
+  }
+
+  async hasAdminLinksInOverflow() {
+    await this.overflowMenu().waitFor();
+    return (await this.overflowMenu().locator('[data-testid^="nav-menu-admin-"]:not([data-testid="nav-menu-admin-mode-toggle"])').count()) > 0;
+  }
+
   async chooseFromOverflow(label) {
     await this.openOverflowMenu();
     await this.overflowMenu().getByRole('menuitem', { name: label, exact: true }).click();
