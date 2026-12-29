@@ -52,5 +52,4 @@ deploy`; the real commands are `pnpm migrate` and `pnpm seed`.
 
 ## jpe notes
 
-- #todo (pseudo-tag) to show the todo items, marked with #todo-{priority}, where priority is 1..3, 1 = top, 3 = low. Order by priority
-- and #todo-done is when it is checked
+- odoo-notebook wysiwyg-editor
