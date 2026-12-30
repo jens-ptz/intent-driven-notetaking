@@ -26,3 +26,4 @@
 | Favorite | `glossary/business.md` | Toggled with heart buttons, filtered via the pinned `favorite` sidebar pseudo-tag, and inspected on the admin Favorites screen. |
 | Recent | `glossary/business.md` | Pinned below `favorite` in the sidebar tag list for signed-in users across Public and Private universes. |
 | Editorial Status | `glossary/business.md` | Maturity status displayed on non-Done cards, editable on detail and editor screens, and filtered via the collapsible toolbar control. |
+| Asset | `glossary/business.md` | Uploaded image, audio, or video file embedded in Notes via Markdown or Plate media tags and previewed on cards. |
