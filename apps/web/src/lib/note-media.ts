@@ -1,5 +1,7 @@
 /**
- * What the image form `![label](address)` in a Note points at.
+ * What an embedded medium in a Note points at, whether written in Markdown
+ * image form `![label](address)` or as a Plate.js HTML/MDX media tag
+ * (`<img>`, `<video>`, `<audio>`, `<media_embed>`).
  *
  * Decided from the address alone, without any request: an Asset is recognised
  * by the shape of the address the library serves it at, a file on another site
@@ -64,11 +66,60 @@ function youTubeVideo(url: URL): Extract<NoteMediaTarget, { type: 'youtube' }> |
 // bracket (a quoted title may follow the address and is left alone).
 const IMAGE_FORM = /!\[((?:\\.|[^\]\\])*)\]\(\s*<?([^\s)>]+)>?/g;
 
-/** The ids of the YouTube videos embedded in `text` with the image form, each once. */
+// Plate.js / HTML media tags carrying a `src` attribute.
+const HTML_MEDIA_TAG = /<(img|video|audio|media_embed)\b([^>]*?)\/?>/gi;
+const SRC_ATTR = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
+const LABEL_ATTR = /\b(?:alt|title)\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
+type MediaSourceTag = 'markdown' | 'img' | 'video' | 'audio' | 'media_embed';
+
+interface MediaReference {
+  index: number;
+  src: string;
+  label: string;
+  tag: MediaSourceTag;
+}
+
+/** Extracts Markdown image forms and Plate/HTML media tags in document order. */
+function extractMediaReferences(text: string): MediaReference[] {
+  const refs: MediaReference[] = [];
+  for (const match of text.matchAll(IMAGE_FORM)) {
+    const src = match[2];
+    if (!src) {
+      continue;
+    }
+    refs.push({
+      index: match.index ?? 0,
+      src,
+      label: match[1] ?? '',
+      tag: 'markdown',
+    });
+  }
+  for (const match of text.matchAll(HTML_MEDIA_TAG)) {
+    const tagName = match[1]?.toLowerCase() as Exclude<MediaSourceTag, 'markdown'> | undefined;
+    const attrs = match[2] ?? '';
+    const srcMatch = SRC_ATTR.exec(attrs);
+    const src = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
+    if (!tagName || !src) {
+      continue;
+    }
+    const labelMatch = LABEL_ATTR.exec(attrs);
+    refs.push({
+      index: match.index ?? 0,
+      src,
+      label: labelMatch?.[1] ?? labelMatch?.[2] ?? '',
+      tag: tagName,
+    });
+  }
+  refs.sort((a, b) => a.index - b.index);
+  return refs;
+}
+
+/** The ids of the YouTube videos embedded in `text` (Markdown or Plate tags), each once. */
 export function embeddedYouTubeIds(text: string, pageOrigin: string): string[] {
   const ids = new Set<string>();
-  for (const match of text.matchAll(IMAGE_FORM)) {
-    const target = classifyNoteMedia(match[2], pageOrigin);
+  for (const ref of extractMediaReferences(text)) {
+    const target = classifyNoteMedia(ref.src, pageOrigin);
     if (target.type === 'youtube') {
       ids.add(target.id);
     }
@@ -97,21 +148,31 @@ export function cardVisualCandidates(
   { symbols = false, limit = 5 }: { symbols?: boolean; limit?: number } = {},
 ): CardVisualCandidate[] {
   const candidates: CardVisualCandidate[] = [];
-  for (const match of text.matchAll(IMAGE_FORM)) {
-    const src = match[2];
-    if (!src || candidates.length >= limit) {
-      continue;
+  for (const ref of extractMediaReferences(text)) {
+    if (candidates.length >= limit) {
+      break;
     }
-    const label = match[1] ?? '';
-    const target = classifyNoteMedia(src, pageOrigin);
-    if (target.type === 'picture') {
-      candidates.push({ type: 'picture', src, label });
-    } else if (target.type === 'asset') {
-      candidates.push({ type: 'asset', src, label, id: target.id });
+    const target = classifyNoteMedia(ref.src, pageOrigin);
+    if (target.type === 'asset') {
+      candidates.push({ type: 'asset', src: ref.src, label: ref.label, id: target.id });
     } else if (target.type === 'youtube') {
-      candidates.push({ type: 'youtube', label, id: target.id, upright: target.upright });
+      candidates.push({ type: 'youtube', label: ref.label, id: target.id, upright: target.upright });
+    } else if (ref.tag === 'audio') {
+      if (symbols) {
+        candidates.push({ type: 'symbol', label: ref.label, kind: 'audio' });
+      }
+    } else if (ref.tag === 'video') {
+      if (symbols) {
+        candidates.push({ type: 'symbol', label: ref.label, kind: 'video' });
+      }
+    } else if (ref.tag === 'media_embed') {
+      if (symbols && (target.type === 'audio' || target.type === 'video')) {
+        candidates.push({ type: 'symbol', label: ref.label, kind: target.type });
+      }
+    } else if (target.type === 'picture') {
+      candidates.push({ type: 'picture', src: ref.src, label: ref.label });
     } else if (symbols) {
-      candidates.push({ type: 'symbol', label, kind: target.type });
+      candidates.push({ type: 'symbol', label: ref.label, kind: target.type });
     }
   }
   return candidates;

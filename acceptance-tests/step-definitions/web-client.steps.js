@@ -2475,6 +2475,20 @@ Given('{word} owns a note titled {string} whose text is {string}', async functio
   await createNote(this, person, title, { text: unescape(text) });
 });
 
+Given('{word} owns a note titled {string} whose body is:', async function (person, title, body) {
+  await createNote(this, person, title, { text: body });
+});
+
+Given(
+  '{word} owns a note titled {string} embedding her asset {string} with a Plate {string} tag',
+  async function (person, title, assetName, tagName) {
+    const asset = await findAsset(this, person, assetName);
+    await createNote(this, person, title, {
+      text: `<${tagName} src="/api/v1/assets/${asset.id}/content" />`,
+    });
+  },
+);
+
 Given(
   '{word} owns a note titled {string} whose abstract is {string}',
   async function (person, title, abstract) {
@@ -3530,6 +3544,11 @@ Then('the text of the card for {string} is to the right of the square', async fu
 Then('the square of the card for {string} shows an audio symbol', async function (title) {
   const square = await mediaSquare(this, title);
   await square.locator('[data-visual="audio"]').waitFor();
+});
+
+Then('the card for {string} shows the snippet {string}', async function (title, expected) {
+  const { noteList } = await browserPages(this);
+  assert.equal(await noteList.cardSnippet(title), expected);
 });
 
 // --- favorites (browser) ----------------------------------------------------

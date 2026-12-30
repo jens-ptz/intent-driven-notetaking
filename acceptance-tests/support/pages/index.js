@@ -391,6 +391,14 @@ export class NoteListPage extends BasePage {
     return this.row(title).getByTestId('note-row-state').textContent();
   }
 
+  async cardSnippet(title) {
+    const row = this.row(title);
+    await row.waitFor();
+    const summary = row.getByTestId('note-row-summary');
+    await summary.waitFor();
+    return ((await summary.textContent()) ?? '').trim();
+  }
+
   async waitForState(title, expectedText) {
     // The state is among a card's details, shown when the card is pointed at.
     await this.row(title).hover();
